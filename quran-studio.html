@@ -210,7 +210,7 @@
     </select></div>
     <div class="row">
       <div><div class="label">Meaning-scene pictures</div><select id="mvSrc"><option value="mix">Pixabay, then generated (automatic)</option><option value="pixabay">Pixabay only</option><option value="gen">Generated only (no uploaded library)</option><option value="lib">Uploaded library only</option><option value="both">Both — choose uploaded or generated per scene</option></select></div>
-      <div><div class="label">How often</div><select id="mvFreq"><option value="some">Some ayat (natural)</option><option value="most">Most ayat</option></select></div>
+      <div><div class="label">How often</div><select id="mvFreq"><option value="most">Most ayat (recommended)</option><option value="some">Some ayat (strongest matches only)</option></select></div>
     </div>
     <div class="ptext">After planning, “Both” lets you choose Generated or Uploaded for each suggested scene. Your main Background selection above stays under your control. AI suggestions need a saved Gemini or Groq key.</div>
     <div><div class="label">While a scene shows</div><select id="mvMe"><option value="hide">Hide me</option><option value="keep">Keep my photo or frame on top</option></select></div>
@@ -2105,7 +2105,7 @@ function visPrompt(chunk){
   +'For each ayah you get: how long it is recited, the Arabic words (numbered), a translation, and the explanation from Tafsir al-Muyassar (Arabic).\n'
   +'Rules:\n'
   +'1. Choose by the MEANING explained in the tafsir, never by the literal word alone. Example: in Surah al-An\'am 6:82 the word "ẓulm" means shirk (associating partners with Allah), so choose visuals about misguidance or shirk, not about social oppression.\n'
-  +'2. "scenes": a list of scene ids from SCENES that fit the meaning, all different from each other, in the order the meaning unfolds in the ayah. Maximum: 3 for an ayah recited 25 seconds or longer, 2 for 12 to 25 seconds, 1 for shorter. Choose fewer rather than adding a weak or generic match; use [] if none clearly fit. '+(most ? 'Give scenes to most ayat, but only when a listed scene genuinely fits.' : 'Give scenes to about half of the ayat, only where visuals truly help; give [] to the others.')+'\n'
+  +'2. "scenes": a list of scene ids from SCENES that fit the meaning, all different from each other, in the order the meaning unfolds in the ayah. Maximum: 3 for an ayah recited 25 seconds or longer, 2 for 12 to 25 seconds, 1 for shorter. Prefer one strong, specific scene for every ayah where a listed scene genuinely fits; add more only when the meaning clearly changes. Do not leave an ayah blank just to meet a quota. Use [] only when none of the listed scenes genuinely match. '+(most ? 'Aim to cover most ayat with a clear visual match.' : 'Prioritize the strongest visual matches, without randomly skipping a clear match.')+'\n'
   +'3. "icon": one id from ICONS, or "". Use an icon only when the ayah clearly speaks about that thing or meaning (journey → road, the Hour → clock, prayer → mosque or kaaba). About one ayah in three.\n'
   +'4. "iconWord": the number of the Arabic word where that thing is mentioned (from the numbered list), or 0.\n'
   +'5. "meaning": one short plain-English line (at most 14 words) saying what the ayah is about according to the tafsir. It is only shown to the reciter for checking. Never quote the ayah.\n'
@@ -2113,10 +2113,57 @@ function visPrompt(chunk){
   +'SCENES:\n'+Object.entries(SCENES).map(([k,v])=>k+' = '+v.l).join('\n')+'\n'
   +'ICONS:\n'+Object.entries(ICONS).map(([k,v])=>k+' = '+v.l).join('\n')+'\n'
   +'AYAT:\n'+chunk.map((x,n)=>'['+(n+1)+'] ayah '+x.u.num+' | recited for about '+Math.max(1,Math.round(S.Bn[x.i+1]-S.Bn[x.i]))+' seconds | words: '+x.u.tokens.filter(k=>!k.num).map((k,j)=>(j+1)+':'+k.text).join(' ')+' | translation: '+String(x.u.tr||'').slice(0,500)+' | tafsir: '+String(x.u.tf||'(not available)').slice(0,650)).join('\n')+'\n'
-  +'Reply with JSON only: {"items":[{"n":1,"scenes":[],"icon":"","iconWord":0,"meaning":""}]} with one item for every ayah above.';
+  +'Reply with JSON only: {"items":[{"n":1,"ayah":5,"scenes":["garden"],"icon":"","iconWord":0,"meaning":""}]}. "n" is the bracketed position in this batch (1, 2, 3…), and "ayah" is the actual Quran ayah number. Include one item for every ayah above.';
+}
+function mapVisualItems(items,chunk,target){
+  if(!Array.isArray(items)) return;
+  items=items.filter(it=>it && typeof it==='object');
+  const complete=items.length===chunk.length, nums=items.map(it=>Number(it.n));
+  const relative=complete && nums.every((n,i)=>n===i+1);
+  const absolute=complete && nums.every((n,i)=>n===Number(chunk[i].u.num));
+  for(let i=0;i<items.length;i++){
+    const item=items[i]; let entry=null;
+    const ayah=Number(item.ayah ?? item.verse ?? item.ayahNumber);
+    if(Number.isInteger(ayah)) entry=chunk.find(x=>Number(x.u.num)===ayah)||null;
+    const n=Number(item.n);
+    if(!entry && Number.isInteger(n) && n>0){
+      entry=absolute && !relative || n>chunk.length
+        ? chunk.find(x=>Number(x.u.num)===n)||null
+        : chunk[n-1]||chunk.find(x=>Number(x.u.num)===n)||null;
+    }
+    if(!entry && complete) entry=chunk[i];
+    if(entry) target.set(entry.i,item);
+  }
+}
+function normalizeSceneIds(ids){
+  const values=Array.isArray(ids) ? ids : typeof ids==='string' ? ids.split(/[,;|]/) : ids==null ? [] : [ids];
+  return [...new Set(values.map(value=>{
+    const name=String(value||'').trim();
+    if(SCENES[name]) return name;
+    const lower=name.toLowerCase();
+    return Object.keys(SCENES).find(id=>id.toLowerCase()===lower || SCENES[id].l.toLowerCase()===lower || SCENES[id].l.toLowerCase().startsWith(lower+' ('))||'';
+  }).filter(Boolean))].slice(0,3);
+}
+function fallbackVisual(u,meaning){
+  const text=(String(meaning||'')+' '+String(u.tr||'')+' '+String(u.tf||'')).toLowerCase();
+  const matches=[
+    [/\b(paradise|jannah|gardens?|garden of bliss)\b/,'garden'],
+    [/\b(hellfire|hell|punishment|torment)\b/,'fire'],
+    [/\b(day of judgment|day of judgement|resurrection|accountability|the scales|balance)\b/,'scale'],
+    [/\b(prayer|prostrat|worship|mosque|kaaba)\b/,'mosque'],
+    [/\b(misguidance|astray|shirk|associate partners)\b/,'lost'],
+    [/\b(guidance|straight path|guided)\b/,'road'],
+    [/\b(rain|river|springs?)\b/,'rain'],
+    [/\b(provision|sustenance|fruit|cattle|livestock|camels?)\b/,'fruit'],
+    [/\b(heavens|stars|sun|moon|creation|universe)\b/,'space'],
+    [/\b(revelation|scripture|the book|quran)\b/,'book'],
+    [/\b(destroyed nations|ruined|ancient people)\b/,'ruins'],
+    [/\b(journey|travel|path|way)\b/,'road']
+  ];
+  return (matches.find(([pattern])=>pattern.test(text))||[])[1]||'';
 }
 function newVis(ids,icon,iw,meaning,sources){
-  const list=[...new Set((Array.isArray(ids) ? ids : [ids]).filter(x=>SCENES[x]))].slice(0,3);
+  const list=normalizeSceneIds(ids);
   while(list.length<3) list.push('');
   return { scenes:list.map((id,i)=>({ scene:id, source:sources && sources[i]==='lib' ? 'lib' : 'gen', item:null, state:'' })), icon:ICONS[icon] ? icon : '', iw:Number.isFinite(iw) ? iw : -1, meaning:String(meaning||'').slice(0,140) };
 }
@@ -2148,13 +2195,14 @@ async function planVisuals(){
       const chunk=ay.slice(c,c+25);
       $('mvInfo').textContent='Reading the tafsir and choosing visuals… ('+Math.min(ay.length,c+25)+' of '+ay.length+' ayat)';
       const out=await askAI(visPrompt(chunk));
-      for(const it of (out && Array.isArray(out.items) ? out.items : [])){ const x=chunk[(+it.n||0)-1]; if(x) got.set(x.i,it); }
+      mapVisualItems(out && out.items,chunk,got);
     }
     clearVis(); staleCovers();
     S.vis=S.units.map((u,i)=>{
       const r=got.get(i)||{};
       if(u.kind!=='ayah') return newVis([],'',-1,'');
-      const ids=Array.isArray(r.scenes) ? r.scenes : (r.scene ? [r.scene] : []);
+      const ids=normalizeSceneIds(Array.isArray(r.scenes) ? r.scenes : (r.scene ? [r.scene] : []));
+      if(!ids.length && $('mvFreq').value==='most'){ const fallback=fallbackVisual(u,r.meaning); if(fallback) ids.push(fallback); }
       const nw=u.nw||0, iw=clamp((+r.iconWord||0)-1,-1,Math.max(-1,nw-1));
       return newVis(ids,r.icon,iw,r.meaning);
     });
@@ -2288,7 +2336,8 @@ async function fetchAllMedia(){
 function visSummary(){
   let sc=0, ok=0, ic=0;
   for(const v of S.vis){ if(!v) continue; if(v.icon) ic++; for(const sl of v.scenes){ if(sl.scene) sc++; if(sl.item) ok++; } }
-  $('mvInfo').innerHTML='✓ <b>'+ok+'</b> of '+sc+' scenes ready · <b>'+ic+'</b> icon moments. Check each ayah: change a scene or the icon, 🔁 for another picture, ▶ to watch that ayah.'+(ok<sc ? ' (✕ = nothing suitable was found: press 🔁 or choose another scene.)' : '');
+  if(!sc){ $('mvInfo').textContent='No listed scene matched these ayat. Try another translation or review the tafsir; scene timing will follow the recitation whenever a scene is chosen.'; return; }
+  $('mvInfo').innerHTML='✓ <b>'+ok+'</b> of '+sc+' scenes ready · <b>'+ic+'</b> icon moments. Scene timing follows each ayah. Check each ayah: change a scene or the icon, 🔁 for another picture, ▶ to watch that ayah.'+(ok<sc ? ' Some pictures could not be loaded; press 🔁 or change the picture source and try again.' : '');
 }
 
 /* the review list (up to 3 scenes per ayah) */
