@@ -269,7 +269,8 @@
     <div class="ptext" id="cvInfo" style="margin:0">After "Get the ayat", tap the button. If you do not choose, the best cover is chosen for you when the video is made.</div>
     <div class="cvgrid" id="cvGrid"></div>
   </div>
-  <label class="check"><input type="checkbox" id="endCardOn"> 🤲 End with a brief dua matched to what was recited, then "Ameen" (invites comments, plays right after the recitation ends)</label>
+  <label class="check"><input type="checkbox" id="endCardOn"> 🤲 End with a verse-matched dua card, then “Ameen” (shown after the recitation; silent)</label>
+  <div class="ptext" id="duaInfo" role="status" aria-live="polite">After “Get the ayat”, the saved Gemini or Groq key reads the exact Arabic ayat, translation and tafsir. The matching dua appears at video export.</div>
   <div><div class="label">Make</div><select id="range"><option value="all">The whole recitation</option><option value="part">Only some ayat (for a Short)</option></select></div>
   <div class="row hidden" id="partRow"><div><div class="label">From</div><select id="pFrom"></select></div><div><div class="label">To</div><select id="pTo"></select></div></div>
   <div class="row" style="align-items:center"><button class="mini" id="findHighlight" type="button">✨ Find the best teaser moment</button></div>
@@ -403,7 +404,7 @@ let S={
   pv:null, lastT:0, tap:null,
   busy:false, cancel:false,
   resultUrl:'', resultName:'',
-  duaThemes:null
+  duaThemes:null, duaPromise:null
 };
 let surahs=null, procVersion=0, procTask=null, bgRevision=0, bgTimesCache=null, LASTCARD=null, previewToken=0, previewPending=false;
 const fontsReady=(document.fonts
@@ -1079,7 +1080,7 @@ async function loadFile(f,restoring=false){
     $('fileInfo').textContent='Analyzing the sound from '+f.name+'…';
     const A=await analyse(buf);
     if(loadVersion!==fileLoadVersion) return false;
-    S.file=f; S.isVideo=isV; S.raw=buf; procVersion++; S.proc=null; S.procKey=''; S.A=A; S.pitch=null; S.units=[]; S.Bn=null; S.WT=null; S.a16=null; S.used.clear(); S.duaThemes=null;
+    S.file=f; S.isVideo=isV; S.raw=buf; procVersion++; S.proc=null; S.procKey=''; S.A=A; S.pitch=null; S.units=[]; S.Bn=null; S.WT=null; S.a16=null; S.used.clear(); S.sig=''; S.duaThemes=null; S.duaPromise=null;
     studioAyatReady=false;
     if(S.resultUrl) URL.revokeObjectURL(S.resultUrl);
     S.resultUrl=''; S.resultName=''; $('doneBox').classList.add('hidden');
@@ -1270,12 +1271,7 @@ async function loadAyat(){
     S.autoB=alignUnits(units,S.A);
     S.sig=[S.file.name,S.file.size,s,a,b,$('qAudh').checked ? 1 : 0,bism ? 1 : 0].join('|');
     loadMan(); rebuild(); renderUnits(); fillPart(); renderMq(); updatePost();
-    /* v1.4: read the dua theme directly from the tafsir/translation the moment the ayat are ready —
-       before AI word-alignment and before step 5's visual planning, so the closing dua never depends
-       on step 5 having run. A saved result for this exact selection is reused instantly if present. */
-    let savedThemes=null; try{ savedThemes=JSON.parse(localStorage.getItem('mj:dua:'+S.sig)||'null'); }catch{}
-    S.duaThemes=Array.isArray(savedThemes) && savedThemes.length===S.units.length ? savedThemes : null;
-    if(!S.duaThemes) planDuaThemes();
+    prepareDuaThemes();
     if(bism && a>1) showNote('Bismillah is included before Ayah '+a+'. Keep this selected only if those words are audible at the start; otherwise uncheck it and press "Get the ayat" again so later ayat are timed against the right words.');
     if(!S.pitch){ setHint('Reading the melody of your voice…'); await tick(); try{ S.pitch=await computePitch(); }catch(e){ console.warn(e); S.pitch=null; } }
     await prepareBackground();
@@ -3011,73 +3007,100 @@ function drawMark(ctx,W,H,m,G){
   else if(mk.name){ const fs=m*0.02; ctx.font='700 '+Math.round(fs)+'px '+LAT; const tw=ctx.measureText(mk.name).width, h=fs*1.9, w=tw+fs*1.4; rr(ctx,G.l,G.t,w,h,h/2); ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fill(); ctx.fillStyle='#FFFFFF'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(mk.name,G.l+fs*0.7,G.t+h/2); ctx.restore(); }
   ctx.restore();
 }
-/* ---------- the closing dua: read directly from the tafsir the moment the ayat are loaded (v1.4) ---------- */
-const DUA_THEME_IDS=['warning','mercy','signs','worship','kinship','judgement','provision'];
+/* ---------- the closing dua: classify each exact ayah before visual planning ---------- */
+const DUA_THEME_IDS=['jannah','mercy','obedience','patience','guidance','forgiveness','gratitude','protection','warning','worship','kinship','judgement','signs','provision'];
 const DUA_THEMES={
-  warning:'May Allah protect us from the Fire and from every path that leads to it.',
-  mercy:'May Allah grant us Paradise and shower us with His mercy.',
-  signs:'May Allah increase us in reflection upon His signs and in gratitude for His creation.',
-  worship:'May Allah make us among those who establish prayer and hold fast to His Book.',
-  kinship:'May Allah make us dutiful to our parents and gentle with all people.',
-  judgement:'May Allah make our scales heavy with good on the Day of Judgement.',
-  provision:'May Allah bless our provision and keep our hearts from the love of this world.'
+  jannah:'May Allah grant us Jannah and make us among its people.',
+  mercy:'May Allah shower us with His mercy and never leave us to ourselves.',
+  obedience:'May Allah make us sincere and submissive in obeying Him.',
+  patience:'May Allah grant us patience, strengthen our hearts, and help us seek His aid.',
+  guidance:'May Allah guide us to the straight path and keep us firm upon it.',
+  forgiveness:'May Allah forgive us, accept our repentance, and cover us with His mercy.',
+  gratitude:'May Allah make us grateful for His blessings and use them in obedience to Him.',
+  protection:'May Allah protect us from harm and from every path that displeases Him.',
+  warning:'May Allah protect us from the Fire and guide us away from its causes.',
+  worship:'May Allah help us worship Him sincerely and remain steadfast in prayer.',
+  kinship:'May Allah make us dutiful to our parents and merciful to our families.',
+  judgement:'May Allah make our account easy and our scales heavy with good.',
+  signs:'May Allah increase us in reflection on His signs and gratitude for His creation.',
+  provision:'May Allah bless our provision and keep our hearts attached to what pleases Him.'
 };
-/* scene-count fallback, used only if no AI key was available when the ayat were loaded */
-const SCENE_THEME={
-  fire:'warning', fireShadows:'warning', smoke:'warning', storm:'warning', ruins:'warning', chains:'warning', lost:'warning', autumn:'warning',
-  garden:'mercy', river:'mercy', waterfall:'mercy', fruit:'mercy', light:'mercy', dawn:'mercy', rain:'mercy', sprout:'mercy',
-  stars:'signs', space:'signs', ocean:'signs', desert:'signs', road:'signs', mountains:'signs',
-  mosque:'worship', kaaba:'worship', prayer:'worship', book:'worship',
-  mankind:'kinship', community:'kinship', elders:'kinship',
-  scale:'judgement',
-  gold:'provision', cattle:'provision'
-};
+const DEFAULT_CLOSING_DUA='May Allah guide us to what pleases Him, forgive us, and grant us good in this life and the Hereafter.';
+function duaCacheKey(){ return 'mj:dua:'+encodeURIComponent(S.sig)+':'+encodeURIComponent($('qTr').value); }
 function duaThemePrompt(chunk){
   const s=S.surah;
-  return 'You read Tafsir al-Muyassar to classify the single main theme of each ayah, for a closing dua on a Quran recitation video. You never write Quran text.\n'
+  return 'Read each exact Arabic ayah together with its selected translation and Tafsir al-Muyassar. Classify only the central meaning of that ayah so the video can end with one short, appropriate supplication. Do not write or quote Quran text. Do not use the audio, background, or visual suggestions to decide.\n'
   +'Surah '+s.en+' ('+s.n+').\n'
-  +'For each ayah you get the translation and the tafsir explanation. Choose exactly one theme id matching what the ayah is actually about, according to the tafsir — not the literal words alone.\n'
-  +'Theme ids:\n'
-  +'warning = punishment, Hellfire, misguidance, shirk, destruction of past nations\n'
-  +'mercy = Paradise, Allah\'s mercy, forgiveness, reward, gardens\n'
-  +'signs = Allah\'s creation, the heavens, nature, reflection, proof of His power\n'
-  +'worship = prayer, the Quran, revelation, remembrance, the Prophets\n'
-  +'kinship = mankind, parents, family, community\n'
-  +'judgement = the Hour, resurrection, the scale, accountability\n'
-  +'provision = wealth, sustenance, this worldly life\n'
-  +'none = no single theme fits clearly\n'
-  +'AYAT:\n'+chunk.map((x,n)=>'['+(n+1)+'] ayah '+x.u.num+' | translation: '+String(x.u.tr||'').slice(0,400)+' | tafsir: '+String(x.u.tf||'(not available)').slice(0,550)).join('\n')+'\n'
-  +'Reply with JSON only: {"items":[{"n":1,"theme":"warning"}]}, one item per ayah above.';
+  +'Choose exactly one theme id per ayah. Be precise: distinguish explicit Paradise/Jannah from general mercy; distinguish obedience/submission, patience, guidance, forgiveness, gratitude, protection, warning, worship, family, judgement, signs of creation, and provision. If none clearly fits, use "none".\n'
+  +'Themes: '+DUA_THEME_IDS.join(', ')+', none.\n'
+  +'AYAT:\n'+chunk.map((x,n)=>'['+(n+1)+'] ayah '+x.u.num+' | exact Arabic: '+x.u.ar+' | selected translation: '+String(x.u.tr||'').slice(0,500)+' | Tafsir al-Muyassar: '+String(x.u.tf||'(not available)').slice(0,700)).join('\n')+'\n'
+  +'Return JSON only: {"items":[{"n":1,"theme":"jannah"}]} with one result per ayah.';
 }
-async function planDuaThemes(){
-  const ay=S.units.map((u,i)=>({ u, i })).filter(x=>x.u.kind==='ayah');
-  if(!ay.length) return;
-  const K=getKeys(); if(!K.gem.length && !K.groq.length){ S.duaThemes=null; return; }
-  const sig=S.sig, themes=new Array(S.units.length).fill('');
+function setDuaStatus(message){ $('duaInfo').textContent=message; }
+function prepareDuaThemes(){
+  S.duaPromise=null;
+  S.duaThemes=null;
   try{
-    for(let c=0;c<ay.length;c+=30){
-      const chunk=ay.slice(c,c+30);
-      const out=await askAI(duaThemePrompt(chunk));
-      for(const it of (out && Array.isArray(out.items) ? out.items : [])){
-        const x=chunk[(+it.n||0)-1];
-        if(x && DUA_THEME_IDS.includes(it.theme)) themes[x.i]=it.theme;
-      }
+    const saved=JSON.parse(localStorage.getItem(duaCacheKey())||'null');
+    if(Array.isArray(saved) && saved.length===S.units.length && saved.some(theme=>DUA_THEME_IDS.includes(theme)||theme==='none') && saved.every(theme=>!theme || theme==='none' || DUA_THEME_IDS.includes(theme))){
+      S.duaThemes=saved;
+      setDuaStatus('✓ Read and saved the exact ayat meaning for this selection. The matching dua will be used at export.');
+      return;
     }
-    if(sig!==S.sig) return;
-    S.duaThemes=themes;
-    try{ localStorage.setItem('mj:dua:'+sig,JSON.stringify(themes)); }catch{}
-  }catch(e){ console.warn('Could not read the ayat themes for the closing dua',e); }
+  }catch(e){ console.warn('Could not restore the saved closing dua themes',e); }
+  planDuaThemes();
+}
+function planDuaThemes(){
+  if(S.duaPromise) return S.duaPromise;
+  const ay=S.units.map((u,i)=>({ u, i })).filter(x=>x.u.kind==='ayah');
+  if(!ay.length) return Promise.resolve(null);
+  const K=getKeys();
+  if(!K.gem.length && !K.groq.length){
+    setDuaStatus('Add a Gemini or Groq key in Step 5 before loading the ayat to make a verse-matched dua. A general dua will be used without a key.');
+    return Promise.resolve(null);
+  }
+  const sig=S.sig, cacheKey=duaCacheKey();
+  setDuaStatus('Reading the exact Arabic ayat, translation and tafsir for the closing dua…');
+  const task=(async()=>{
+    try{
+      const themes=new Array(S.units.length).fill('');
+      for(let c=0;c<ay.length;c+=12){
+        const chunk=ay.slice(c,c+12), out=await askAI(duaThemePrompt(chunk));
+        for(const it of (out && Array.isArray(out.items) ? out.items : [])){
+          const x=chunk[(+it.n||0)-1];
+          if(x && (it.theme==='none' || DUA_THEME_IDS.includes(it.theme))) themes[x.i]=it.theme;
+        }
+      }
+      if(sig!==S.sig || cacheKey!==duaCacheKey()) return null;
+      if(!themes.some(Boolean)) throw new Error('The AI did not return a usable theme for these ayat');
+      S.duaThemes=themes;
+      try{ localStorage.setItem(cacheKey,JSON.stringify(themes)); }catch(e){ console.warn('Could not save the closing dua themes',e); }
+      setDuaStatus(themes.some(theme=>DUA_THEME_IDS.includes(theme)) ? '✓ Read the exact ayat and tafsir. The verse-matched dua is ready and will follow the selected ayat at export.' : '✓ Read the exact ayat and tafsir. No specific theme was clear, so the general dua will be used.');
+      return themes;
+    }catch(e){
+      console.error('Could not classify the exact ayat for the closing dua',e);
+      if(sig===S.sig && cacheKey===duaCacheKey()){ S.duaThemes=null; setDuaStatus('Could not read the ayat for a matched dua ('+e.message+'). Check your Gemini/Groq key and internet. A general dua will be used if you export now.'); }
+      return null;
+    }finally{
+      if(S.duaPromise===task) S.duaPromise=null;
+    }
+  })();
+  S.duaPromise=task;
+  return task;
 }
 $('endCardOn').addEventListener('change',()=>{ if($('endCardOn').checked && S.units.length && !S.duaThemes) planDuaThemes(); });
 function endCardDua(a,b){
-  const counts={};
-  if(S.duaThemes) for(let i=a;i<=b;i++){ const th=S.duaThemes[i]; if(th) counts[th]=(counts[th]||0)+1; }
-  if(!Object.keys(counts).length){
-    for(let i=a;i<=b;i++){ const v=S.vis[i]; if(!v) continue; v.scenes.forEach(sl=>{ const th=SCENE_THEME[sl.scene]; if(th) counts[th]=(counts[th]||0)+1; }); }
+  const counts=Object.create(null), first=Object.create(null);
+  if(S.duaThemes) for(let i=a;i<=b;i++){
+    const theme=S.duaThemes[i];
+    if(DUA_THEME_IDS.includes(theme)){ counts[theme]=(counts[theme]||0)+1; if(first[theme]==null) first[theme]=i; }
   }
-  let best='', bestN=0;
-  for(const k in counts) if(counts[k]>bestN){ bestN=counts[k]; best=k; }
-  return DUA_THEMES[best] || 'May Allah benefit us with the Quran and make us among its true people.';
+  let best='', bestCount=0, firstAt=Infinity;
+  for(const theme of DUA_THEME_IDS){
+    const count=counts[theme]||0, at=first[theme]==null ? Infinity : first[theme];
+    if(count>bestCount || (count===bestCount && count>0 && at<firstAt)){ best=theme; bestCount=count; firstAt=at; }
+  }
+  return DUA_THEMES[best]||DEFAULT_CLOSING_DUA;
 }
 function drawEndCard(ctx,W,H,cfg,tv,mainEnd,reflection){
   const m=Math.min(W,H), G=safeBox(W,H,cfg), cx=(G.l+G.r)/2, p=clamp((tv-mainEnd)/0.6,0,1);
@@ -3520,7 +3543,7 @@ async function makeVideo(){
     await prepareBackground();
     const cfg=readCfg(), N=S.units.length, B=S.Bn, [a,b]=selRange();
     const endSec=$('endCardOn').checked ? END_CARD_SEC : 0;
-    /* v1.4: make sure the direct tafsir-read dua classification has finished before export, even if it
+    /* v1.5: wait for the direct ayah-and-tafsir classification before export, even if it
        was still running in the background (e.g. the box was ticked right after "Get the ayat"). */
     if(endSec>0 && !S.duaThemes){ setP(0.02,'Reading the ayat for the closing dua…'); await planDuaThemes(); }
     const reflection=endSec>0 ? endCardDua(a,b) : '';

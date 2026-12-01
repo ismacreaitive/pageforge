@@ -241,6 +241,8 @@
     <div class="ptext" id="cvInfo" style="margin:0">After "Get the ayat", tap the button. If you don't choose, the best cover is chosen for you when the video is made.</div>
     <div class="cvgrid" id="cvGrid"></div>
   </div>
+  <label class="check"><input type="checkbox" id="endCardOn"> 🤲 End with a verse-matched dua card, then “Ameen” (shown after the recitation; silent)</label>
+  <div class="ptext" id="duaInfo" role="status" aria-live="polite">After “Get the ayat”, the saved Gemini or Groq key reads the exact Arabic ayat, translation and tafsir. The matching dua appears at video export.</div>
   <div><div class="label">Make</div><select id="range"><option value="all">The whole recitation</option><option value="part">Only some ayat (for a Short)</option></select></div>
   <div class="row hidden" id="partRow"><div><div class="label">From</div><select id="pFrom"></select></div><div><div class="label">To</div><select id="pTo"></select></div></div>
   <button class="primary big" id="makeBtn">✨ Make my Quran video</button>
@@ -290,8 +292,9 @@ const DESIGNED=['stars','light','waves'];
 /* how long the chosen cover shows on screen at the start: [seconds on screen, fade seconds] */
 const COVER_HOLD={ blink:[0.1,0], none:[0,0], long:[0.7,0.25] };
 const ECHO_PROFILES={ custom:{ delay:0.28, feedback:0.42 }, room:{ amount:20, delay:0.18, feedback:0.3 }, mosque:{ amount:38, delay:0.27, feedback:0.44 }, grand:{ amount:48, delay:0.4, feedback:0.52 } };
+const END_CARD_SEC=4.2;
 const S={ file:null, isVideo:false, raw:null, proc:null, procKey:'', A:null, pitch:null, units:[], autoB:null, Bn:null, WT:null, man:{ b:null, w:{}, ai:null }, sig:'', surah:null, items:[], bgItem:null, lib:[], pv:null, tap:null, busy:false, cancel:false, url:'', resultUrl:'', resultName:'', lastT:0, mq:[], mark:{ name:'', img:null }, photo:null,
-  vis:[], used:new Set(), visTok:0, visEls:new Set(), covers:[], coverSel:-1, coverStale:false };
+  vis:[], used:new Set(), visTok:0, visEls:new Set(), covers:[], coverSel:-1, coverStale:false, duaThemes:null, duaPromise:null };
 let surahs=null, MBP=null, LASTCARD=null, procVersion=0, procTask=null, previewToken=0, previewPending=false, bgRevision=0, bgTimesCache=null;
 const loadMB=()=>MBP||(MBP=import('https://cdn.jsdelivr.net/npm/mediabunny/+esm').catch(()=>import('https://esm.sh/mediabunny')));
 const fontsReady=Promise.race([Promise.all([document.fonts.load('48px "Amiri Quran"','بِسْمِ ٱللَّهِ'),document.fonts.load('48px Amiri','سورة'),document.fonts.load('italic 600 40px Lora','Aa'),document.fonts.load('700 40px Rubik','Aa'),document.fonts.load('600 40px Rubik','Aa'),document.fonts.load('500 40px Rubik','Aa'),document.fonts.load('400 40px Rubik','Aa')]),sleep(8000)]).catch(()=>{});
@@ -407,6 +410,7 @@ const FINDS=[
   [['make','export','render','create video','download'],'makeBtn'],
   [['preview','play','watch'],'playBtn'],
   [['theme','dark mode','light mode','appearance'],'themeBtn'],
+  [['dua','closing','ameen','end card'],'endCardOn'],
   [['tap','ayah start'],'tapAyat'],
   [['post','title','description','hashtag','tags','caption'],'postBox'],
   [['progress','bar'],'barOn'],
@@ -508,7 +512,7 @@ async function clearStudioSession(){
 }
 
 /* ---------- saved settings (only in this browser) ---------- */
-const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange','textMode','txtStyle','txtSplit','trSplit','txtPos','txtSize','hlMode','hlLead','tapRate','aiQ','melOn','hdrOn','safeOn','zonesOn','barOn','denoise','smooth','tune','coughOn','echo','echoType','chan','range','micLang','mvOn','icOn','mvSrc','mvLen','mvFreq','mvMe','cvFirst','cvHold','cvTitle'];
+const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange','textMode','txtStyle','txtSplit','trSplit','txtPos','txtSize','hlMode','hlLead','tapRate','aiQ','melOn','hdrOn','safeOn','zonesOn','barOn','denoise','smooth','tune','coughOn','echo','echoType','chan','range','micLang','mvOn','icOn','mvSrc','mvLen','mvFreq','mvMe','cvFirst','cvHold','cvTitle','endCardOn'];
 { const ver=localStorage.getItem('forge:qs:ver');
   if(!['8','9','10','11','12','13','14','15'].includes(ver)){ localStorage.setItem('forge:qs:set:hlMode','quick'); localStorage.setItem('forge:qs:set:mvLen','alt'); }
   if(!['10','11','12','13','14','15'].includes(ver)) localStorage.setItem('forge:qs:set:aiQ','align');
@@ -983,7 +987,7 @@ async function loadFile(f,restoring=false){
     $('fileInfo').textContent='Analyzing the sound from '+f.name+'…';
     const A=await analyse(buf);
     if(loadVersion!==fileLoadVersion) return false;
-    S.file=f; S.isVideo=isV; S.raw=buf; procVersion++; S.proc=null; S.procKey=''; S.A=A; S.pitch=null; S.units=[]; S.Bn=null; S.WT=null; S.a16=null; S.used.clear();
+    S.file=f; S.isVideo=isV; S.raw=buf; procVersion++; S.proc=null; S.procKey=''; S.A=A; S.pitch=null; S.units=[]; S.Bn=null; S.WT=null; S.a16=null; S.used.clear(); S.sig=''; S.duaThemes=null; S.duaPromise=null;
     studioAyatReady=false;
     if(S.resultUrl) URL.revokeObjectURL(S.resultUrl);
     S.resultUrl=''; S.resultName=''; $('doneBox').classList.add('hidden');
@@ -1173,6 +1177,7 @@ async function loadAyat(){
     setHint('Lining up each ayah and each word with your voice…'); await tick();
     S.autoB=alignUnits(units,S.A);
     S.sig=[S.file.name,S.file.size,s,a,b,$('qAudh').checked ? 1 : 0,bism ? 1 : 0].join('|');
+    prepareDuaThemes();
     loadMan(); rebuild(); renderUnits(); fillPart(); renderMq(); updatePost();
     if(bism && a>1) showNote('Bismillah is included before Ayah '+a+'. Keep this selected only if those words are audible at the start; otherwise uncheck it and press "Get the ayat" again so later ayat are timed against the right words.');
     if(!S.pitch){ setHint('Reading the melody of your voice…'); await tick(); try{ S.pitch=await computePitch(); }catch(e){ console.warn(e); S.pitch=null; } }
@@ -2892,6 +2897,116 @@ function drawMark(ctx,W,H,m,G){
   else if(mk.name){ const fs=m*0.02; ctx.font='700 '+Math.round(fs)+'px '+LAT; const tw=ctx.measureText(mk.name).width, h=fs*1.9, w=tw+fs*1.4; rr(ctx,G.l,G.t,w,h,h/2); ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fill(); ctx.fillStyle='#FFFFFF'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(mk.name,G.l+fs*0.7,G.t+h/2); }
   ctx.restore();
 }
+const DUA_THEME_IDS=['jannah','mercy','obedience','patience','guidance','forgiveness','gratitude','protection','warning','worship','kinship','judgement','signs','provision'];
+const DUA_THEMES={
+  jannah:'May Allah grant us Jannah and make us among its people.',
+  mercy:'May Allah shower us with His mercy and never leave us to ourselves.',
+  obedience:'May Allah make us sincere and submissive in obeying Him.',
+  patience:'May Allah grant us patience, strengthen our hearts, and help us seek His aid.',
+  guidance:'May Allah guide us to the straight path and keep us firm upon it.',
+  forgiveness:'May Allah forgive us, accept our repentance, and cover us with His mercy.',
+  gratitude:'May Allah make us grateful for His blessings and use them in obedience to Him.',
+  protection:'May Allah protect us from harm and from every path that displeases Him.',
+  warning:'May Allah protect us from the Fire and guide us away from its causes.',
+  worship:'May Allah help us worship Him sincerely and remain steadfast in prayer.',
+  kinship:'May Allah make us dutiful to our parents and merciful to our families.',
+  judgement:'May Allah make our account easy and our scales heavy with good.',
+  signs:'May Allah increase us in reflection on His signs and gratitude for His creation.',
+  provision:'May Allah bless our provision and keep our hearts attached to what pleases Him.'
+};
+const DEFAULT_CLOSING_DUA='May Allah guide us to what pleases Him, forgive us, and grant us good in this life and the Hereafter.';
+function duaCacheKey(){ return 'forge:qs:dua:'+encodeURIComponent(S.sig)+':'+encodeURIComponent($('qTr').value); }
+function duaThemePrompt(chunk){
+  return 'Read each exact Arabic ayah together with its selected translation and Tafsir al-Muyassar. Classify only the central meaning of that ayah so the video can end with one short, appropriate supplication. Do not write or quote Quran text. Do not use the audio, background, or visual suggestions to decide.\n'
+  +'Surah '+S.surah.en+' ('+S.surah.n+'). Choose exactly one theme id per ayah. Be precise: distinguish explicit Paradise/Jannah from general mercy; distinguish obedience/submission, patience, guidance, forgiveness, gratitude, protection, warning, worship, family, judgement, signs of creation, and provision. If none clearly fits, use "none".\n'
+  +'Themes: '+DUA_THEME_IDS.join(', ')+', none.\n'
+  +'AYAT:\n'+chunk.map((x,n)=>'['+(n+1)+'] ayah '+x.u.num+' | exact Arabic: '+x.u.ar+' | selected translation: '+String(x.u.tr||'').slice(0,500)+' | Tafsir al-Muyassar: '+String(x.u.tf||'(not available)').slice(0,700)).join('\n')+'\n'
+  +'Return JSON only: {"items":[{"n":1,"theme":"jannah"}]} with one result per ayah.';
+}
+function setDuaStatus(message){ $('duaInfo').textContent=message; }
+function prepareDuaThemes(){
+  S.duaPromise=null;
+  S.duaThemes=null;
+  try{
+    const saved=JSON.parse(localStorage.getItem(duaCacheKey())||'null');
+    if(Array.isArray(saved) && saved.length===S.units.length && saved.some(theme=>DUA_THEME_IDS.includes(theme)||theme==='none') && saved.every(theme=>!theme || theme==='none' || DUA_THEME_IDS.includes(theme))){
+      S.duaThemes=saved;
+      setDuaStatus('✓ Read and saved the exact ayat meaning for this selection. The matching dua will be used at export.');
+      return;
+    }
+  }catch(e){ console.warn('Could not restore the saved closing dua themes',e); }
+  planDuaThemes();
+}
+function planDuaThemes(){
+  if(S.duaPromise) return S.duaPromise;
+  const ay=S.units.map((u,i)=>({ u, i })).filter(x=>x.u.kind==='ayah');
+  if(!ay.length) return Promise.resolve(null);
+  const K=getKeys();
+  if(!K.gem.length && !K.groq.length){
+    setDuaStatus('Add a Gemini or Groq key in Step 5 before loading the ayat to make a verse-matched dua. A general dua will be used without a key.');
+    return Promise.resolve(null);
+  }
+  const sig=S.sig, cacheKey=duaCacheKey();
+  setDuaStatus('Reading the exact Arabic ayat, translation and tafsir for the closing dua…');
+  const task=(async()=>{
+    try{
+      const themes=new Array(S.units.length).fill('');
+      for(let c=0;c<ay.length;c+=12){
+        const chunk=ay.slice(c,c+12), out=await askAI(duaThemePrompt(chunk));
+        for(const it of (out && Array.isArray(out.items) ? out.items : [])){
+          const x=chunk[(+it.n||0)-1];
+          if(x && (it.theme==='none' || DUA_THEME_IDS.includes(it.theme))) themes[x.i]=it.theme;
+        }
+      }
+      if(sig!==S.sig || cacheKey!==duaCacheKey()) return null;
+      if(!themes.some(Boolean)) throw new Error('The AI did not return a usable theme for these ayat');
+      S.duaThemes=themes;
+      try{ localStorage.setItem(cacheKey,JSON.stringify(themes)); }catch(e){ console.warn('Could not save the closing dua themes',e); }
+      setDuaStatus(themes.some(theme=>DUA_THEME_IDS.includes(theme)) ? '✓ Read the exact ayat and tafsir. The verse-matched dua is ready and will follow the selected ayat at export.' : '✓ Read the exact ayat and tafsir. No specific theme was clear, so the general dua will be used.');
+      return themes;
+    }catch(e){
+      console.error('Could not classify the exact ayat for the closing dua',e);
+      if(sig===S.sig && cacheKey===duaCacheKey()){ S.duaThemes=null; setDuaStatus('Could not read the ayat for a matched dua ('+e.message+'). Check your Gemini/Groq key and internet. A general dua will be used if you export now.'); }
+      return null;
+    }finally{
+      if(S.duaPromise===task) S.duaPromise=null;
+    }
+  })();
+  S.duaPromise=task;
+  return task;
+}
+$('endCardOn').addEventListener('change',()=>{ if($('endCardOn').checked && S.units.length && !S.duaThemes) planDuaThemes(); });
+function endCardDua(a,b){
+  const counts=Object.create(null), first=Object.create(null);
+  if(S.duaThemes) for(let i=a;i<=b;i++){
+    const theme=S.duaThemes[i];
+    if(DUA_THEME_IDS.includes(theme)){ counts[theme]=(counts[theme]||0)+1; if(first[theme]==null) first[theme]=i; }
+  }
+  let best='', bestCount=0, firstAt=Infinity;
+  for(const theme of DUA_THEME_IDS){
+    const count=counts[theme]||0, at=first[theme]==null ? Infinity : first[theme];
+    if(count>bestCount || (count===bestCount && count>0 && at<firstAt)){ best=theme; bestCount=count; firstAt=at; }
+  }
+  return DUA_THEMES[best]||DEFAULT_CLOSING_DUA;
+}
+function drawEndCard(ctx,W,H,cfg,tv,mainEnd,dua){
+  const m=Math.min(W,H), G=safeBox(W,H,cfg), cx=(G.l+G.r)/2, p=clamp((tv-mainEnd)/0.6,0,1);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.direction='ltr'; ctx.shadowColor='transparent';
+  drawDesigned(ctx,W,H,tv,'light');
+  ctx.globalAlpha=p; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  const fs=m*0.036, lh=fs*1.5;
+  ctx.font='italic 600 '+Math.round(fs)+'px '+SERIF; ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.shadowColor='rgba(0,0,0,0.7)'; ctx.shadowBlur=m*0.01;
+  const lines=wrap(ctx,dua||DEFAULT_CLOSING_DUA,(G.r-G.l)*0.86).slice(0,4);
+  const y=H*0.34;
+  lines.forEach((line,k)=>ctx.fillText(line,cx,y+k*lh));
+  const ameenY=y+lines.length*lh+m*0.065;
+  ctx.direction='rtl'; ctx.font=Math.round(m*0.1)+'px '+AR_FONT; ctx.fillStyle=GOLD; ctx.shadowColor='rgba(0,0,0,0.7)'; ctx.shadowBlur=m*0.02;
+  ctx.fillText('آمين',cx,ameenY+m*0.09);
+  ctx.direction='ltr'; ctx.font='700 '+Math.round(m*0.034)+'px '+LAT; ctx.fillStyle='#FFFFFF';
+  ctx.fillText('Ameen',cx,ameenY+m*0.145);
+  drawMark(ctx,W,H,m,G);
+  ctx.restore();
+}
 function drawScene(ctx,W,H,t,F,cfg,range){
   const m=Math.min(W,H), vert=W<H, G=safeBox(W,H,cfg);
   G.mqY=G.t+(cfg.hdr ? m*0.11 : 0);
@@ -3232,6 +3347,9 @@ async function makeVideo(){
     await ensureProc();
     await prepareBackground();
     const cfg=readCfg(), N=S.units.length, B=S.Bn, [a,b]=selRange();
+    const endSec=$('endCardOn').checked ? END_CARD_SEC : 0;
+    if(endSec>0 && !S.duaThemes){ setP(0.02,'Reading the ayat for the closing dua…'); await planDuaThemes(); }
+    const dua=endSec>0 ? endCardDua(a,b) : '';
     if($('cvFirst').checked && (!S.covers.length || S.coverSel<0)){
       setP(0.02,'Choosing the best cover…');
       try{ await suggestCovers(); }catch(e){ console.warn('Cover skipped',e); }
@@ -3264,8 +3382,15 @@ async function makeVideo(){
       }catch(e){ console.warn('The cover picture could not be saved inside the file',e); }
     }
     await output.start();
-    if(as) await as.add(sliceBuf(S.proc,r0,r1,lead));
-    const fps=30, total=Math.max(1,Math.ceil((lead+r1-r0)*fps)), tStart=performance.now(), range={ r0, r1 };
+    if(as){
+      const voiceBuf=sliceBuf(S.proc,r0,r1,lead);
+      if(endSec>0){
+        const pad=Math.round(endSec*voiceBuf.sampleRate), padded=new AudioBuffer({ length:voiceBuf.length+pad, numberOfChannels:voiceBuf.numberOfChannels, sampleRate:voiceBuf.sampleRate });
+        for(let c=0;c<voiceBuf.numberOfChannels;c++) padded.getChannelData(c).set(voiceBuf.getChannelData(c),0);
+        await as.add(padded);
+      }else await as.add(voiceBuf);
+    }
+    const fps=30, mainEnd=lead+r1-r0, total=Math.max(1,Math.ceil((mainEnd+endSec)*fps)), tStart=performance.now(), range={ r0, r1 };
     for(let k=0;k<total;k++){
       if(S.cancel) throw new Error('cancelled');
       const tv=k/fps;
@@ -3275,10 +3400,10 @@ async function makeVideo(){
           const F=await buildFrame(r0,cfg,rd); drawScene(ctx,W,H,r0,F,cfg,range);
           ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=clamp((lead-tv)/fade,0,1); ctx.drawImage(coverC,0,0,W,H); ctx.restore();
         }
-      }else{
+      }else if(tv<mainEnd){
         const t=r0+tv-lead;
         const F=await buildFrame(t,cfg,rd); drawScene(ctx,W,H,t,F,cfg,range);
-      }
+      }else if(endSec>0) drawEndCard(ctx,W,H,cfg,tv,mainEnd,dua);
       await vs.add(tv,1/fps);
       if(k%15===0){ const done=(k+1)/total, secs=(performance.now()-tStart)/1000; setP(0.05+0.93*done,'Making your video… '+Math.round(done*100)+'%'+(done>0.03 ? ' · about '+Math.max(1,Math.round(secs/done*(1-done)))+' s left' : '')); await tick(); }
     }
@@ -3295,7 +3420,7 @@ async function makeVideo(){
     setP(1,'✓ Done: '+(blob.size/1048576).toFixed(1)+' MB');
     $('doneBox').classList.remove('hidden');
     const cvMsg=coverC ? ' Cover '+(coverIdx+1)+(coverSaved ? ' is the video\'s picture' : ' is used')+(lead>0 ? ' and '+(lead<0.3 ? 'blinks at the very start' : 'opens the video') : '')+'.' : '';
-    showNote('✓ Your Quran video is ready. Press "Download video".'+cvMsg+' Your covers are above (⬇ to save one), and your title, description and hashtags are in step 7.'+(!outputSaved ? ' This browser could not save the export for recovery; download it before closing this tab.' : ''),true);
+    showNote('✓ Your Quran video is ready. Press "Download video".'+cvMsg+(endSec>0 ? ' A closing dua card plays at the end.' : '')+' Your covers are above (⬇ to save one), and your title, description and hashtags are in step 7.'+(!outputSaved ? ' This browser could not save the export for recovery; download it before closing this tab.' : ''),true);
   }catch(e){
     if(output){ try{ await output.cancel(); }catch{} }
     if(e.message==='cancelled'){ setP(0,'Cancelled'); toast('Cancelled'); }
