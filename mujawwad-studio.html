@@ -162,10 +162,10 @@
       <label class="pick" style="flex:none">🧑 Choose my photo<input type="file" id="photoIn" accept="image/*" hidden></label>
       <input type="text" id="pName" placeholder="Name under the photo (optional)">
     </div>
-    <div><div class="label">Background</div><select id="bgSel"></select><div class="ptext">Your library can rotate at ayah or meaning-scene changes. Meaning visuals keep using your selected source, including Pixabay.</div></div>
+    <div><div class="label">Background</div><select id="bgSel"></select><div class="ptext">Uploaded files are used only when you choose a library background here. Importing files will not change your selection.</div></div>
     <div><div class="label">Change my background</div><select id="bgChange">
-      <option value="scene" selected>Every time a meaning scene ends (recommended for Mujawwad's long ayat)</option>
-      <option value="ayah">Every ayah</option>
+      <option value="scene" selected>Every time a meaning scene ends (auto-rotating library only; recommended)</option>
+      <option value="ayah">Every ayah (auto-rotating library only)</option>
       <option value="never">Never (keep one background)</option>
     </select></div>
     <div class="ptext">Select several files at once, or choose a folder. Folder selection is available in supported browsers.</div>
@@ -235,9 +235,10 @@
       <option value="one">One long scene per ayah</option>
     </select></div>
     <div class="row">
-      <div><div class="label">Pictures from</div><select id="mvSrc"><option value="mix">Pixabay videos, then photos, then generated</option><option value="pixabay">Pixabay only</option><option value="gen">Generated pictures only</option><option value="lib">My background library only</option></select></div>
+      <div><div class="label">Meaning-scene pictures</div><select id="mvSrc"><option value="mix">Pixabay, then generated (automatic)</option><option value="pixabay">Pixabay only</option><option value="gen">Generated only (no uploaded library)</option><option value="lib">Uploaded library only</option><option value="both">Both — choose uploaded or generated per scene</option></select></div>
       <div><div class="label">How often</div><select id="mvFreq"><option value="some">Some ayat (natural)</option><option value="most">Most ayat</option></select></div>
     </div>
+    <div class="ptext">After planning, “Both” lets you choose Generated or Uploaded for each suggested scene. Your main Background selection above stays under your control. AI suggestions need a saved Gemini or Groq key.</div>
     <div><div class="label">While a scene shows</div><select id="mvMe"><option value="hide">Hide me</option><option value="keep">Keep my photo or frame on top</option></select></div>
     <label class="check"><input type="checkbox" id="peopleOn" checked> 🧑 Allow real people on screen only for ayat literally about mankind, parents or community</label>
     <div class="ptext" style="margin:0">When this is on, three extra scenes (people in daily life, a community gathered, an elder) become available, but only when the AI reading the tafsir confirms the ayah is literally about human beings, never for a spiritual or figurative use of those words. All footage is real, modest stock video or photos; nothing here is ever drawn or generated.</div>
@@ -1994,12 +1995,12 @@ async function fillBgSel(){
   let cur=localStorage.getItem('mj:set:bgSel') || 'stars';
   $('bgSel').innerHTML='<option value="roomblur">My own room, softly blurred</option><option value="random">My background library (auto-rotates)</option><option value="stars">Night sky with stars</option><option value="light">Soft golden light</option><option value="waves">Calm teal waves</option>'
     +(S.lib.length ? '<optgroup label="One picture or video to start with">'+S.lib.map(b=>'<option value="lib:'+esc(b.id)+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(String(b.name).slice(0,42))+'</option>').join('')+'</optgroup>' : '');
-  if(cur.startsWith('lib:') && S.lib.length>1){ cur='random'; localStorage.setItem('mj:set:bgSel',cur); }
   $('bgSel').value=[...$('bgSel').options].some(o=>o.value===cur) ? cur : 'stars';
 }
 async function prepareBackground(){
   const v=$('bgSel').value;
-  if(v.startsWith('lib:')){
+  const generatedOnly=$('mvSrc').value==='gen';
+  if(!generatedOnly && v.startsWith('lib:')){
     if(!S.bgItem || S.bgItem.key!==v){
       freeItem(S.bgItem); S.bgItem=null;
       const r=S.lib.find(b=>'lib:'+b.id===v);
@@ -2008,7 +2009,7 @@ async function prepareBackground(){
   }else if(S.bgItem){
     freeItem(S.bgItem); S.bgItem=null;
   }
-  if((v==='random' || $('bgChange').value!=='never') && !S.items.length && S.lib.length){
+  if(!generatedOnly && v==='random' && !S.items.length && S.lib.length){
     const first=v.startsWith('lib:') ? S.lib.find(b=>'lib:'+b.id===v) : null;
     const imgs=shuffle(S.lib.filter(b=>b && b.type==='img' && b!==first)).slice(0,10), vids=shuffle(S.lib.filter(b=>b && b.type==='vid' && b!==first)).slice(0,3);
     const order=shuffle([...imgs,...vids]); if(first) order.unshift(first);
@@ -2016,7 +2017,7 @@ async function prepareBackground(){
     for(const r of order){ try{ S.items.push(await makeItem(r)); }catch(e){ failed++; console.warn(e); } }
     if(failed) toast(failed+' saved background'+(failed===1 ? '' : 's')+' could not be loaded.');
   }
-  if(v==='random' && !S.lib.length) toast('Your background library is empty. Add pictures or videos with "Add my own pictures or videos".');
+  if(!generatedOnly && v==='random' && !S.lib.length) toast('Your background library is empty. Add pictures or videos with "Add my own pictures or videos".');
   if(S.isVideo && readCfg().me==='cut'){ try{ await ensureSeg(); }catch(e){ toast('The background cutter could not load. Check your internet.'); } }
 }
 async function resetItems(){ for(const it of S.items) freeItem(it); S.items=[]; await prepareBackground(); }
@@ -2040,11 +2041,10 @@ async function importBgFiles(files){
     $('bgUploadStatus').textContent=msg; toast(msg); return;
   }
   await fillBgSel();
-  $('bgSel').value='random'; localStorage.setItem('mj:set:bgSel','random');
   if(S.isVideo && $('meMode').value==='asis'){ $('meMode').value='cut'; meUI(); LAYOUT.clear(); localStorage.setItem('mj:set:meMode','cut'); }
   await resetItems(); staleCovers(); seekStatic(S.lastT);
   const msg='Added '+added+' background'+(added===1 ? '' : 's')+(skipped ? '; skipped '+skipped+' unsupported file'+(skipped===1 ? '' : 's') : '')+(failed ? '; could not save '+failed+' file'+(failed===1 ? '' : 's') : '')+'.';
-  $('bgUploadStatus').textContent=msg+' Your library can rotate at ayah or meaning-scene changes.';
+  $('bgUploadStatus').textContent=msg+' To use these uploads, choose “My background library (auto-rotates)” or select one uploaded file as the Background.';
   toast(msg);
 }
 for(const id of ['bgUp','bgFolder']){
@@ -2054,7 +2054,7 @@ if(!('webkitdirectory' in $('bgFolder'))) $('bgFolderLabel').classList.add('hidd
 
 /* background changes: every ayah, or every time a meaning scene ends (default here, since Mujawwad
    ayat run long) */
-function rotMode(cfg){ if(cfg.bg==='random') return cfg.bgChange==='never' ? null : cfg.bgChange; if(cfg.bgChange!=='never' && cfg.bg!=='roomblur') return cfg.bgChange; return null; }
+function rotMode(cfg){ return cfg.bg==='random' && cfg.bgChange!=='never' ? cfg.bgChange : null; }
 function bgChangeTimes(cfg){
   const rm=rotMode(cfg); if(!rm || !S.Bn || !S.units.length) return [];
   const cache=bgTimesCache;
@@ -2219,21 +2219,21 @@ function visPrompt(chunk){
   +'AYAT:\n'+chunk.map((x,n)=>'['+(n+1)+'] ayah '+x.u.num+' | recited for about '+Math.max(1,Math.round(S.Bn[x.i+1]-S.Bn[x.i]))+' seconds | words: '+x.u.tokens.filter(k=>!k.num).map((k,j)=>(j+1)+':'+k.text).join(' ')+' | translation: '+String(x.u.tr||'').slice(0,500)+' | tafsir: '+String(x.u.tf||'(not available)').slice(0,650)).join('\n')+'\n'
   +'Reply with JSON only: {"items":[{"n":1,"scenes":[],"icon":"","iconWord":0,"meaning":""}]} with one item for every ayah above.';
 }
-function newVis(ids,icon,iw,meaning){
+function newVis(ids,icon,iw,meaning,sources){
   const peopleOn=$('peopleOn').checked;
   const list=[...new Set((Array.isArray(ids) ? ids : [ids]).filter(x=>SCENES[x] && (peopleOn || !PEOPLE_SCENES.has(x))))].slice(0,3);
   while(list.length<3) list.push('');
-  return { scenes:list.map(id=>({ scene:id, item:null, state:'' })), icon:ICONS[icon] ? icon : '', iw:Number.isFinite(iw) ? iw : -1, meaning:String(meaning||'').slice(0,140) };
+  return { scenes:list.map((id,i)=>({ scene:id, source:sources && sources[i]==='lib' ? 'lib' : 'gen', item:null, state:'' })), icon:ICONS[icon] ? icon : '', iw:Number.isFinite(iw) ? iw : -1, meaning:String(meaning||'').slice(0,140) };
 }
 function eachItem(fn){ for(const v of S.vis) if(v) for(const sl of v.scenes) if(sl.item) fn(sl.item,sl); }
 function visKey(){ return 'mj:vis:'+S.sig; }
-function saveVis(){ try{ localStorage.setItem(visKey(),JSON.stringify(S.vis.map(v=>v ? { scenes:v.scenes.map(sl=>sl.scene), icon:v.icon, iw:v.iw, meaning:v.meaning } : null))); }catch{} }
+function saveVis(){ try{ localStorage.setItem(visKey(),JSON.stringify(S.vis.map(v=>v ? { scenes:v.scenes.map(sl=>sl.scene), sources:v.scenes.map(sl=>sl.source), icon:v.icon, iw:v.iw, meaning:v.meaning } : null))); }catch{} }
 function pauseVisEls(){ for(const el of S.visEls){ try{ el.pause(); }catch{} } S.visEls=new Set(); }
 function clearVis(){ S.visTok++; eachItem(it=>freeItem(it)); S.vis=[]; pauseVisEls(); renderVis(); }
 function restoreVis(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(visKey())||'null'); }catch{}
   if(!Array.isArray(saved) || saved.length!==S.units.length){ S.vis=[]; renderVis(); $('mvInfo').textContent='Press "Plan the visuals" to let the AI choose visuals from the tafsir. You check every choice.'; return; }
-  S.vis=saved.map(v=>v ? newVis(Array.isArray(v.scenes) ? v.scenes : (v.scene ? [v.scene] : []),v.icon,+v.iw>=0 ? +v.iw : -1,v.meaning) : newVis([],'',-1,''));
+  S.vis=saved.map(v=>v ? newVis(Array.isArray(v.scenes) ? v.scenes : (v.scene ? [v.scene] : []),v.icon,+v.iw>=0 ? +v.iw : -1,v.meaning,v.sources) : newVis([],'',-1,''));
   renderVis();
   if($('mvOn').checked) fetchAllMedia(); else $('mvInfo').textContent='Your saved visual plan is loaded. Tick "Show visuals" to use it.';
 }
@@ -2360,10 +2360,11 @@ function prepItem(it){
   if(it.type==='vid' && !it.el){ it.url=URL.createObjectURL(it.blob); const el=document.createElement('video'); el.src=it.url; el.muted=true; el.loop=true; el.playsInline=true; el.preload='auto'; it.el=el; }
   return it;
 }
-async function getMedia(id){
+async function getMedia(id,sourceOverride){
   const sc=SCENES[id]; if(!sc) return null;
   const K=getKeys(), src=$('mvSrc').value;
-  const order=src==='lib' ? ['lib'] : src==='gen' ? ['gen'] : src==='pixabay' ? ['pv','pp'] : (K.pix ? ['pv','pp','gen'] : ['gen']);
+  const source=sourceOverride || src;
+  const order=source==='lib' ? ['lib'] : source==='gen' ? ['gen'] : source==='pixabay' ? ['pv','pp'] : (K.pix ? ['pv','pp','gen'] : ['gen']);
   for(const o of order){
     try{
       let it=null;
@@ -2379,7 +2380,7 @@ async function getMedia(id){
 async function loadOne(i,k,tok){
   const v=S.vis[i]; if(!v) return; const sl=v.scenes[k]; if(!sl || !sl.scene) return;
   sl.state='loading'; updateThumb(i,k);
-  let it=null; try{ it=await getMedia(sl.scene); }catch(e){ console.warn(e); }
+  let it=null; try{ it=await getMedia(sl.scene,$('mvSrc').value==='both' ? sl.source : null); }catch(e){ console.warn(e); }
   if(tok!==S.visTok || S.vis[i]!==v || v.scenes[k]!==sl){ freeItem(it); return; }
   if(sl.item) freeItem(sl.item);
   sl.item=it; sl.state=it ? 'ok' : 'none'; bgRevision++; updateThumb(i,k); staleCovers(); redraw();
@@ -2414,7 +2415,7 @@ function thumbHTML(i,k){
 function visRow(i){
   const u=S.units[i], v=S.vis[i];
   let h='<div class="mvrow" data-i="'+i+'"><div><b>'+esc(u.label)+'</b> <span class="muted">'+esc(v.meaning||'')+'</span></div>';
-  v.scenes.forEach((sl,k)=>{ h+='<div class="row slot" data-k="'+k+'" style="align-items:center"><span class="num">'+(k+1)+'</span><select data-f="scene" title="Scene '+(k+1)+'">'+SOPT()+'</select>'+thumbHTML(i,k)+'<button class="mini" data-a="again" title="Another picture">🔁</button></div>'; });
+  v.scenes.forEach((sl,k)=>{ h+='<div class="row slot" data-k="'+k+'" style="align-items:center"><span class="num">'+(k+1)+'</span><select data-f="scene" title="Scene '+(k+1)+'">'+SOPT()+'</select>'+thumbHTML(i,k)+'<button class="mini" data-a="again" title="Another picture">🔁</button></div>'; if($('mvSrc').value==='both') h+='<div class="row" data-source-row="'+k+'" style="align-items:center"><span class="num">↳</span><select data-f="source" aria-label="Picture source"><option value="gen">Generated</option><option value="lib">Uploaded</option></select></div>'; });
   h+='<div class="row" style="align-items:center"><span class="num">✨</span><select data-f="icon" title="Icon">'+IOPT+'</select><button class="mini" data-a="see" title="Watch this ayah">▶ Watch</button></div></div>';
   return h;
 }
@@ -2424,7 +2425,7 @@ function renderVis(){
   list.innerHTML=S.units.map((u,i)=>u.kind==='ayah' && S.vis[i] ? visRow(i) : '').join('');
   list.querySelectorAll('.mvrow').forEach(el=>{
     const v=S.vis[+el.dataset.i]; if(!v) return;
-    el.querySelectorAll('.slot').forEach(s=>{ s.querySelector('[data-f=scene]').value=v.scenes[+s.dataset.k].scene||''; });
+    el.querySelectorAll('.slot').forEach(s=>{ s.querySelector('[data-f=scene]').value=v.scenes[+s.dataset.k].scene||''; const source=el.querySelector('[data-source-row="'+s.dataset.k+'"] [data-f=source]'); if(source) source.value=v.scenes[+s.dataset.k].source||'gen'; });
     el.querySelector('[data-f=icon]').value=v.icon||'';
   });
 }
@@ -2436,6 +2437,12 @@ $('mvList').addEventListener('change',e=>{
     const k=+e.target.closest('.slot').dataset.k, sl=v.scenes[k];
     sl.scene=e.target.value; if(sl.item){ freeItem(sl.item); sl.item=null; } sl.state='';
     bgRevision++; saveVis(); updateThumb(i,k); if(sl.scene) loadOne(i,k,S.visTok); staleCovers(); redraw();
+  }
+  if(e.target.dataset.f==='source'){
+    const k=+e.target.closest('[data-source-row]').dataset.sourceRow, sl=v.scenes[k];
+    S.visTok++;
+    sl.source=e.target.value; if(sl.item){ freeItem(sl.item); sl.item=null; } sl.state='';
+    bgRevision++; saveVis(); updateThumb(i,k); if($('mvOn').checked) fetchAllMedia(); staleCovers(); redraw();
   }
   if(e.target.dataset.f==='icon'){ v.icon=e.target.value; saveVis(); staleCovers(); redraw(); }
 });
@@ -2450,6 +2457,13 @@ $('mvList').addEventListener('click',e=>{
   if(b.dataset.a==='see' && S.Bn) startPreview(Math.max(0,S.Bn[i]-0.3));
 });
 ['mvOn','icOn','mvLen','mvMe'].forEach(id=>$(id).addEventListener('change',()=>{ if(id==='mvOn' && $('mvOn').checked && S.vis.some(v=>v && v.scenes.some(sl=>sl.scene && !sl.item))) fetchAllMedia(); staleCovers(); redraw(); }));
+$('mvSrc').addEventListener('change',async()=>{
+  S.visTok++;
+  await resetItems();
+  eachItem(it=>freeItem(it));
+  for(const v of S.vis) if(v) for(const sl of v.scenes){ sl.item=null; sl.state=''; }
+  renderVis(); saveVis(); if($('mvOn').checked) fetchAllMedia(); staleCovers(); redraw();
+});
 
 /* when each scene shows inside an ayah — slower default: longer holds, fewer scenes per ayah, since Mujawwad
    ayat run much longer than Makomat ones. Per-scene cap raised from 8s to 11s; grouping divisor raised so
@@ -2591,9 +2605,11 @@ function cover(ctx,im,W,H,z,ox){ const iw=im.videoWidth||im.width, ih=im.videoHe
 const STARS=(()=>{ let s=7; const r=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; return Array.from({ length:170 },()=>({ x:r(), y:r(), z:r(), p:r()*6.283 })); })();
 function readCfg(){
   const tr=$('qTr').value; let me=$('meMode').value;
+  let bg=$('bgSel').value||'stars';
+  if($('mvSrc').value==='gen' && (bg==='random' || bg.startsWith('lib:'))) bg='stars';
   if(!S.isVideo && VIDEO_ME.includes(me)) me=S.photo ? 'bubble' : 'none';
   if(me==='bubble' && !S.photo) me='none';
-  return { me, bg:$('bgSel').value||'stars', bgChange:$('bgChange').value, text:$('textMode').value, style:$('txtStyle').value, split:$('txtSplit').value, trSplit:$('trSplit').value, hl:$('hlMode').value, lead:+$('hlLead').value/100, pos:$('txtPos').value, size:+$('txtSize').value/100,
+  return { me, bg, bgChange:$('bgChange').value, text:$('textMode').value, style:$('txtStyle').value, split:$('txtSplit').value, trSplit:$('trSplit').value, hl:$('hlMode').value, lead:+$('hlLead').value/100, pos:$('txtPos').value, size:+$('txtSize').value/100,
     safe:$('safeOn').checked, mel:$('melOn').checked, hdr:$('hdrOn').checked, bar:$('barOn').checked, trRtl:/^(ur|fa|ar)\./.test(tr), pname:$('pName').value.trim(),
     mvOn:$('mvOn').checked, icOn:$('icOn').checked, mvLen:$('mvLen').value, mvMe:$('mvMe').value };
 }
