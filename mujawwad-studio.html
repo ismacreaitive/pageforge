@@ -2,14 +2,14 @@
 <!-- mujawwad-studio.html — v1.5 — StoryForge Mujawwad Studio: a separate tool from Quran Studio (Makomat).
      v1.1 fixed several double-backslash-before-apostrophe syntax errors that stopped the whole script.
      v1.2 added: a teaser-moment finder (for short-form clips), an optional closing reflection card, a
-     suggested first-comment generator in step 7, and a .srt caption file download.
+     suggested first-comment generator in step 8, and a .srt caption file download.
      v1.3 fix: the closing card makes its OWN short dua in response to what was recited (never assumes the
      ayat themselves contain a prayer), matched by theme, with Ameen always correct afterward.
      v1.4 change: the dua's theme is now read directly from the ayah translation + tafsir the moment you
      press "Get the ayat" in step 2 — before AI word-alignment, before visual planning. It no longer
-     depends on step 5 (visual scene planning) having run or having matched well; the scene-count method is
+     depends on step 6 (visual scene planning) having run or having matched well; the scene-count method is
      kept only as a last-resort fallback if no AI key is available when the ayat are loaded.
-     v1.5 fix: tuneBuffer (the "Gentle tune correction" feature in step 4) referenced per-channel working
+     v1.5 fix: tuneBuffer (the "Gentle tune correction" feature in step 5) referenced per-channel working
      arrays outside the loop that created them, which crashed with "or is not defined" whenever tune
      correction was set above 0%. The accumulation step now runs inside the same per-channel loop where
      those arrays are valid. -->
@@ -118,7 +118,29 @@
     <button class="primary" id="loadBtn">📖 Get the ayat and line them up with my voice</button>
   </div>
 
-  <div class="sec">3 · Check the timing</div>
+  <div class="sec">3 · Choose your backgrounds</div>
+  <div class="box">
+    <div class="ptext" style="margin:0">Choose your background sources here before timing or styling. The video background is the main backdrop; meaning-scene pictures change with each ayah. Importing files alone never activates them.</div>
+    <div><div class="label">Main video background</div><select id="bgSel"></select><div class="ptext">Choose a built-in design, one uploaded file, or “My background library” to rotate through uploads.</div></div>
+    <div><div class="label">Rotate the uploaded background library</div><select id="bgChange">
+      <option value="scene" selected>When a meaning scene ends</option>
+      <option value="ayah">Every ayah</option>
+      <option value="never">Never (keep one background)</option>
+    </select></div>
+    <div class="ptext">Import your files here. They will only appear in the video when you select an uploaded-library option above or below.</div>
+    <label class="pick">🖼️ Choose multiple background files<input type="file" id="bgUp" accept="image/*,video/*" multiple hidden></label>
+    <label class="pick" id="bgFolderLabel">📁 Choose a background folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
+    <div id="bgUploadStatus" class="ptext" role="status" aria-live="polite"></div>
+    <div><div class="label">Source for ayah meaning-scene pictures</div><select id="mvSrc">
+      <option value="mix">Automatic — Pixabay stock, then generated (no uploads)</option>
+      <option value="pixabay">Pixabay stock only</option>
+      <option value="gen">Generated only — never use uploaded files</option>
+      <option value="lib">Uploaded library only</option>
+      <option value="both">Both — choose uploaded or generated per scene</option>
+    </select><div class="ptext">“Generated only” excludes your uploaded library. “Both” adds a Generated/Uploaded choice to each suggested scene. This controls meaning-scene pictures; the main backdrop is selected above.</div></div>
+  </div>
+
+  <div class="sec">4 · Check the timing</div>
   <div class="box">
     <div class="aibox" id="aiBox">
       <button class="primary" id="aiSync">🎧 Let the Quran AI listen and time every word</button>
@@ -144,7 +166,7 @@
     <div class="units" id="unitList"></div>
   </div>
 
-  <div class="sec">4 · Look</div>
+  <div class="sec">5 · Look</div>
   <div class="box">
     <div class="row">
       <div><div class="label">Shape</div><select id="format"><option value="9:16">Vertical 9:16 (Shorts, Reels, TikTok, Status)</option><option value="16:9">Wide 16:9 (YouTube)</option><option value="1:1">Square 1:1</option></select></div>
@@ -162,16 +184,6 @@
       <label class="pick" style="flex:none">🧑 Choose my photo<input type="file" id="photoIn" accept="image/*" hidden></label>
       <input type="text" id="pName" placeholder="Name under the photo (optional)">
     </div>
-    <div><div class="label">Background</div><select id="bgSel"></select><div class="ptext">Uploaded files are used only when you choose a library background here. Importing files will not change your selection.</div></div>
-    <div><div class="label">Change my background</div><select id="bgChange">
-      <option value="scene" selected>Every time a meaning scene ends (auto-rotating library only; recommended)</option>
-      <option value="ayah">Every ayah (auto-rotating library only)</option>
-      <option value="never">Never (keep one background)</option>
-    </select></div>
-    <div class="ptext">Select several files at once, or choose a folder. Folder selection is available in supported browsers.</div>
-    <label class="pick">🖼️ Choose multiple background files<input type="file" id="bgUp" accept="image/*,video/*" multiple hidden></label>
-    <label class="pick" id="bgFolderLabel">📁 Choose a background folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
-    <div id="bgUploadStatus" class="ptext" role="status" aria-live="polite"></div>
     <div class="row">
       <div><div class="label">Text</div><select id="textMode"><option value="both">Arabic + translation</option><option value="ar">Arabic only</option><option value="tr">Translation only</option></select></div>
       <div><div class="label">Text style</div><select id="txtStyle"><option value="classic">Classic: gold line, elegant translation</option><option value="card">Modern: on a soft dark box</option></select></div>
@@ -225,7 +237,7 @@
     <button class="mini" id="mqAdd">+ Add a maqam change</button>
   </div>
 
-  <div class="sec">5 · Meaning visuals (chosen from the tafsir)</div>
+  <div class="sec">6 · Meaning visuals (chosen from the tafsir)</div>
   <div class="box">
     <label class="check"><input type="checkbox" id="mvOn" checked> 🎞️ Show visuals that follow the meaning of each ayah</label>
     <label class="check"><input type="checkbox" id="icOn" checked> ✨ Golden icon moments (road, Kaaba, fire, scale, book…)</label>
@@ -234,11 +246,8 @@
       <option value="cont">1–2 longer scenes per ayah, one after another (no return to me)</option>
       <option value="one">One long scene per ayah</option>
     </select></div>
-    <div class="row">
-      <div><div class="label">Meaning-scene pictures</div><select id="mvSrc"><option value="mix">Pixabay, then generated (automatic)</option><option value="pixabay">Pixabay only</option><option value="gen">Generated only (no uploaded library)</option><option value="lib">Uploaded library only</option><option value="both">Both — choose uploaded or generated per scene</option></select></div>
-      <div><div class="label">How often</div><select id="mvFreq"><option value="most">Most ayat (recommended)</option><option value="some">Some ayat (strongest matches only)</option></select></div>
-    </div>
-    <div class="ptext">After planning, “Both” lets you choose Generated or Uploaded for each suggested scene. Your main Background selection above stays under your control. AI suggestions need a saved Gemini or Groq key.</div>
+    <div><div class="label">How often to show a matching scene</div><select id="mvFreq"><option value="most">Most ayat (recommended)</option><option value="some">Some ayat (strongest matches only)</option></select></div>
+    <div class="ptext">AI suggestions need a saved Gemini or Groq key. Choose their picture source in step 3.</div>
     <div><div class="label">While a scene shows</div><select id="mvMe"><option value="hide">Hide me</option><option value="keep">Keep my photo or frame on top</option></select></div>
     <label class="check"><input type="checkbox" id="peopleOn" checked> 🧑 Allow real people on screen only for ayat literally about mankind, parents or community</label>
     <div class="ptext" style="margin:0">When this is on, three extra scenes (people in daily life, a community gathered, an elder) become available, but only when the AI reading the tafsir confirms the ayah is literally about human beings, never for a spiritual or figurative use of those words. All footage is real, modest stock video or photos; nothing here is ever drawn or generated.</div>
@@ -255,7 +264,7 @@
     <div class="units" id="mvList"></div>
   </div>
 
-  <div class="sec">6 · Cover and video</div>
+  <div class="sec">7 · Cover and video</div>
   <div class="box" id="cvBox">
     <div class="label" style="margin:0">🖼️ Cover (thumbnail)</div>
     <label class="check"><input type="checkbox" id="cvFirst" checked> Use the chosen cover as the video's picture (shows in your folder, phone gallery and WhatsApp)</label>
@@ -281,7 +290,7 @@
   <div class="note hidden" id="note"></div>
   <div class="result hidden" id="doneBox"><button class="primary big" id="dlBtn">⬇ Download video</button></div>
 
-  <div class="sec">7 · Ready to post</div>
+  <div class="sec">8 · Ready to post</div>
   <div class="box" id="postBox">
     <div class="ptext" id="postEmpty" style="margin:0">Your title, description and hashtags appear here after "Get the ayat".</div>
     <div class="row"><input type="text" id="postTitle" placeholder="Title"><button class="mini cp" data-t="postTitle" style="flex:none">📋</button></div>
@@ -444,7 +453,8 @@ const FINDS=[
   [['change background','background change','rotate','switch background'],'bgChange'],
   [['shape','ratio','aspect','size of video','vertical','wide','square','9:16','16:9','1:1','portrait','landscape'],'format'],
   [['show me','me','face','cut','remove room','green screen','bubble','avatar','photo','picture of me','frame'],'meMode'],
-  [['background','bg','backdrop','image','video background','wallpaper','upload background'],'bgSel'],
+  [['background','bg','backdrop','image','video background','wallpaper','upload background','uploaded background','background source','generated background','upload folder'],'bgSel'],
+  [['meaning-scene source','scene picture source','generated only','uploaded library only','both sources','scene source'],'mvSrc'],
   [['visual','visuals','b-roll','broll','bureau','bureaus','meaning','tafsir','footage','pixabay','scenes'],'mvOn'],
   [['people','faces','mankind','human footage','humans on screen'],'peopleOn'],
   [['icon','icons','kaaba','road','golden icon'],'icOn'],
@@ -1276,7 +1286,7 @@ async function loadAyat(){
     if(!S.pitch){ setHint('Reading the melody of your voice…'); await tick(); try{ S.pitch=await computePitch(); }catch(e){ console.warn(e); S.pitch=null; } }
     await prepareBackground();
     restoreVis();
-    setHint(S.man.ai ? '✓ Ready, with your saved AI timing. Press ▶ Preview to check.' : '✓ Ready. Press 🎧 "Let the Quran AI listen" in step 3 for exact word timing.');
+    setHint(S.man.ai ? '✓ Ready, with your saved AI timing. Press ▶ Preview to check.' : '✓ Ready. Press 🎧 "Let the Quran AI listen" in step 4 for exact word timing.');
     S.lastT=Math.max(0,S.Bn[0]+0.6); seekStatic(S.lastT);
     studioAyatReady=true; persistStudioProgress();
   }catch(e){ showNote('Could not get the ayat ready: '+e.message+'.'); setHint('Something needs fixing, see the note on the left.'); }
@@ -2285,7 +2295,7 @@ async function planVisuals(){
   if(S.busy) return;
   if(!S.units.length || !S.Bn) return toast('Press "Get the ayat" first (step 2)');
   const K=getKeys();
-  if(!K.gem.length && !K.groq.length){ $('mvKeys').open=true; showNote('No AI key was found. Open 🔑 Keys in step 5 and paste your Gemini key, then press Save.'); return; }
+  if(!K.gem.length && !K.groq.length){ $('mvKeys').open=true; showNote('No AI key was found. Open 🔑 Keys in step 6 and paste your Gemini key, then press Save.'); return; }
   const ay=S.units.map((u,i)=>({ u, i })).filter(x=>x.u.kind==='ayah');
   if(!ay.length) return;
   S.used.clear();
@@ -3106,7 +3116,7 @@ function planDuaThemes(){
   if(!ay.length) return Promise.resolve(null);
   const K=getKeys();
   if(!K.gem.length && !K.groq.length){
-    setDuaStatus('Add a Gemini or Groq key in Step 5 before loading the ayat to make a verse-matched dua. A general dua will be used without a key.');
+    setDuaStatus('Add a Gemini or Groq key in Step 6 before loading the ayat to make a verse-matched dua. A general dua will be used without a key.');
     return Promise.resolve(null);
   }
   const sig=S.sig, cacheKey=duaCacheKey();
@@ -3669,7 +3679,7 @@ async function makeVideo(){
     setP(1,'✓ Done: '+(blob.size/1048576).toFixed(1)+' MB');
     $('doneBox').classList.remove('hidden');
     const cvMsg=coverC ? ' Cover '+(coverIdx+1)+(coverSaved ? ' is the video\'s picture' : ' is used')+(lead>0 ? ' and '+(lead<0.3 ? 'blinks at the very start' : 'opens the video') : '')+'.' : '';
-    showNote('✓ Your Mujawwad video is ready. Press "Download video".'+cvMsg+(endSec>0 ? ' A closing dua card plays at the end.' : '')+' Your covers are above (⬇ to save one), your title, description and suggested first comment are in step 7.'+(!outputSaved ? ' This browser could not save the export for recovery; download it before closing this tab.' : ''),true);
+    showNote('✓ Your Mujawwad video is ready. Press "Download video".'+cvMsg+(endSec>0 ? ' A closing dua card plays at the end.' : '')+' Your covers are above (⬇ to save one), your title, description and suggested first comment are in step 8.'+(!outputSaved ? ' This browser could not save the export for recovery; download it before closing this tab.' : ''),true);
   }catch(e){
     if(output){ try{ await output.cancel(); }catch{} }
     if(e.message==='cancelled'){ setP(0,'Cancelled'); toast('Cancelled'); }
