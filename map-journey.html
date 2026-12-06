@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- map-journey.html — v20 — StoryForge Map Journey (MapLibre + OpenFreeMap). v20 FIX: camera pitch was far too steep (52°) for close-up buildings, which made large footprints like Masjid al-Haram look like a gray block instead of a recognizable compound, and the same steep tilt was held through long ocean/transit legs where 3D tiles render poorly at low zoom (the blank/white glitch crossing to Abyssinia). Also the steep tilt forced heavier 3D tile streaming, which was the main cause of the "delay before places load" complaint. v20: travel legs are now FLAT (pitch 0) for long/far hops, with only a brief gentle tilt (22°, down from 52°) applied in place once arrived — short hops within a city keep a gentle tilt throughout since there's no ocean-rendering risk. Hook card (v19) and single-flight travel speed (v19) are unchanged and confirmed working. Default zoom nudged from 16 to 15 so buildings don't fill the whole frame. Everything else identical to v19: gazetteer, 3D mountains (hillshade), night-latching ascension light-burst, caption cards, distance tags, comet trail, flowing footsteps, worldwide geocoding, recording. Real streets/English names, buildings from above, no inside/no people. Needs internet. -->
+<!-- map-journey.html — v21 — StoryForge Map Journey (MapLibre + OpenFreeMap). v21 adds a 4:5 portrait feed export and keeps hook titles wrapped and inside every frame shape. v20 FIX: camera pitch was far too steep (52°) for close-up buildings, which made large footprints like Masjid al-Haram look like a gray block instead of a recognizable compound, and the same steep tilt was held through long ocean/transit legs where 3D tiles render poorly at low zoom (the blank/white glitch crossing to Abyssinia). Also the steep tilt forced heavier 3D tile streaming, which was the main cause of the "delay before places load" complaint. v20: travel legs are now FLAT (pitch 0) for long/far hops, with only a brief gentle tilt (22°, down from 52°) applied in place once arrived — short hops within a city keep a gentle tilt throughout since there's no ocean-rendering risk. Hook card (v19) and single-flight travel speed (v19) are unchanged and confirmed working. Default zoom nudged from 16 to 15 so buildings don't fill the whole frame. Everything else identical to v19: gazetteer, 3D mountains (hillshade), night-latching ascension light-burst, caption cards, distance tags, comet trail, flowing footsteps, worldwide geocoding, recording. Real streets/English names, buildings from above, no inside/no people. Needs internet. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -50,7 +50,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent)}
 #outCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 .maplibregl-ctrl-attrib{font-size:10px;z-index:3}
 #tp{position:absolute;left:0;right:0;bottom:0;height:42%;overflow:hidden;background:linear-gradient(transparent,rgba(0,0,0,.6) 14%,rgba(0,0,0,.82) 40%);z-index:4;pointer-events:none}
-#tptext{position:absolute;left:5%;right:5%;will-change:transform;font-size:30px;font-weight:600;line-height:1.65;color:#fff;text-align:center;text-shadow:0 2px 6px rgba(0,0,0,.85)}
+#tptext{position:absolute;left:5%;right:5%;will-change:transform;font-size:clamp(18px,3vw,30px);font-weight:600;line-height:1.65;color:#fff;text-align:center;text-shadow:0 2px 6px rgba(0,0,0,.85);overflow-wrap:anywhere}
 #tptext .w{padding:0 3px;border-radius:5px}
 #tptext .w.place{font-weight:800;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px}
 #tptext .w.hi{background:var(--accent);color:#111;text-shadow:none}
@@ -79,7 +79,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent)}
 <body>
 
 <div id="setup">
-  <header><div class="logo">🗺️</div><div><b>Map Journey <span class="ver">v20</span></b><small>Script leads · hook card · flat travel · night · burst · distance</small></div><a href="index.html">← All tools</a></header>
+  <header><div class="logo">🗺️</div><div><b>Map Journey <span class="ver">v21</span></b><small>Script leads · hook card · flat travel · night · burst · distance</small></div><a href="index.html">← All tools</a></header>
 
   <div class="card">
     <h2>📝 Your script — mark each place in [brackets]</h2>
@@ -102,8 +102,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent)}
     <h2>🎨 Look and motion</h2>
     <div class="row">
       <div><div class="label">Map style</div><select id="style"><option value="liberty">Streets (roads &amp; names)</option><option value="bright">Bright</option><option value="positron">Light &amp; simple</option></select></div>
-      <div><div class="label">Shape</div><select id="shape"><option value="wide">Wide 16:9 (YouTube)</option><option value="tall">Tall 9:16 (Shorts, Reels, Status)</option><option value="square">Square 1:1 (Instagram, Facebook)</option></select></div>
+      <div><div class="label">Shape</div><select id="shape"><option value="wide">Landscape 16:9 — YouTube, Facebook</option><option value="tall">Portrait 9:16 — TikTok, Reels, Shorts, WhatsApp Status</option><option value="feed">Portrait 4:5 — Instagram/Facebook feed</option><option value="square">Square 1:1 — Instagram/Facebook</option></select></div>
     </div>
+    <div class="hint">Choose a shape before opening the map. Long opening titles wrap and scale to stay inside the exported frame.</div>
     <label class="slider">How close it zooms <input type="range" id="zoom" min="10" max="18" value="15"><b id="zoomVal">15</b></label>
     <label class="slider">Reading pace <input type="range" id="wpm" min="70" max="240" step="5" value="130"><b id="wpmVal">130 wpm</b></label>
     <label class="slider">Travel speed <input type="range" id="speed" min="1" max="10" value="6"><b id="speedVal">6</b></label>
@@ -226,8 +227,8 @@ function setPins(){ setSrc('pins',{type:'FeatureCollection',features:pinArr.map(
 function setPaint(layer,prop,val){ try{ if(map&&map.getLayer(layer)) map.setPaintProperty(layer,prop,val); }catch{} }
 function pointAlong(coords,frac){ if(!coords||coords.length<2) return coords&&coords[0]||null; let total=0; const segs=[]; for(let i=0;i<coords.length-1;i++){ const d=Math.hypot(coords[i+1][0]-coords[i][0],coords[i+1][1]-coords[i][1]); segs.push(d); total+=d; } if(total<=0) return coords[0]; let t=frac*total; for(let i=0;i<segs.length;i++){ if(t<=segs[i]||i===segs.length-1){ const u=segs[i]?t/segs[i]:0; return [lerp(coords[i][0],coords[i+1][0],u),lerp(coords[i][1],coords[i+1][1],u)]; } t-=segs[i]; } return coords[coords.length-1]; }
 
-function sizeBox(){ const ar={tall:9/16,square:1,wide:16/9}[$('shape').value]||16/9; let w=window.innerWidth,h=window.innerHeight;
-  if(w/h>ar) w=h*ar; else h=w/ar; const el=$('mapbox'); el.style.width=Math.round(w)+'px'; el.style.height=Math.round(h)+'px'; if(map) map.resize(); syncOutCanvas(); }
+function sizeBox(){ const ar={tall:9/16,feed:4/5,square:1,wide:16/9}[$('shape').value]||16/9; let w=window.innerWidth,h=window.innerHeight;
+  if(w/h>ar) w=h*ar; else h=w/ar; const el=$('mapbox'); el.style.width=Math.round(w)+'px'; el.style.height=Math.round(h)+'px'; if(map){ map.resize(); fitMapText(); } syncOutCanvas(); }
 function syncOutCanvas(){ if(!map) return; try{ const src=map.getCanvas(), oc=$('outCanvas'); if(oc.width!==src.width) oc.width=src.width; if(oc.height!==src.height) oc.height=src.height; }catch{} }
 function forceLatin(){ try{ const ls=map.getStyle().layers||[]; for(const l of ls){ if(['pins-label','pins-caption','leglabels'].indexOf(l.id)>=0) continue; if(l.type==='symbol' && l.layout && l.layout['text-field']){ try{ map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:latin'],['get','name:en'],['get','name_en'],['get','name']]); }catch{} } } }catch(e){ console.warn(e); } }
 function addTerrain(){ if(!($('terrain')&&$('terrain').checked)) return; try{
@@ -261,6 +262,15 @@ function addLayers(){
   addL(()=>{ map.addSource('marker',{type:'geojson',data:ptFC(null)});
     map.addLayer({id:'marker-glow',type:'circle',source:'marker',paint:{'circle-radius':17,'circle-color':'#E9C46A','circle-opacity':0.35,'circle-blur':0.6}});
     map.addLayer({id:'marker-dot',type:'circle',source:'marker',paint:{'circle-radius':8,'circle-color':'#E9C46A','circle-stroke-color':'#ffffff','circle-stroke-width':3}}); });
+}
+function fitMapText(){
+  if(!map||!mapReady) return;
+  const width=map.getCanvas().clientWidth;
+  for(const [id,size,max] of [['pins-label',22,14],['pins-caption',15,16],['leglabels',22,10]]){
+    if(!map.getLayer(id)) continue;
+    const maxWidth=Math.max(1,Math.min(max,Math.floor(width*0.82/size)));
+    try{ map.setLayoutProperty(id,'text-max-width',maxWidth); }catch(e){ console.warn('label width',e); }
+  }
 }
 function flyToP(center,zoom,dur,pitch){ return new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; res(); } }; map.once('moveend',fin); try{ map.flyTo({center,zoom,duration:dur,bearing:0,pitch:pitch||0,essential:true}); }catch(e){ console.warn(e); } setTimeout(fin,dur+1300); }); }
 function legLineAnim(a,b,dur){ return new Promise(res=>{ const t0=performance.now(), base=routeCoords.slice();
@@ -308,15 +318,35 @@ function drawHook(ctx,w,h,op,title){
   ctx.fillRect(0,0,w,h);
   const cx=w/2, cy=h/2;
   ctx.strokeStyle='#E9C46A'; ctx.lineWidth=Math.max(2,Math.round(w*0.0018));
-  const ruleW=Math.min(w*0.22,240), gapY=h*0.085;
-  ctx.beginPath(); ctx.moveTo(cx-ruleW/2,cy-gapY); ctx.lineTo(cx+ruleW/2,cy-gapY); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx-ruleW/2,cy+gapY); ctx.lineTo(cx+ruleW/2,cy+gapY); ctx.stroke();
-  const maxW=w*0.82; let fs=Math.round(h*0.095);
+  const ruleW=Math.min(w*0.22,240), maxW=w*0.82, maxH=h*0.46;
+  let fs=Math.max(14,Math.min(w*0.105,h*0.105,112)), lines=[];
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.font='800 '+fs+'px Rubik, "Segoe UI", sans-serif';
-  while(ctx.measureText(title).width>maxW && fs>16){ fs-=2; ctx.font='800 '+fs+'px Rubik, "Segoe UI", sans-serif'; }
+  const wrap=()=>{
+    ctx.font='800 '+fs+'px Rubik, "Segoe UI", sans-serif';
+    const result=[]; let line='';
+    for(const word of String(title||'').trim().split(/\s+/)){
+      if(!word) continue;
+      const next=line ? line+' '+word : word;
+      if(line && ctx.measureText(next).width>maxW){ result.push(line); line=word; }
+      else line=next;
+    }
+    if(line) result.push(line);
+    return result;
+  };
+  lines=wrap();
+  while(lines.length*fs*1.2>maxH && fs>14){ fs=Math.max(14,fs-2); lines=wrap(); }
+  const maxLines=Math.max(1,Math.floor(maxH/(fs*1.2)));
+  if(lines.length>maxLines){
+    lines=lines.slice(0,maxLines);
+    let last=Array.from(lines[maxLines-1]);
+    while(last.length&&ctx.measureText(last.join('')+'…').width>maxW) last.pop();
+    lines[maxLines-1]=last.join('').trimEnd()+'…';
+  }
+  const lineH=fs*1.2, textH=lines.length*lineH, ruleGap=textH/2+fs*0.8;
+  ctx.beginPath(); ctx.moveTo(cx-ruleW/2,cy-ruleGap); ctx.lineTo(cx+ruleW/2,cy-ruleGap); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx-ruleW/2,cy+ruleGap); ctx.lineTo(cx+ruleW/2,cy+ruleGap); ctx.stroke();
   ctx.fillStyle='#ffffff'; ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=fs*0.12;
-  ctx.fillText(title,cx,cy);
+  lines.forEach((line,i)=>ctx.fillText(line,cx,cy+(i-(lines.length-1)/2)*lineH,maxW));
   ctx.restore();
 }
 function paintOutCanvas(){
@@ -448,7 +478,7 @@ async function openMap(){
   catch(e){ $('busy').classList.add('hidden'); toast('Could not start the map: '+e.message,6000); return; }
   const failed=setTimeout(()=>{ $('busyTxt').textContent='Still loading… if this stays, your internet may be blocking the map tiles.'; },8000);
   map.on('error',e=>console.warn('map error',e&&e.error));
-  map.on('load',()=>{ clearTimeout(failed); try{ addLayers(); forceLatin(); }catch(e){ console.warn(e); } mapReady=true; syncOutCanvas(); $('busy').classList.add('hidden');
+  map.on('load',()=>{ clearTimeout(failed); try{ addLayers(); forceLatin(); }catch(e){ console.warn(e); } mapReady=true; fitMapText(); syncOutCanvas(); $('busy').classList.add('hidden');
     buildModel(); tpReset(); $('legPill').textContent='Press REC to record (or ▶ to preview)';
     toast('Press REC — the hook card shows first, then read along with the gold highlight. Each [place] flies in close as you reach it. Press STOP when done.',7000);
   });

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- teleprompter.html — v8 — StoryForge Teleprompter. NEW in v8: AUDIO-ONLY mode (no camera, your face is never shown): the text still moves while you read and your VOICE is recorded, then saved as an audio file + the matching .txt script (same base name) to drop into the video maker. Choose it at the top: "What am I making? Video / Audio only". Also: the voice-follow highlight no longer flicks BACK onto a word you just read (which made it land on the wrong word in a repeated phrase); it now prefers the place at or ahead of where you are. v7: voice-follow keeps up again: it looks about 30 words ahead (v6 looked only 14, so it fell behind), the CLOSEST fitting place still wins (no jumping to a repeated phrase further down), a clear run of 5+ words further ahead catches up at once, smoother but quicker scrolling. v6: no jumping to repeated phrases; Bismillah taken from alquran.cloud. v5: computer = narrow column right under the camera (top-middle), phone turns sideways by itself (no lock) + rotate button, sound-follow measures the quiet moments, version shown on the page, voice-follow with "Heard:" box, computer mode, script saved with every video, share, [cues], clicker keys, QR send -->
+<!-- teleprompter.html — v9 — Arabic-friendly mixed-direction text, Arabic voice-follow locales, and larger reading size range. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
 <title>StoryForge — Teleprompter</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Rubik:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--bg:#0b0f17;--panel:#131a26;--panel2:#1a2333;--line:#2a3548;--text:#eef2f8;--muted:#93a1b8;--accent:#E9C46A;--ok:#5fd38d;--bad:#ff6b6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -61,10 +61,10 @@ ol.hint{margin:0;padding-left:20px}
 #textWrap.mirror{transform:scaleX(-1)}
 #text{position:relative;padding:0 6%;will-change:transform}
 #text p{margin:0 0 .8em}
-#text p.ar{font-family:"Amiri Quran",Amiri,serif;direction:rtl;text-align:right;line-height:2.1}
+#text p.ar{font-family:"Noto Naskh Arabic","Amiri Quran",serif;direction:rtl;text-align:right;line-height:2.1}
 #shade.pc #text{text-align:center}
-#shade.pc #text p.ar{text-align:center}
-#shade.au #text,#shade.au #text p.ar{text-align:center}
+#shade.au #text{text-align:center}
+#shade.pc #text p.ar,#shade.au #text p.ar{text-align:right}
 #text span{transition:opacity .25s,color .2s}
 #text span.done{opacity:.33}
 #text span.now{color:var(--accent)}
@@ -100,7 +100,7 @@ ol.hint{margin:0;padding-left:20px}
 
 <!-- =============== SETUP =============== -->
 <div id="setup">
-  <header><div class="logo">🎙️</div><div><b>StoryForge Teleprompter <span class="ver">v8</span></b><small>Film or record audio · the text follows your voice</small></div><a href="index.html">← All tools</a></header>
+  <header><div class="logo">🎙️</div><div><b>StoryForge Teleprompter <span class="ver">v9</span></b><small>Film or record audio · the text follows your voice</small></div><a href="index.html">← All tools</a></header>
 
   <div class="card">
     <h2>🎥 How I record</h2>
@@ -119,7 +119,7 @@ ol.hint{margin:0;padding-left:20px}
     <div id="phoneBox" class="hidden">
       <ol class="hint">
         <li>Put your phone <b>just above the middle of this screen</b>, back camera facing you: lean it on books behind the screen so the camera peeks over the top edge, or hold it with a clip.</li>
-        <li>Lift the computer on books so the camera is at <b>your eye level</b>. Sit about <b>1.5 metres</b> away and make the text bigger with <b>A+</b>.</li>
+        <li>Keep the camera near <b>eye level</b> and sit at a comfortable distance. Use <b>A+</b> until the text is easy to read without leaning toward the screen.</li>
         <li>Turn the phone <b>sideways</b> for YouTube or keep it <b>upright</b> for Shorts.</li>
         <li>Open the phone's <b>normal camera app</b>, video mode, and start recording.</li>
         <li>Here, press <b>Play</b> (or the Space key) and read. The text sits right under the phone, so you look at the camera.</li>
@@ -142,7 +142,7 @@ ol.hint{margin:0;padding-left:20px}
       <div><div class="label">Saved scripts</div><select id="scriptSel"></select></div>
       <div><div class="label">Title</div><input type="text" id="scriptName" placeholder="e.g. The benefit of being a Muslim"></div>
     </div>
-    <textarea id="script" placeholder="Type or paste what you will say. Leave an empty line between paragraphs.&#10;&#10;Notes for yourself go in [square brackets], e.g. [smile] or [pause]: they are shown in blue and never read as words.&#10;&#10;Arabic and English can be mixed: each paragraph is shown in the right direction."></textarea>
+    <textarea id="script" dir="auto" placeholder="Type or paste what you will say. Leave an empty line between paragraphs.&#10;&#10;Notes for yourself go in [square brackets], e.g. [smile] or [pause]: they are shown in blue and never read as words.&#10;&#10;Arabic and English can be mixed: each paragraph is shown in the right direction."></textarea>
     <div class="row"><button class="btn" type="button" id="sampleScriptBtn">🎲 Load next sample script</button></div>
     <div class="hint">Click again to rotate through short, ready-to-read examples. Your saved scripts are not changed.</div>
     <div class="row">
@@ -178,7 +178,7 @@ ol.hint{margin:0;padding-left:20px}
   <div class="card">
     <h2>⚙️ How the text moves</h2>
     <div><div class="label">Scroll mode</div><select id="mode">
-      <option value="voice">Voice-follow: follows the words I say (English, French…)</option>
+      <option value="voice">Voice-follow: follows the words I say (choose a language below)</option>
       <option value="sound">Sound-follow: moves while I speak, stops when I stop (any language, best for Quran and Hausa)</option>
       <option value="steady">Steady speed (no microphone needed)</option>
     </select></div>
@@ -186,11 +186,19 @@ ol.hint{margin:0;padding-left:20px}
       <option value="en-NG">English (Nigeria)</option>
       <option value="en-US">English (US)</option>
       <option value="en-GB">English (UK)</option>
-      <option value="ar-SA">Arabic</option>
       <option value="fr-FR">French</option>
-    </select></div>
+      <option value="ar-SA">Arabic (Saudi Arabia)</option>
+      <option value="ar-EG">Arabic (Egypt)</option>
+      <option value="ar-AE">Arabic (UAE)</option>
+      <option value="ar-MA">Arabic (Morocco)</option>
+      <option value="ha-NG">Hausa (Nigeria)</option>
+      <option value="es-ES">Spanish (Spain)</option>
+      <option value="pt-BR">Portuguese (Brazil)</option>
+      <option value="de-DE">German</option>
+    </select><div class="hint">Voice recognition depends on browser support. If your language is unavailable, choose Sound-follow; it works with any language.</div></div>
     <label class="slider">Speed (sound-follow and steady) <input type="range" id="speed" min="1" max="12" value="3"><b id="speedVal">3</b></label>
-    <label class="slider">Text size <input type="range" id="size" min="22" max="90" value="40"><b id="sizeVal">40</b></label>
+    <label class="slider">Text size <input type="range" id="size" min="22" max="120" value="40"><b id="sizeVal">40</b></label>
+    <div class="hint">Sit at a comfortable distance from the camera, then use <b>A+</b> until the words are clear. Keep the script near the camera lens for natural eye contact.</div>
     <div id="widthRow"><div class="label">Text column on a computer / audio (narrow keeps your eyes near the camera)</div><select id="width">
       <option value="narrow">Narrow, right under the camera (recommended)</option>
       <option value="medium">Medium</option>
@@ -262,8 +270,8 @@ function escapeHtml(s){ return String(s||'').replace(/[&<>"]/g,c=>({ '&':'&amp;'
 const SET=['make','film','camSide','mode','lang','speed','size','width','area','camMirror','clean','countOn','mirrorText','site'];
 function persist(){
   if(localStorage.getItem(KEY+'set:film')===null) localStorage.setItem(KEY+'set:film',IS_PHONE ? 'here' : 'phone');
-  if(!['4','5','6','7','8'].includes(localStorage.getItem(KEY+'ver'))){ const sp=+(localStorage.getItem(KEY+'set:speed')||3); if(sp>4) localStorage.setItem(KEY+'set:speed','3'); }
-  localStorage.setItem(KEY+'ver','8');
+  if(!['4','5','6','7','8','9'].includes(localStorage.getItem(KEY+'ver'))){ const sp=+(localStorage.getItem(KEY+'set:speed')||3); if(sp>4) localStorage.setItem(KEY+'set:speed','3'); }
+  localStorage.setItem(KEY+'ver','9');
   for(const id of SET){
     const el=$(id); if(!el) continue;
     const v=localStorage.getItem(KEY+'set:'+id);
@@ -286,7 +294,7 @@ function recUI(){
   $('widthRow').classList.toggle('hidden',!au && IS_PHONE && here);
   $('hereTip').innerHTML=IS_PHONE
     ? '📱 Hold the phone <b>upright for Shorts</b> or turn it <b>sideways for YouTube</b>: the page turns with it (Auto-rotate on, or tap the rotate button on the screen). Open this page from your <b>https://</b> Netlify site in <b>Google Chrome</b>.'
-    : '💻 The computer\'s own camera films you. The text sits in a narrow column <b>right under the camera</b> (top-middle). Lift the computer so the camera is at <b>eye level</b>, sit about <b>1.5 metres</b> away and make the text bigger with <b>A+</b>. For the best picture, use "my phone films me" instead.';
+    : '💻 The computer\'s own camera films you. The text sits in a narrow column <b>right under the camera</b> (top-middle). Keep the camera near <b>eye level</b>, sit at a comfortable distance, and use <b>A+</b> until the text is easy to read without leaning toward the screen. For the best picture, use "my phone films me" instead.';
 }
 $('make').addEventListener('change',recUI);
 $('film').addEventListener('change',recUI);
@@ -427,7 +435,7 @@ const T={ words:[], pos:0, offset:0, target:0, running:false, mode:'voice', rec:
 const isArabic=s=>/[؀-ۿ]/.test(s);
 function norm(w){
   return String(w).toLowerCase()
-    .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'')
     .replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
     .normalize('NFD').replace(/[̀-ͯ]/g,'')
     .replace(/[^\p{L}\p{N}]/gu,'');
@@ -437,7 +445,10 @@ function buildText(){
   const paras=$('script').value.replace(/\r/g,'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
   for(const p of paras){
     const el=document.createElement('p'), plain=p.replace(/\[[^\]]*\]/g,'');
-    if(isArabic(plain) && !/[a-z]{3}/i.test(plain)) el.className='ar';
+    const firstArabic=plain.search(/[؀-ۿ]/), firstLatin=plain.search(/[A-Za-z]/);
+    if(firstArabic>=0 && (firstLatin<0 || firstArabic<firstLatin)){
+      el.className='ar'; el.lang='ar'; el.dir='rtl';
+    }
     for(const seg of p.split(/(\[[^\]]*\])/)){
       if(!seg.trim()) continue;
       if(/^\[[^\]]*\]$/.test(seg)){ const c=document.createElement('span'); c.className='cue'; c.textContent=seg; el.appendChild(document.createTextNode(' ')); el.appendChild(c); continue; }
@@ -603,7 +614,7 @@ function startVoice(){
       if(T.here && !T.audioOnly && T.stream && T.stream.getVideoTracks().length){ toast('On this device the camera and voice-follow cannot share the microphone, so Sound-follow is used for this take.',6000); setMode('sound'); }
       else toast('No microphone was found. Plug one in or choose Sound-follow.',6000);
     }
-    else if(e.error==='language-not-supported'){ toast('This language is not supported here. Choose English (US).',6000); }
+    else if(e.error==='language-not-supported'){ toast('This language is not supported by this browser. Choose another language or use Sound-follow, which works with any language.',7000); }
   };
   r.onend=()=>{ if(T.rec===r && T.running && T.mode==='voice' && !T.voiceFail) setTimeout(()=>{ if(T.rec===r && T.running) try{ r.start(); }catch{} },120); };
   T.rec=r; T.lastResult=performance.now();
@@ -728,7 +739,7 @@ $('modeBtn').onclick=()=>{ const order=['voice','sound','steady'], m=order[(orde
 function changeSpeed(d){ $('speed').value=clamp(+$('speed').value+d,1,12); localStorage.setItem(KEY+'set:speed',$('speed').value); $('speedVal').textContent=$('speed').value; toast('Speed '+$('speed').value,1200); }
 $('slowBtn').onclick=()=>changeSpeed(-1);
 $('fastBtn').onclick=()=>changeSpeed(1);
-function changeSize(d){ $('size').value=clamp(+$('size').value+d,22,90); localStorage.setItem(KEY+'set:size',$('size').value); $('sizeVal').textContent=$('size').value; applySize(); }
+function changeSize(d){ $('size').value=clamp(+$('size').value+d,22,120); localStorage.setItem(KEY+'set:size',$('size').value); $('sizeVal').textContent=$('size').value; applySize(); }
 $('smallBtn').onclick=()=>changeSize(-4);
 $('bigBtn').onclick=()=>changeSize(4);
 $('sideBtn').onclick=()=>{ localStorage.setItem(KEY+'set:camSide',camSide()==='left' ? 'right' : 'left'); applySize(); toast('Text moved to the camera side'); };

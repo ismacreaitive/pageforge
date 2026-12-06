@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- mujawwad-studio.html — v1.5 — StoryForge Mujawwad Studio: a separate tool from Quran Studio (Makomat).
+<!-- mujawwad-studio.html — v1.6 — StoryForge Mujawwad Studio: optional, editable uploaded background library.
      v1.1 fixed several double-backslash-before-apostrophe syntax errors that stopped the whole script.
      v1.2 added: a teaser-moment finder (for short-form clips), an optional closing reflection card, a
      suggested first-comment generator in step 8, and a .srt caption file download.
@@ -26,6 +26,10 @@
 .box{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel-2);display:flex;flex-direction:column;gap:8px}
 .pick{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;background:var(--panel-2);font-size:13px}
 .pick:hover{border-color:var(--accent)}
+.bg-library-list{display:flex;flex-direction:column;gap:5px;max-height:200px;overflow:auto}
+.bg-library-item{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel);font-size:12px}
+.bg-library-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.bg-library-item .mini{flex:none;padding:3px 7px}
 .credit{font-size:12px;color:var(--muted)}
 .muted{color:var(--muted);font-size:13px;line-height:1.5}
 #view{display:block;max-width:100%;max-height:calc(100vh - 140px);border-radius:10px;background:#000;margin:0 auto}
@@ -120,24 +124,32 @@
 
   <div class="sec">3 · Choose your backgrounds</div>
   <div class="box">
-    <div class="ptext" style="margin:0">Choose your background sources here before timing or styling. The video background is the main backdrop; meaning-scene pictures change with each ayah. Importing files alone never activates them.</div>
-    <div><div class="label">Main video background</div><select id="bgSel"></select><div class="ptext">Choose a built-in design, one uploaded file, or “My background library” to rotate through uploads.</div></div>
-    <div><div class="label">Rotate the uploaded background library</div><select id="bgChange">
-      <option value="scene" selected>When a meaning scene ends</option>
+    <div class="ptext" style="margin:0">Choose the main backdrop and ayah scenes separately. Your uploaded library is optional and is never used unless you select it.</div>
+    <div><div class="label">Main video backdrop</div><select id="bgSel"></select><div class="ptext">Built-in designs are ready to use. Choose your uploaded library only when you want your own backgrounds.</div></div>
+    <div id="bgRotateBox" class="hidden"><div class="label">When to rotate your uploaded backgrounds</div><select id="bgChange">
+      <option value="never" selected>Never — keep one uploaded background</option>
+      <option value="scene">When a meaning scene ends</option>
       <option value="ayah">Every ayah</option>
-      <option value="never">Never (keep one background)</option>
     </select></div>
-    <div class="ptext">Import your files here. They will only appear in the video when you select an uploaded-library option above or below.</div>
-    <label class="pick">🖼️ Choose multiple background files<input type="file" id="bgUp" accept="image/*,video/*" multiple hidden></label>
-    <label class="pick" id="bgFolderLabel">📁 Choose a background folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
-    <div id="bgUploadStatus" class="ptext" role="status" aria-live="polite"></div>
-    <div><div class="label">Source for ayah meaning-scene pictures</div><select id="mvSrc">
-      <option value="mix">Automatic — Pixabay stock, then generated (no uploads)</option>
+    <div><div class="label">Ayah meaning-scene pictures</div><select id="mvSrc">
+      <option value="gen" selected>Generated only — never use uploaded files</option>
+      <option value="mix">Automatic — Pixabay stock, then generated</option>
       <option value="pixabay">Pixabay stock only</option>
-      <option value="gen">Generated only — never use uploaded files</option>
       <option value="lib">Uploaded library only</option>
       <option value="both">Both — choose uploaded or generated per scene</option>
-    </select><div class="ptext">“Generated only” excludes your uploaded library. “Both” adds a Generated/Uploaded choice to each suggested scene. This controls meaning-scene pictures; the main backdrop is selected above.</div></div>
+    </select><div class="ptext">Generated only is the default. Choose another source only when you want to use stock or your uploaded pictures in the ayah scenes.</div></div>
+    <details id="bgLibraryBox">
+      <summary class="ptext" style="cursor:pointer;margin:0">Manage uploaded backgrounds (<span id="bgLibraryCount">0</span>)</summary>
+      <div class="stack" style="gap:8px;margin-top:8px">
+        <div class="ptext" style="margin:0">Add files, replace the whole library, or remove individual images and videos.</div>
+        <div><div class="label">When you import</div><select id="bgImportMode"><option value="add">Add to my current library</option><option value="replace">Replace my entire library</option></select></div>
+        <label class="pick">🖼️ Choose image or video files<input type="file" id="bgUp" accept="image/*,video/*" multiple hidden></label>
+        <label class="pick" id="bgFolderLabel">📁 Choose a folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
+        <button class="mini" id="bgClearBtn" type="button" disabled>Remove all uploaded backgrounds</button>
+        <div id="bgLibraryList" class="bg-library-list"></div>
+        <div id="bgUploadStatus" class="ptext" role="status" aria-live="polite"></div>
+      </div>
+    </details>
   </div>
 
   <div class="sec">4 · Check the timing</div>
@@ -518,6 +530,27 @@ async function idbPut(store,rec){
   try{ await new Promise((res,rej)=>{ const t=db.transaction(store,'readwrite'); t.objectStore(store).put(rec); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); }
   finally{ db.close(); }
 }
+async function idbWriteBgRecords(records,replace){
+  const db=await openDB();
+  try{
+    await new Promise((res,rej)=>{
+      const t=db.transaction('bgs','readwrite'), store=t.objectStore('bgs');
+      if(replace) store.clear();
+      for(const record of records) store.put(record);
+      t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not save background library')); t.onabort=()=>rej(t.error||new Error('background library update aborted'));
+    });
+  }finally{ db.close(); }
+}
+async function idbDeleteBg(id){
+  const db=await openDB();
+  try{ await new Promise((res,rej)=>{ const t=db.transaction('bgs','readwrite'); t.objectStore('bgs').delete(id); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not remove background')); t.onabort=()=>rej(t.error||new Error('background removal aborted')); }); }
+  finally{ db.close(); }
+}
+async function idbClearBgs(){
+  const db=await openDB();
+  try{ await new Promise((res,rej)=>{ const t=db.transaction('bgs','readwrite'); t.objectStore('bgs').clear(); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not clear background library')); t.onabort=()=>rej(t.error||new Error('background library clear aborted')); }); }
+  finally{ db.close(); }
+}
 function openStudioDB(){
   return new Promise((res,rej)=>{
     const r=indexedDB.open('mujawwad-session',1);
@@ -588,12 +621,13 @@ const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange',
    validates that a saved channel id still exists before selecting it; including it here as well let
    this generic loop blindly re-apply a stale/deleted id and silently break the selection. */
 { const ver=localStorage.getItem('mj:ver');
-  if(ver!=='1'){
+  if(!ver){
     localStorage.setItem('mj:set:hlMode','quick'); localStorage.setItem('mj:set:mvLen','alt'); localStorage.setItem('mj:set:aiQ','align');
-    localStorage.setItem('mj:set:cvFirst','1'); localStorage.setItem('mj:set:cvHold','blink'); localStorage.setItem('mj:set:bgChange','scene');
+    localStorage.setItem('mj:set:cvFirst','1'); localStorage.setItem('mj:set:cvHold','blink'); localStorage.setItem('mj:set:bgChange','never');
     localStorage.setItem('mj:set:peopleOn','1');
-    localStorage.setItem('mj:ver','1');
-  } }
+  }else if(ver==='1' && localStorage.getItem('mj:set:bgChange')==='scene') localStorage.setItem('mj:set:bgChange','never');
+  localStorage.setItem('mj:ver','2');
+}
 /* channel profiles for this tool only — simple add / rename / remove, each with its own logo */
 const PROF_KEY='mj:channels';
 function loadProfiles(){
@@ -1996,12 +2030,21 @@ async function makeItem(r){
   const url=URL.createObjectURL(r.blob), el=document.createElement('video'); el.src=url; el.muted=true; el.loop=true; el.playsInline=true; el.preload='auto';
   return { type:'vid', el, url, blob:r.blob };
 }
+function renderBgLibrary(){
+  $('bgLibraryCount').textContent=String(S.lib.length);
+  $('bgClearBtn').disabled=!S.lib.length;
+  $('bgLibraryList').innerHTML=S.lib.length ? S.lib.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(b=>'<div class="bg-library-item"><span>'+(b.type==='vid' ? '🎬 Video · ' : '🖼️ Image · ')+esc(String(b.name))+'</span><button class="mini" type="button" data-remove-bg="'+esc(b.id)+'">Remove</button></div>').join('') : '<div class="ptext">Your uploaded background library is empty.</div>';
+}
+function updateBgControls(){ $('bgRotateBox').classList.toggle('hidden',$('bgSel').value!=='random' || $('mvSrc').value==='gen'); }
 async function fillBgSel(){
   try{ S.lib=await idbAll('bgs'); }catch(e){ S.lib=[]; console.warn(e); toast('Could not load your saved background library. Refresh the page and try again.'); }
-  let cur=localStorage.getItem('mj:set:bgSel') || 'stars';
-  $('bgSel').innerHTML='<option value="roomblur">My own room, softly blurred</option><option value="random">My background library (auto-rotates)</option><option value="stars">Night sky with stars</option><option value="light">Soft golden light</option><option value="waves">Calm teal waves</option>'
-    +(S.lib.length ? '<optgroup label="One picture or video to start with">'+S.lib.map(b=>'<option value="lib:'+esc(b.id)+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(String(b.name).slice(0,42))+'</option>').join('')+'</optgroup>' : '');
-  $('bgSel').value=[...$('bgSel').options].some(o=>o.value===cur) ? cur : 'stars';
+  const key='mj:set:bgSel', cur=localStorage.getItem(key)||'stars', generatedOnly=$('mvSrc').value==='gen';
+  const custom=!generatedOnly && S.lib.length ? '<option value="random">My uploaded background library</option><optgroup label="One uploaded file">'+S.lib.map(b=>'<option value="lib:'+esc(b.id)+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(String(b.name).slice(0,42))+'</option>').join('')+'</optgroup>' : '';
+  $('bgSel').innerHTML='<option value="roomblur">My own room, softly blurred</option><option value="stars">Night sky with stars</option><option value="light">Soft golden light</option><option value="waves">Calm teal waves</option>'+custom;
+  const found=[...$('bgSel').options].some(o=>o.value===cur);
+  $('bgSel').value=found ? cur : 'stars';
+  if(!generatedOnly && !found) localStorage.setItem(key,'stars');
+  renderBgLibrary(); updateBgControls();
 }
 async function prepareBackground(){
   const v=$('bgSel').value;
@@ -2027,36 +2070,70 @@ async function prepareBackground(){
   if(S.isVideo && readCfg().me==='cut'){ try{ await ensureSeg(); }catch(e){ toast('The background cutter could not load. Check your internet.'); } }
 }
 async function resetItems(){ for(const it of S.items) freeItem(it); S.items=[]; await prepareBackground(); }
-$('bgSel').addEventListener('change',async()=>{ localStorage.setItem('mj:set:bgSel',$('bgSel').value); await resetItems(); staleCovers(); if(S.pv){ playBgMedia(); } else seekStatic(S.lastT); });
+$('bgSel').addEventListener('change',async()=>{ localStorage.setItem('mj:set:bgSel',$('bgSel').value); updateBgControls(); await resetItems(); staleCovers(); if(S.pv){ playBgMedia(); } else seekStatic(S.lastT); });
 $('bgChange').addEventListener('change',async()=>{ await prepareBackground(); staleCovers(); redraw(); });
 $('meMode').addEventListener('change',async()=>{ meUI(); await prepareBackground(); LAYOUT.clear(); staleCovers(); redraw(); });
 $('pName').addEventListener('input',redraw);
+async function refreshBgLibrary(removedIds,replaceAll){
+  S.visTok++;
+  const removed=new Set(removedIds.map(id=>'lb'+id)); let scenesChanged=false;
+  eachItem((it,sl)=>{
+    if(!it.key || !(replaceAll ? it.key.startsWith('lb') : removed.has(it.key))) return;
+    freeItem(it); sl.item=null; sl.state='';
+    if($('mvSrc').value==='both') sl.source='gen';
+    scenesChanged=true;
+  });
+  for(const id of removedIds) S.used.delete('lb'+id);
+  if(scenesChanged) saveVis();
+  bgRevision++; bgTimesCache=null;
+  await fillBgSel();
+  if($('bgSel').value==='random' && !S.lib.length) $('bgSel').value='stars';
+  localStorage.setItem('mj:set:bgSel',$('bgSel').value);
+  updateBgControls();
+  await resetItems();
+  if(scenesChanged) renderVis();
+  if($('mvOn').checked) fetchAllMedia();
+  staleCovers(); if(S.pv) playBgMedia(); else seekStatic(S.lastT);
+}
 async function importBgFiles(files){
   if(!files.length) return;
-  let first=null, added=0, skipped=0, failed=0;
-  $('bgUploadStatus').textContent='Importing '+files.length+' files…';
+  const records=[], replace=$('bgImportMode').value==='replace'; let skipped=0;
+  $('bgUploadStatus').textContent='Checking '+files.length+' files…';
   for(let i=0;i<files.length;i++){
     const f=files[i], type=f.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name) ? 'vid' : f.type.startsWith('image/') ? 'img' : '';
-    if(!type){ skipped++; continue; }
-    try{ await idbPut('bgs',{ id:newId(), name:f.name, type, blob:f }); if(!first) first=true; added++; }
-    catch(e){ failed++; console.warn('Could not save background '+f.name,e); }
-    if(i%10===9 || i===files.length-1){ $('bgUploadStatus').textContent='Importing backgrounds… '+(i+1)+' of '+files.length; await tick(); }
+    if(type) records.push({ id:newId(), name:f.webkitRelativePath||f.name, type, blob:f }); else skipped++;
+    if(i%10===9 || i===files.length-1){ $('bgUploadStatus').textContent='Checking backgrounds… '+(i+1)+' of '+files.length; await tick(); }
   }
-  if(!first){
-    const msg=failed ? 'Could not save any backgrounds. Check browser storage space.' : 'No supported pictures or videos were found.';
-    $('bgUploadStatus').textContent=msg; toast(msg); return;
-  }
-  await fillBgSel();
+  if(!records.length){ const msg='No supported pictures or videos were found.'; $('bgUploadStatus').textContent=msg; toast(msg); return; }
+  if(replace && !confirm('Replace the entire Mujawwad background library with '+records.length+' new file'+(records.length===1 ? '' : 's')+'? Your original files on the computer are not deleted.')){ $('bgUploadStatus').textContent='Replacement cancelled. Your current library was kept.'; return; }
+  $('bgUploadStatus').textContent=replace ? 'Replacing the background library…' : 'Adding backgrounds…';
+  const oldIds=replace ? S.lib.map(b=>b.id) : [];
+  try{ await idbWriteBgRecords(records,replace); }
+  catch(e){ console.warn('Could not save background library',e); const msg=replace ? 'Could not replace the library. Your existing backgrounds were kept.' : 'Could not add backgrounds. Check browser storage space.'; $('bgUploadStatus').textContent=msg; toast(msg); return; }
   if(S.isVideo && $('meMode').value==='asis'){ $('meMode').value='cut'; meUI(); LAYOUT.clear(); localStorage.setItem('mj:set:meMode','cut'); }
-  await resetItems(); staleCovers(); seekStatic(S.lastT);
-  const msg='Added '+added+' background'+(added===1 ? '' : 's')+(skipped ? '; skipped '+skipped+' unsupported file'+(skipped===1 ? '' : 's') : '')+(failed ? '; could not save '+failed+' file'+(failed===1 ? '' : 's') : '')+'.';
-  $('bgUploadStatus').textContent=msg+' To use these uploads, choose “My background library (auto-rotates)” or select one uploaded file as the Background.';
-  toast(msg);
+  if(replace) await refreshBgLibrary(oldIds,true);
+  else{ await fillBgSel(); await resetItems(); staleCovers(); seekStatic(S.lastT); }
+  const msg=(replace ? 'Replaced the library with ' : 'Added ')+records.length+' background'+(records.length===1 ? '' : 's')+(skipped ? '; skipped '+skipped+' unsupported file'+(skipped===1 ? '' : 's') : '')+'.';
+  $('bgUploadStatus').textContent=msg; toast(msg);
 }
 for(const id of ['bgUp','bgFolder']){
-  $(id).onchange=e=>{ const files=[...e.target.files]; e.target.value=''; importBgFiles(files).catch(err=>{ console.error(err); $('bgUploadStatus').textContent='Could not finish importing backgrounds.'; toast('Could not finish importing backgrounds: '+(err.message||'unknown error')); }); };
+  $(id).onchange=e=>{ const files=[...e.target.files]; e.target.value=''; importBgFiles(files).catch(err=>{ console.error(err); $('bgUploadStatus').textContent='Could not finish importing backgrounds: '+(err.message||'unknown error'); toast('Could not finish importing backgrounds: '+(err.message||'unknown error')); }); };
 }
 if(!('webkitdirectory' in $('bgFolder'))) $('bgFolderLabel').classList.add('hidden');
+$('bgLibraryList').addEventListener('click',async e=>{
+  const button=e.target.closest('[data-remove-bg]'); if(!button) return;
+  const item=S.lib.find(b=>b.id===button.dataset.removeBg); if(!item) return;
+  if(!confirm('Remove "'+item.name+'" from the Mujawwad background library?')) return;
+  try{ await idbDeleteBg(item.id); await refreshBgLibrary([item.id],false); $('bgUploadStatus').textContent='Removed '+item.name+'.'; }
+  catch(err){ console.error('Could not remove background',err); $('bgUploadStatus').textContent='Could not remove '+item.name+': '+(err.message||'unknown error'); toast('Could not remove background: '+(err.message||'unknown error')); }
+});
+$('bgClearBtn').onclick=async()=>{
+  if(!S.lib.length) return;
+  if(!confirm('Remove all '+S.lib.length+' uploaded backgrounds from the Mujawwad library? Your original files on the computer are not deleted.')) return;
+  const ids=S.lib.map(b=>b.id);
+  try{ await idbClearBgs(); await refreshBgLibrary(ids,true); $('bgUploadStatus').textContent='Removed all uploaded backgrounds. Your original files were not deleted.'; }
+  catch(err){ console.error('Could not clear background library',err); $('bgUploadStatus').textContent='Could not clear the background library: '+(err.message||'unknown error'); toast('Could not clear background library: '+(err.message||'unknown error')); }
+};
 
 /* background changes: every ayah, or every time a meaning scene ends (default here, since Mujawwad
    ayat run long) */
@@ -2515,7 +2592,7 @@ $('mvList').addEventListener('click',e=>{
 ['mvOn','icOn','mvLen','mvMe'].forEach(id=>$(id).addEventListener('change',()=>{ if(id==='mvOn' && $('mvOn').checked && S.vis.some(v=>v && v.scenes.some(sl=>sl.scene && !sl.item))) fetchAllMedia(); staleCovers(); redraw(); }));
 $('mvSrc').addEventListener('change',async()=>{
   S.visTok++;
-  await resetItems();
+  await fillBgSel(); updateBgControls(); await resetItems();
   eachItem(it=>freeItem(it));
   for(const v of S.vis) if(v) for(const sl of v.scenes){ sl.item=null; sl.state=''; }
   renderVis(); saveVis(); if($('mvOn').checked) fetchAllMedia(); staleCovers(); redraw();
