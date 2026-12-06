@@ -140,7 +140,7 @@
       <option value="pixabay">Pixabay videos and photos only — requires a key</option>
       <option value="lib">Uploaded library only — your photos and videos</option>
       <option value="both">Choose uploaded media or generated still image per scene</option>
-    </select><div class="ptext">Generated-only makes still images, not video clips. Automatic tries Pixabay videos first (save a Pixabay key in Keys), then falls back to photos and generated images. Each ayah uses 1–3 scenes when its meaning and recitation length support them; empty “No scene” slots are intentional, not failed downloads. Main backdrop selection above is independent of these scene visuals.</div></div>
+    </select><div class="ptext">The visual planner uses the ayah meaning and tafsir to create focused search terms for each scene. Automatic tries matching Pixabay videos first (save a Pixabay key in Keys), then photos and generated images. Generated-only makes still images, not video clips. Scene choices and timing adapt to meaning and recitation length; review is still recommended. Main backdrop selection above is independent of these scene visuals.</div></div>
     <details id="bgLibraryBox">
       <summary class="ptext" style="cursor:pointer;margin:0">Manage uploaded backgrounds (<span id="bgLibraryCount">0</span>)</summary>
       <div class="stack" style="gap:8px;margin-top:8px">
@@ -2290,19 +2290,20 @@ function visPrompt(chunk){
   +'For each ayah you get: how long it is recited, the Arabic words (numbered), a translation, and the explanation from Tafsir al-Muyassar (Arabic).\n'
   +'Rules:\n'
   +'1. Choose by the MEANING explained in the tafsir, never by the literal word alone. Example: in Surah al-An\'am 6:82 the word "ẓulm" means shirk (associating partners with Allah), so choose visuals about misguidance or shirk, not about social oppression.\n'
-  +'2. "scenes": a list of scene ids from SCENES that fit the meaning, all different from each other, in the order the meaning unfolds in the ayah. These ayat are recited slowly, so prefer fewer, longer-held scenes. Maximum: 3 for an ayah recited 40 seconds or longer, 2 for 18 to 40 seconds, 1 for shorter. Prefer one strong, specific scene for every ayah where a listed scene genuinely fits; add more only when the meaning clearly changes. Do not leave an ayah blank just to meet a quota. Use [] only when none of the listed scenes genuinely match. '+(most ? 'Aim to cover most ayat with a clear visual match.' : 'Prioritize the strongest visual matches, without randomly skipping a clear match.')+'\n'
-  +'3. "icon": one id from ICONS, or "". Use an icon only when the ayah clearly speaks about that thing or meaning (journey → road, the Hour → clock, prayer → mosque or kaaba). About one ayah in three.\n'
-  +'4. "iconWord": the number of the Arabic word where that thing is mentioned (from the numbered list), or 0.\n'
-  +'5. "meaning": one short plain-English line (at most 14 words) saying what the ayah is about according to the tafsir. It is only shown to the reciter for checking. Never quote the ayah.\n'
-  +'6. Never use Paradise scenes for ayat about punishment, or punishment scenes for ayat about Paradise.\n'
+  +'2. "scenes": a list of distinct scene ids from SCENES that genuinely fit the tafsir, in the order the meaning unfolds. These ayat are recited slowly, so prefer fewer, longer-held scenes. Maximum: 3 for an ayah recited 40 seconds or longer, 2 for 18 to 40 seconds, 1 for shorter. Prefer a strong, specific match; add another only when it shows a real change or distinct aspect of the meaning. Never invent or force an irrelevant scene.\n'
+  +'3. "queries": one short English search phrase for each scene, in the same order as "scenes". Use 2–5 concrete visible nouns/actions/settings that express THIS ayah’s meaning (for example: "date palms orchard flowing stream" rather than "paradise"). Avoid abstract theology, generic terms, Quran quotations, Arabic text, and people/faces unless the chosen scene explicitly permits people and the ayah is literally about them. Do not repeat the same query for different scenes. These terms will search for footage and guide generated images.\n'
+  +'4. "icon": one id from ICONS, or "". Use an icon only when the ayah clearly speaks about that thing or meaning (journey → road, the Hour → clock, prayer → mosque or kaaba). About one ayah in three.\n'
+  +'5. "iconWord": the number of the Arabic word where that thing is mentioned (from the numbered list), or 0.\n'
+  +'6. "meaning": one short plain-English line (at most 14 words) saying what the ayah is about according to the tafsir. It is only shown to the reciter for checking. Never quote the ayah.\n'
+  +'7. Never use Paradise scenes for ayat about punishment, or punishment scenes for ayat about Paradise.\n'
   +(peopleOn
-    ? '7. "mankind", "community" and "elders" show real, modestly dressed people and may ONLY be chosen when the ayah is LITERALLY about human beings — mankind in general, parents, family, community, or the Prophets and their companions as people. Never choose them for a spiritual, moral or figurative use of a word like "man" or "people" (e.g. do not use them for an ayah about the nature of disbelief just because it mentions "those who disbelieve" as a category). Use them rarely, and never alongside Hellfire or punishment visuals in the same ayah.\n'
-    : '7. Never choose "mankind", "community" or "elders" — those are turned off for this video.\n')
-  +'8. Never choose anything showing faces other than mankind/community/elders when rule 7 allows it.\n'
+   ? '8. "mankind", "community" and "elders" show real, modestly dressed people and may ONLY be chosen when the ayah is LITERALLY about human beings — mankind in general, parents, family, community, or the Prophets and their companions as people. Never choose them for a spiritual, moral or figurative use of a word like "man" or "people" (e.g. do not use them for an ayah about the nature of disbelief just because it mentions "those who disbelieve" as a category). Use them rarely, and never alongside Hellfire or punishment visuals in the same ayah.\n'
+   : '8. Never choose "mankind", "community" or "elders" — those are turned off for this video.\n')
+  +'9. Never choose anything showing faces other than mankind/community/elders when rule 8 allows it.\n'
   +'SCENES:\n'+Object.entries(SCENES).filter(([k])=>peopleOn || !PEOPLE_SCENES.has(k)).map(([k,v])=>k+' = '+v.l).join('\n')+'\n'
   +'ICONS:\n'+Object.entries(ICONS).map(([k,v])=>k+' = '+v.l).join('\n')+'\n'
   +'AYAT:\n'+chunk.map((x,n)=>'['+(n+1)+'] ayah '+x.u.num+' | recited for about '+Math.max(1,Math.round(S.Bn[x.i+1]-S.Bn[x.i]))+' seconds | words: '+x.u.tokens.filter(k=>!k.num).map((k,j)=>(j+1)+':'+k.text).join(' ')+' | translation: '+String(x.u.tr||'').slice(0,500)+' | tafsir: '+String(x.u.tf||'(not available)').slice(0,650)).join('\n')+'\n'
-  +'Reply with JSON only: {"items":[{"n":1,"ayah":5,"scenes":["garden"],"icon":"","iconWord":0,"meaning":""}]}. "n" is the bracketed position in this batch (1, 2, 3…), and "ayah" is the actual Quran ayah number. Include one item for every ayah above.';
+  +'Reply with JSON only: {"items":[{"n":1,"ayah":5,"scenes":["garden"],"queries":["date palms orchard flowing stream"],"icon":"","iconWord":0,"meaning":""}]}. "n" is the bracketed position in this batch (1, 2, 3…), and "ayah" is the actual Quran ayah number. Include one item for every ayah above.';
 }
 function mapVisualItems(items,chunk,target){
   if(!Array.isArray(items)) return;
@@ -2352,21 +2353,46 @@ function fallbackVisual(u,meaning){
   const scene=(matches.find(([pattern])=>pattern.test(text))||[])[1]||'';
   return scene;
 }
-function newVis(ids,icon,iw,meaning,sources){
+function newVis(ids,icon,iw,meaning,sources,queries){
   const peopleOn=$('peopleOn').checked;
-  const list=normalizeSceneIds(ids).filter(x=>peopleOn || !PEOPLE_SCENES.has(x));
-  while(list.length<3) list.push('');
-  return { scenes:list.map((id,i)=>({ scene:id, source:sources && sources[i]==='lib' ? 'lib' : 'gen', item:null, state:'' })), icon:ICONS[icon] ? icon : '', iw:Number.isFinite(iw) ? iw : -1, meaning:String(meaning||'').slice(0,140) };
+  const scenes=sceneEntries(ids,queries,sources).filter(entry=>peopleOn || !PEOPLE_SCENES.has(entry.scene));
+  while(scenes.length<3) scenes.push({ scene:'', query:'', source:'gen' });
+  return { scenes:scenes.map(scene=>({ ...scene, item:null, state:'' })), icon:ICONS[icon] ? icon : '', iw:Number.isFinite(iw) ? iw : -1, meaning:String(meaning||'').slice(0,140) };
+}
+function sceneEntries(ids,queries,sources){
+  const values=Array.isArray(ids) ? ids : typeof ids==='string' ? ids.split(/[,;|]/) : ids==null ? [] : [ids], out=[], seen=new Set();
+  for(let i=0;i<values.length && out.length<3;i++){
+    const scene=normalizeSceneIds([values[i]])[0];
+    if(!scene || seen.has(scene)) continue;
+    seen.add(scene);
+    out.push({ scene, query:cleanVisualQuery(Array.isArray(queries) ? queries[i] : ''), source:sources && sources[i]==='lib' ? 'lib' : 'gen' });
+  }
+  return out;
+}
+function cleanVisualQuery(value){
+  const stop=new Set(['about','from','with','that','this','there','their','where','which','into','over','under','when','while','what','then','than','them','they','have','will','would','could','should','allah','quran','verse','ayah']);
+  const words=String(value||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s-]/g,' ').split(/\s+/), out=[];
+  for(const word of words){ if(word.length<3 || stop.has(word) || out.includes(word)) continue; out.push(word); if(out.length===5) break; }
+  return out.join(' ');
+}
+function sceneQueries(sc,query){ return [...new Set([cleanVisualQuery(query),cleanVisualQuery(sc.q)].filter(Boolean))]; }
+function rankPixHits(hits,query){
+  const terms=cleanVisualQuery(query).split(' ').filter(Boolean);
+  return hits.map((hit,index)=>{
+    const tags=cleanVisualQuery(hit.tags).split(' ').filter(Boolean);
+    const score=terms.reduce((total,term)=>total+(tags.some(tag=>tag===term)?2:tags.some(tag=>tag.startsWith(term)||term.startsWith(tag)?1:0)),0);
+    return { hit,index,score };
+  }).sort((a,b)=>b.score-a.score || a.index-b.index).map(entry=>entry.hit);
 }
 function eachItem(fn){ for(const v of S.vis) if(v) for(const sl of v.scenes) if(sl.item) fn(sl.item,sl); }
 function visKey(){ return 'mj:vis:'+S.sig; }
-function saveVis(){ try{ localStorage.setItem(visKey(),JSON.stringify(S.vis.map(v=>v ? { scenes:v.scenes.map(sl=>sl.scene), sources:v.scenes.map(sl=>sl.source), icon:v.icon, iw:v.iw, meaning:v.meaning } : null))); }catch{} }
+function saveVis(){ try{ localStorage.setItem(visKey(),JSON.stringify(S.vis.map(v=>v ? { scenes:v.scenes.map(sl=>sl.scene), queries:v.scenes.map(sl=>sl.query||''), sources:v.scenes.map(sl=>sl.source), icon:v.icon, iw:v.iw, meaning:v.meaning } : null))); }catch{} }
 function pauseVisEls(){ for(const el of S.visEls){ try{ el.pause(); }catch{} } S.visEls=new Set(); }
 function clearVis(){ S.visTok++; eachItem(it=>freeItem(it)); S.vis=[]; pauseVisEls(); renderVis(); }
 function restoreVis(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(visKey())||'null'); }catch{}
   if(!Array.isArray(saved) || saved.length!==S.units.length){ S.vis=[]; renderVis(); $('mvInfo').textContent='Press "Plan the visuals" to let the AI choose visuals from the tafsir. You check every choice.'; return; }
-  S.vis=saved.map(v=>v ? newVis(Array.isArray(v.scenes) ? v.scenes : (v.scene ? [v.scene] : []),v.icon,+v.iw>=0 ? +v.iw : -1,v.meaning,v.sources) : newVis([],'',-1,''));
+  S.vis=saved.map(v=>v ? newVis(Array.isArray(v.scenes) ? v.scenes : (v.scene ? [v.scene] : []),v.icon,+v.iw>=0 ? +v.iw : -1,v.meaning,v.sources,v.queries) : newVis([],'',-1,''));
   renderVis();
   if($('mvOn').checked) fetchAllMedia(); else $('mvInfo').textContent='Your saved visual plan is loaded. Tick "Show visuals" to use it.';
 }
@@ -2392,10 +2418,10 @@ async function planVisuals(){
     S.vis=S.units.map((u,i)=>{
       const r=got.get(i)||{};
       if(u.kind!=='ayah') return newVis([],'',-1,'');
-      const ids=normalizeSceneIds(Array.isArray(r.scenes) ? r.scenes : (r.scene ? [r.scene] : []));
-      if(!ids.length && $('mvFreq').value==='most'){ const fallback=fallbackVisual(u,r.meaning); if(fallback) ids.push(fallback); }
+      const ids=Array.isArray(r.scenes) ? r.scenes : r.scenes!=null ? [r.scenes] : (r.scene ? [r.scene] : []);
+      if(!normalizeSceneIds(ids).length && $('mvFreq').value==='most'){ const fallback=fallbackVisual(u,r.meaning); if(fallback) ids.push(fallback); }
       const nw=u.nw||0, iw=clamp((+r.iconWord||0)-1,-1,Math.max(-1,nw-1));
-      return newVis(ids,r.icon,iw,r.meaning);
+      return newVis(ids,r.icon,iw,r.meaning,undefined,r.queries);
     });
     saveVis(); renderVis(); updatePost();
     await fetchAllMedia();
@@ -2432,44 +2458,48 @@ async function pixSearch(kind,q,orient){
   return hits;
 }
 const vertical=()=>$('format').value==='9:16';
-async function fromPixVideo(sc){
-  const hits=await pixSearch('vid',sc.q,'');
+async function fromPixVideo(sc,query){
   const valid=h=>!IMMODEST.test(h.tags) && (sc.crowd || sc.showFaces || !PEOPLE.test(h.tags)) && h.v && h.v.medium && h.v.medium.url;
-  const list=hits.filter(h=>!S.used.has('pv'+h.id) && valid(h));
-  if(vertical()) list.sort((a,b)=>(b.v.medium.height>b.v.medium.width ? 1 : 0)-(a.v.medium.height>a.v.medium.width ? 1 : 0));
-  for(const h of list.slice(0,6)){
-    try{
-      const rend=h.v.medium.size && h.v.medium.size>30e6 && h.v.small && h.v.small.url ? h.v.small : h.v.medium;
-      S.used.add('pv'+h.id);
-      if(!sc.showFaces && rend.thumbnail){ const tb=await createImageBitmap(await fetchBlob(rend.thumbnail,20000)); const face=await hasFace(tb); tb.close(); if(face) continue; }
-      const blob=await fetchBlob(rend.url,180000);
-      return { type:'vid', blob, thumb:rend.thumbnail||'', key:'pv'+h.id };
-    }catch(e){ console.warn('Pixabay video skipped',e); }
+  for(const q of sceneQueries(sc,query)){
+    const hits=await pixSearch('vid',q,'');
+    let list=rankPixHits(hits.filter(h=>!S.used.has('pv'+h.id) && valid(h)),q);
+    if(vertical()) list.sort((a,b)=>(b.v.medium.height>b.v.medium.width ? 1 : 0)-(a.v.medium.height>a.v.medium.width ? 1 : 0));
+    for(const h of list.slice(0,6)){
+      try{
+        const rend=h.v.medium.size && h.v.medium.size>30e6 && h.v.small && h.v.small.url ? h.v.small : h.v.medium;
+        S.used.add('pv'+h.id);
+        if(!sc.showFaces && rend.thumbnail){ const tb=await createImageBitmap(await fetchBlob(rend.thumbnail,20000)); const face=await hasFace(tb); tb.close(); if(face) continue; }
+        const blob=await fetchBlob(rend.url,180000);
+        return { type:'vid', blob, thumb:rend.thumbnail||'', key:'pv'+h.id };
+      }catch(e){ console.warn('Pixabay video skipped',e); }
+    }
   }
   return null;
 }
-async function fromPixPhoto(sc){
+async function fromPixPhoto(sc,query){
   const orient=$('format').value==='9:16' ? 'vertical' : $('format').value==='16:9' ? 'horizontal' : '';
-  const hits=await pixSearch('img',sc.q,orient);
   const valid=h=>!IMMODEST.test(h.tags) && (sc.crowd || sc.showFaces || !PEOPLE.test(h.tags)) && h.url;
-  const list=hits.filter(h=>!S.used.has('pp'+h.id) && valid(h));
-  for(const h of list.slice(0,6)){
-    try{
-      S.used.add('pp'+h.id);
-      const bmp=await fitBitmap(await fetchBlob(h.url,60000));
-      if(!sc.showFaces && await hasFace(bmp)){ bmp.close(); continue; }
-      return { type:'img', img:bmp, thumb:h.th||'', key:'pp'+h.id };
-    }catch(e){ console.warn('Pixabay photo skipped',e); }
+  for(const q of sceneQueries(sc,query)){
+    const hits=await pixSearch('img',q,orient);
+    const list=rankPixHits(hits.filter(h=>!S.used.has('pp'+h.id) && valid(h)),q);
+    for(const h of list.slice(0,6)){
+      try{
+        S.used.add('pp'+h.id);
+        const bmp=await fitBitmap(await fetchBlob(h.url,60000));
+        if(!sc.showFaces && await hasFace(bmp)){ bmp.close(); continue; }
+        return { type:'img', img:bmp, thumb:h.th||'', key:'pp'+h.id };
+      }catch(e){ console.warn('Pixabay photo skipped',e); }
+    }
   }
   return null;
 }
 let GENQ=Promise.resolve();
-function fromGen(sc){ const p=GENQ.then(()=>genNow(sc)); GENQ=p.catch(()=>{}); return p; }
-async function genNow(sc){
+function fromGen(sc,query){ const p=GENQ.then(()=>genNow(sc,query)); GENQ=p.catch(()=>{}); return p; }
+async function genNow(sc,query){
   if(!sc.g) return null; /* fireShadows / prayer / cattle / mankind / community / elders always have g:'' and so never reach here */
   const f=$('format').value, [w,h]=f==='9:16' ? [720,1280] : f==='16:9' ? [1280,720] : [1024,1024];
   for(let tryN=0;tryN<2;tryN++){
-    const seed=Math.floor(Math.random()*1e9), prompt=sc.g+', no faces, no text, no letters, highly detailed, cinematic lighting';
+    const seed=Math.floor(Math.random()*1e9), prompt=sc.g+(cleanVisualQuery(query) ? ', '+cleanVisualQuery(query) : '')+', no faces, no text, no letters, highly detailed, cinematic lighting';
     try{
       const blob=await fetchBlob('https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+w+'&height='+h+'&nologo=true&seed='+seed,120000);
       if(!/^image\//.test(blob.type) && blob.size<2000) throw new Error('not a picture');
@@ -2494,17 +2524,18 @@ function prepItem(it){
   if(it.type==='vid' && !it.el){ it.url=URL.createObjectURL(it.blob); const el=document.createElement('video'); el.src=it.url; el.muted=true; el.loop=true; el.playsInline=true; el.preload='auto'; it.el=el; }
   return it;
 }
-async function getMedia(id,sourceOverride){
+async function getMedia(id,sourceOverride,queryOverride){
   const sc=SCENES[id]; if(!sc) return null;
   const K=getKeys(), src=$('mvSrc').value;
   const source=sourceOverride || src;
   const order=source==='lib' ? ['lib'] : source==='gen' ? ['gen'] : source==='pixabay' ? ['pv','pp'] : (K.pix ? ['pv','pp','gen'] : ['gen']);
+  const hasQuery=sceneQueries(sc,queryOverride).length>0;
   for(const o of order){
     try{
       let it=null;
-      if(o==='pv' && K.pix && sc.q) it=await fromPixVideo(sc);
-      else if(o==='pp' && K.pix && sc.q) it=await fromPixPhoto(sc);
-      else if(o==='gen' && sc.g) it=await fromGen(sc);
+      if(o==='pv' && K.pix && hasQuery) it=await fromPixVideo(sc,queryOverride);
+      else if(o==='pp' && K.pix && hasQuery) it=await fromPixPhoto(sc,queryOverride);
+      else if(o==='gen' && sc.g) it=await fromGen(sc,queryOverride);
       else if(o==='lib') it=await fromLib();
       if(it) return prepItem(it);
     }catch(e){ console.warn('Visual source '+o+' failed',e); }
@@ -2514,7 +2545,7 @@ async function getMedia(id,sourceOverride){
 async function loadOne(i,k,tok){
   const v=S.vis[i]; if(!v) return; const sl=v.scenes[k]; if(!sl || !sl.scene) return;
   sl.state='loading'; updateThumb(i,k);
-  let it=null; try{ it=await getMedia(sl.scene,$('mvSrc').value==='both' ? sl.source : null); }catch(e){ console.warn(e); }
+  let it=null; try{ it=await getMedia(sl.scene,$('mvSrc').value==='both' ? sl.source : null,sl.query); }catch(e){ console.warn(e); }
   if(tok!==S.visTok || S.vis[i]!==v || v.scenes[k]!==sl){ freeItem(it); return; }
   if(sl.item) freeItem(sl.item);
   sl.item=it; sl.state=it ? 'ok' : 'none'; bgRevision++; updateThumb(i,k); staleCovers(); redraw();
@@ -2557,7 +2588,7 @@ function thumbHTML(i,k){
 function visRow(i){
   const u=S.units[i], v=S.vis[i];
   let h='<div class="mvrow" data-i="'+i+'"><div><b>'+esc(u.label)+'</b> <span class="muted">'+esc(v.meaning||'')+'</span></div>';
-  v.scenes.forEach((sl,k)=>{ h+='<div class="row slot" data-k="'+k+'" style="align-items:center"><span class="num">'+(k+1)+'</span><select data-f="scene" title="Scene '+(k+1)+'">'+SOPT()+'</select>'+thumbHTML(i,k)+'<button class="mini" data-a="again" title="Another picture">🔁</button></div>'; if($('mvSrc').value==='both') h+='<div class="row" data-source-row="'+k+'" style="align-items:center"><span class="num">↳</span><select data-f="source" aria-label="Picture source"><option value="gen">Generated</option><option value="lib">Uploaded</option></select></div>'; });
+  v.scenes.forEach((sl,k)=>{ h+='<div class="row slot" data-k="'+k+'" style="align-items:center"><span class="num">'+(k+1)+'</span><select data-f="scene" title="Scene '+(k+1)+'">'+SOPT()+'</select>'+thumbHTML(i,k)+'<button class="mini" data-a="again" title="Another matching visual">🔁</button></div>'; if($('mvSrc').value==='both') h+='<div class="row" data-source-row="'+k+'" style="align-items:center"><span class="num">↳</span><select data-f="source" aria-label="Picture source"><option value="gen">Generated</option><option value="lib">Uploaded</option></select></div>'; });
   h+='<div class="row" style="align-items:center"><span class="num">✨</span><select data-f="icon" title="Icon">'+IOPT+'</select><button class="mini" data-a="see" title="Watch this ayah">▶ Watch</button></div></div>';
   return h;
 }
@@ -2577,7 +2608,7 @@ $('mvList').addEventListener('change',e=>{
   const i=+row.dataset.i, v=S.vis[i]; if(!v) return;
   if(e.target.dataset.f==='scene'){
     const k=+e.target.closest('.slot').dataset.k, sl=v.scenes[k];
-    sl.scene=e.target.value; if(sl.item){ freeItem(sl.item); sl.item=null; } sl.state='';
+    sl.scene=e.target.value; sl.query=''; if(sl.item){ freeItem(sl.item); sl.item=null; } sl.state='';
     bgRevision++; saveVis(); updateThumb(i,k); if(sl.scene) loadOne(i,k,S.visTok); staleCovers(); redraw();
   }
   if(e.target.dataset.f==='source'){
