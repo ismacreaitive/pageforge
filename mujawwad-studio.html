@@ -66,6 +66,9 @@
 .mvrow .mini{flex:none;padding:3px 7px}
 .mvrow .num{flex:none;width:14px;color:var(--muted);font-weight:700}
 .mvth{width:56px;height:36px;object-fit:cover;border-radius:6px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:var(--panel-2);border:1px solid var(--line)}
+.mvthumb{position:relative;display:inline-flex;flex:none}
+.mvthumb img.mvth{display:block}
+.mvtype{position:absolute;right:2px;bottom:2px;padding:2px 3px;border-radius:3px;background:rgba(0,0,0,.82);color:#fff;font-size:8px;font-weight:700;line-height:1}
 #kGem{font-family:monospace;font-size:12px}
 .aibox{border:1px solid var(--accent);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}
 .cvgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -131,13 +134,13 @@
       <option value="scene">When a meaning scene ends</option>
       <option value="ayah">Every ayah</option>
     </select></div>
-    <div><div class="label">Ayah meaning-scene pictures</div><select id="mvSrc">
-      <option value="gen" selected>Generated only — never use uploaded files</option>
-      <option value="mix">Automatic — Pixabay stock, then generated</option>
-      <option value="pixabay">Pixabay stock only</option>
-      <option value="lib">Uploaded library only</option>
-      <option value="both">Both — choose uploaded or generated per scene</option>
-    </select><div class="ptext">Generated only is the default. Choose another source only when you want to use stock or your uploaded pictures in the ayah scenes.</div></div>
+    <div><div class="label">Ayah meaning-scene visuals</div><select id="mvSrc">
+      <option value="gen" selected>Generated only — still images, no uploads</option>
+      <option value="mix">Automatic — Pixabay videos, then photos, then generated images</option>
+      <option value="pixabay">Pixabay videos and photos only — requires a key</option>
+      <option value="lib">Uploaded library only — your photos and videos</option>
+      <option value="both">Choose uploaded media or generated still image per scene</option>
+    </select><div class="ptext">Generated-only makes still images, not video clips. Automatic tries Pixabay videos first (save a Pixabay key in Keys), then falls back to photos and generated images. Each ayah uses 1–3 scenes when its meaning and recitation length support them; empty “No scene” slots are intentional, not failed downloads. Main backdrop selection above is independent of these scene visuals.</div></div>
     <details id="bgLibraryBox">
       <summary class="ptext" style="cursor:pointer;margin:0">Manage uploaded backgrounds (<span id="bgLibraryCount">0</span>)</summary>
       <div class="stack" style="gap:8px;margin-top:8px">
@@ -2035,21 +2038,20 @@ function renderBgLibrary(){
   $('bgClearBtn').disabled=!S.lib.length;
   $('bgLibraryList').innerHTML=S.lib.length ? S.lib.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(b=>'<div class="bg-library-item"><span>'+(b.type==='vid' ? '🎬 Video · ' : '🖼️ Image · ')+esc(String(b.name))+'</span><button class="mini" type="button" data-remove-bg="'+esc(b.id)+'">Remove</button></div>').join('') : '<div class="ptext">Your uploaded background library is empty.</div>';
 }
-function updateBgControls(){ $('bgRotateBox').classList.toggle('hidden',$('bgSel').value!=='random' || $('mvSrc').value==='gen'); }
+function updateBgControls(){ $('bgRotateBox').classList.toggle('hidden',$('bgSel').value!=='random'); }
 async function fillBgSel(){
   try{ S.lib=await idbAll('bgs'); }catch(e){ S.lib=[]; console.warn(e); toast('Could not load your saved background library. Refresh the page and try again.'); }
-  const key='mj:set:bgSel', cur=localStorage.getItem(key)||'stars', generatedOnly=$('mvSrc').value==='gen';
-  const custom=!generatedOnly && S.lib.length ? '<option value="random">My uploaded background library</option><optgroup label="One uploaded file">'+S.lib.map(b=>'<option value="lib:'+esc(b.id)+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(String(b.name).slice(0,42))+'</option>').join('')+'</optgroup>' : '';
+  const key='mj:set:bgSel', cur=localStorage.getItem(key)||'stars';
+  const custom=S.lib.length ? '<option value="random">My uploaded background library</option><optgroup label="One uploaded file">'+S.lib.map(b=>'<option value="lib:'+esc(b.id)+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(String(b.name).slice(0,42))+'</option>').join('')+'</optgroup>' : '';
   $('bgSel').innerHTML='<option value="roomblur">My own room, softly blurred</option><option value="stars">Night sky with stars</option><option value="light">Soft golden light</option><option value="waves">Calm teal waves</option>'+custom;
   const found=[...$('bgSel').options].some(o=>o.value===cur);
   $('bgSel').value=found ? cur : 'stars';
-  if(!generatedOnly && !found) localStorage.setItem(key,'stars');
+  if(!found) localStorage.setItem(key,'stars');
   renderBgLibrary(); updateBgControls();
 }
 async function prepareBackground(){
   const v=$('bgSel').value;
-  const generatedOnly=$('mvSrc').value==='gen';
-  if(!generatedOnly && v.startsWith('lib:')){
+  if(v.startsWith('lib:')){
     if(!S.bgItem || S.bgItem.key!==v){
       freeItem(S.bgItem); S.bgItem=null;
       const r=S.lib.find(b=>'lib:'+b.id===v);
@@ -2058,7 +2060,7 @@ async function prepareBackground(){
   }else if(S.bgItem){
     freeItem(S.bgItem); S.bgItem=null;
   }
-  if(!generatedOnly && v==='random' && !S.items.length && S.lib.length){
+  if(v==='random' && !S.items.length && S.lib.length){
     const first=v.startsWith('lib:') ? S.lib.find(b=>'lib:'+b.id===v) : null;
     const imgs=shuffle(S.lib.filter(b=>b && b.type==='img' && b!==first)).slice(0,10), vids=shuffle(S.lib.filter(b=>b && b.type==='vid' && b!==first)).slice(0,3);
     const order=shuffle([...imgs,...vids]); if(first) order.unshift(first);
@@ -2066,7 +2068,7 @@ async function prepareBackground(){
     for(const r of order){ try{ S.items.push(await makeItem(r)); }catch(e){ failed++; console.warn(e); } }
     if(failed) toast(failed+' saved background'+(failed===1 ? '' : 's')+' could not be loaded.');
   }
-  if(!generatedOnly && v==='random' && !S.lib.length) toast('Your background library is empty. Add pictures or videos with "Add my own pictures or videos".');
+  if(v==='random' && !S.lib.length) toast('Your background library is empty. Add pictures or videos with "Add my own pictures or videos".');
   if(S.isVideo && readCfg().me==='cut'){ try{ await ensureSeg(); }catch(e){ toast('The background cutter could not load. Check your internet.'); } }
 }
 async function resetItems(){ for(const it of S.items) freeItem(it); S.items=[]; await prepareBackground(); }
@@ -2530,10 +2532,13 @@ async function fetchAllMedia(){
   if(tok===S.visTok) visSummary();
 }
 function visSummary(){
-  let sc=0, ok=0, ic=0;
-  for(const v of S.vis){ if(!v) continue; if(v.icon) ic++; for(const sl of v.scenes){ if(sl.scene) sc++; if(sl.item) ok++; } }
-  if(!sc){ $('mvInfo').textContent='No listed scene matched these ayat. Try another translation or review the tafsir; scene timing will follow the recitation whenever a scene is chosen.'; return; }
-  $('mvInfo').innerHTML='✓ <b>'+ok+'</b> of '+sc+' scenes ready · <b>'+ic+'</b> icon moments. Scene timing follows each ayah. Check each ayah: change a scene or the icon, 🔁 for another picture, ▶ to watch that ayah.'+(ok<sc ? ' Some pictures could not be loaded; press 🔁 or change the picture source and try again.' : '');
+  let sc=0, ok=0, videos=0, images=0, ic=0;
+  for(const v of S.vis){ if(!v) continue; if(v.icon) ic++; for(const sl of v.scenes){ if(sl.scene) sc++; if(sl.item){ ok++; if(sl.item.type==='vid') videos++; else images++; } } }
+  const src=$('mvSrc').value, hasPixabay=!!getKeys().pix;
+  const hint=src==='gen' ? ' Generated-only creates still images, not video clips.' : src==='mix'&&!hasPixabay ? ' No Pixabay key is saved, so Automatic falls back to generated still images.' : src==='pixabay'&&!hasPixabay ? ' Add a Pixabay key in Keys to load stock videos or photos.' : '';
+  const emptyHint=' Empty “No scene” slots are intentional; selected scenes depend on ayah length and meaning.';
+  if(!sc){ $('mvInfo').textContent='No listed scene matched these ayat. Try another translation or review the tafsir.'+emptyHint+hint; return; }
+  $('mvInfo').innerHTML='✓ <b>'+ok+'</b> of '+sc+' selected scenes ready · '+videos+' video clips · '+images+' still images · '+ic+' icon moments. Check each ayah: change a scene or the icon, 🔁 for another visual, ▶ to watch that ayah.'+(ok<sc ? ' Some selected visuals could not be loaded; press 🔁 or change the source.' : '')+emptyHint+hint;
 }
 
 /* the review list (up to 3 scenes per ayah) */
@@ -2541,9 +2546,13 @@ const SOPT=()=>'<option value="">No scene</option>'+Object.entries(SCENES).filte
 const IOPT='<option value="">No icon</option>'+Object.entries(ICONS).map(([k,s])=>'<option value="'+k+'">'+esc(s.l)+'</option>').join('');
 function thumbHTML(i,k){
   const sl=(S.vis[i]||{ scenes:[] }).scenes[k]||{};
-  if(sl.item && sl.item.thumb) return '<img class="mvth" src="'+esc(sl.item.thumb)+'" alt="">';
+  if(sl.item){
+    const video=sl.item.type==='vid', label=video?'VIDEO':'IMAGE';
+    const preview=sl.item.thumb ? '<img class="mvth" src="'+esc(sl.item.thumb)+'" alt="'+label+' preview">' : '<span class="mvth">'+(video?'▶':'🖼️')+'</span>';
+    return '<span class="mvthumb" title="'+(video?'Video clip':'Still image')+'">'+preview+'<span class="mvtype">'+label+'</span></span>';
+  }
   const st=!sl.scene ? '' : sl.state==='loading' ? '⏳' : sl.item ? '✓' : sl.state==='none' ? '✕' : '';
-  return '<span class="mvth">'+st+'</span>';
+  return '<span class="mvthumb"><span class="mvth">'+st+'</span></span>';
 }
 function visRow(i){
   const u=S.units[i], v=S.vis[i];
@@ -2562,7 +2571,7 @@ function renderVis(){
     el.querySelector('[data-f=icon]').value=v.icon||'';
   });
 }
-function updateThumb(i,k){ const el=$('mvList').querySelector('.mvrow[data-i="'+i+'"] .slot[data-k="'+k+'"] .mvth'); if(el) el.outerHTML=thumbHTML(i,k); }
+function updateThumb(i,k){ const el=$('mvList').querySelector('.mvrow[data-i="'+i+'"] .slot[data-k="'+k+'"] .mvthumb'); if(el) el.outerHTML=thumbHTML(i,k); }
 $('mvList').addEventListener('change',e=>{
   const row=e.target.closest('.mvrow'); if(!row) return;
   const i=+row.dataset.i, v=S.vis[i]; if(!v) return;
@@ -2739,7 +2748,6 @@ const STARS=(()=>{ let s=7; const r=()=>{ s=(s*16807)%2147483647; return s/21474
 function readCfg(){
   const tr=$('qTr').value; let me=$('meMode').value;
   let bg=$('bgSel').value||'stars';
-  if($('mvSrc').value==='gen' && (bg==='random' || bg.startsWith('lib:'))) bg='stars';
   if(!S.isVideo && VIDEO_ME.includes(me)) me=S.photo ? 'bubble' : 'none';
   if(me==='bubble' && !S.photo) me='none';
   return { me, bg, bgChange:$('bgChange').value, text:$('textMode').value, style:$('txtStyle').value, split:$('txtSplit').value, trSplit:$('trSplit').value, hl:$('hlMode').value, lead:+$('hlLead').value/100, pos:$('txtPos').value, size:+$('txtSize').value/100,
