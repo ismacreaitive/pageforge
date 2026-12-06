@@ -17,6 +17,12 @@
 .bg-library-item{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel);font-size:12px}
 .bg-library-item span{flex:1;min-width:0;overflow-wrap:anywhere}
 .bg-library-item .mini{flex:none;padding:3px 7px}
+.subhead{font-size:13px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:4px}
+.bg-library-box{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel)}
+.bg-preview{position:relative;min-height:104px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:linear-gradient(140deg,#08101b,#17362d,#07090c);display:grid;place-items:center}
+.bg-preview img,.bg-preview video{display:block;width:100%;height:160px;object-fit:cover}
+.bg-preview.empty{padding:10px;text-align:center}
+.bg-preview-badge{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.78);color:#fff;font-size:11px;line-height:1.35}
 .credit{font-size:12px;color:var(--muted)}
 .muted{color:var(--muted);font-size:13px;line-height:1.5}
 #view{display:block;max-width:100%;max-height:calc(100vh - 140px);border-radius:10px;background:#000;margin:0 auto}
@@ -105,34 +111,57 @@
     <button class="primary" id="loadBtn">📖 Get the ayat and line them up with my voice</button>
   </div>
 
-  <div class="sec">3 · Choose your backgrounds</div>
+  <div class="sec">3 · Backgrounds &amp; scene visuals</div>
   <div class="box">
-    <div class="ptext" style="margin:0">Choose the main backdrop and ayah scenes separately. Your uploaded library is optional and is never used unless you select it.</div>
-    <div><div class="label">Main video backdrop</div><select id="bgSel"></select><div class="ptext">Built-in designs are ready to use. Choose your uploaded library only when you want your own backgrounds.</div></div>
-    <div id="bgRotateBox" class="hidden"><div class="label">When to rotate your uploaded backgrounds</div><select id="bgChange">
-      <option value="never" selected>Never — keep one uploaded background</option>
-      <option value="scene">When a meaning scene ends</option>
-      <option value="ayah">Every ayah</option>
-    </select></div>
-    <div><div class="label">Ayah meaning-scene visuals</div><select id="mvSrc">
-      <option value="gen" selected>Generated only — still images, no uploads</option>
-      <option value="mix">Automatic — Pixabay videos, then photos, then generated images</option>
+    <div class="ptext" style="margin:0">All background and ayah-scene settings are together here. Generated-only uses generated images full-screen for each verse; it will not show your uploaded files or the default backdrop.</div>
+    <div><div class="label">Ayah scene source</div><select id="mvSrc">
+      <option value="gen" selected>Generated only — generated images, no uploaded backgrounds</option>
+      <option value="mix">Automatic — matching Pixabay videos, then photos, then generated images</option>
       <option value="pixabay">Pixabay videos and photos only — requires a key</option>
       <option value="lib">Uploaded library only — your photos and videos</option>
       <option value="both">Choose uploaded media or generated still image per scene</option>
-    </select><div class="ptext">The visual planner uses the ayah meaning and tafsir to create focused search terms for each scene. Automatic tries matching Pixabay videos first (save a Pixabay key in Keys), then photos and generated images. Generated-only makes still images, not video clips. Scene choices and timing adapt to meaning and recitation length; review is still recommended. Main backdrop selection above is independent of these scene visuals.</div></div>
-    <details id="bgLibraryBox">
-      <summary class="ptext" style="cursor:pointer;margin:0">Manage uploaded backgrounds (<span id="bgLibraryCount">0</span>)</summary>
-      <div class="stack" style="gap:8px;margin-top:8px">
-        <div class="ptext" style="margin:0">Add files, replace the whole library, or remove individual images and videos. Your library is also used by the Video Maker.</div>
-        <div><div class="label">When you import</div><select id="bgImportMode"><option value="add">Add to my current library</option><option value="replace">Replace my entire library</option></select></div>
-        <label class="pick">🖼️ Choose image or video files<input type="file" id="bgUp" accept="image/*,video/*" multiple hidden></label>
-        <label class="pick" id="bgFolderLabel">📁 Choose a folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
-        <button class="mini" id="bgClearBtn" type="button" disabled>Remove all uploaded backgrounds</button>
-        <div id="bgLibraryList" class="bg-library-list"></div>
-        <div id="bgUploadStatus" class="ptext" role="status" aria-live="polite"></div>
+    </select><div class="ptext">The visual planner uses the ayah meaning and tafsir to create focused search terms. Automatic tries matching Pixabay videos first (save a Pixabay key in Keys), then photos and generated images. Generated-only creates still images, not video clips.</div></div>
+    <div id="genModeHint" class="ptext" style="margin:0">Generated-only fills each verse with generated imagery and holds the last image across verses without a selected scene. No uploaded or default backdrop appears; dark fill is used only if no generated scene was selected.</div>
+    <div class="subhead">Main backdrop and uploaded library</div>
+    <div><div class="label">Main video backdrop</div><select id="bgSel"></select></div>
+    <div id="bgPreview" class="bg-preview" aria-live="polite"></div>
+    <div id="bgRotateBox"><div class="label">Rotate the uploaded library</div><select id="bgChange">
+      <option value="never" selected>Never — keep one uploaded background</option>
+      <option value="scene">When a meaning scene ends</option>
+      <option value="ayah">Every ayah</option>
+    </select><div class="ptext" id="bgRotateHint" style="margin:3px 0 0">Choose the uploaded background library above to enable rotation.</div></div>
+    <div id="bgLibraryBox" class="bg-library-box">
+      <div class="label">Your uploaded background library (<span id="bgLibraryCount">0</span>)</div>
+      <div class="ptext" style="margin:0">Add files, replace the whole library, or remove individual images and videos. The library is used only in Automatic/uploaded modes, never in Generated-only mode.</div>
+      <div><div class="label">When you import</div><select id="bgImportMode"><option value="add">Add to my current library</option><option value="replace">Replace my entire library</option></select></div>
+      <label class="pick">🖼️ Choose image or video files<input type="file" id="bgUp" accept="image/*,video/*" multiple hidden></label>
+      <label class="pick" id="bgFolderLabel">📁 Choose a folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
+      <button class="mini" id="bgClearBtn" type="button" disabled>Remove all uploaded backgrounds</button>
+      <div id="bgLibraryList" class="bg-library-list"></div>
+      <div id="bgUploadStatus" class="ptext" role="status" aria-live="polite"></div>
+    </div>
+    <div class="subhead">How generated or uploaded scenes appear</div>
+    <label class="check"><input type="checkbox" id="mvOn" checked> 🎞️ Show visuals that follow the meaning of each ayah</label>
+    <label class="check"><input type="checkbox" id="icOn" checked> ✨ Golden icon moments (road, Kaaba, fire, scale, book…)</label>
+    <div><div class="label">How the scenes show</div><select id="mvLen">
+      <option value="alt">Scenes with returns to me in between</option>
+      <option value="cont">Scenes one after another (no return to me)</option>
+      <option value="one">One short scene per ayah</option>
+    </select><div class="ptext" id="mvLenHint" style="margin:3px 0 0">Generated-only always fills the verse continuously to prevent backdrop flashes.</div></div>
+    <div><div class="label">How often to show a matching scene</div><select id="mvFreq"><option value="most">Most ayat (recommended)</option><option value="some">Some ayat (strongest matches only)</option></select></div>
+    <div class="ptext">AI suggestions need a saved Gemini or Groq key.</div>
+    <div><div class="label">While a scene shows</div><select id="mvMe"><option value="hide">Hide me</option><option value="keep">Keep my photo or frame on top</option></select></div>
+    <details id="mvKeys"><summary class="ptext" style="cursor:pointer;margin:0">🔑 Keys (found automatically from your studio)</summary>
+      <div class="stack" style="gap:6px;margin-top:6px">
+        <div class="ptext" id="kInfo" style="margin:0"></div>
+        <div><div class="label">Gemini keys (one per line)</div><textarea id="kGem" rows="3" spellcheck="false"></textarea></div>
+        <div class="row"><div><div class="label">Groq key</div><input type="text" id="kGroq" spellcheck="false"></div><div><div class="label">Pixabay key</div><input type="text" id="kPix" spellcheck="false"></div></div>
+        <button class="mini" id="kSave">💾 Save keys</button>
       </div>
     </details>
+    <button class="primary" id="mvPlan">🎞️ Plan the visuals from the tafsir</button>
+    <div class="ptext" id="mvInfo" style="margin:0">Press "Get the ayat" first, then plan the visuals. You check every choice before the video is made.</div>
+    <div class="units" id="mvList"></div>
   </div>
 
   <div class="sec">4 · Check the timing</div>
@@ -226,32 +255,7 @@
     <button class="mini" id="mqAdd">+ Add a maqam change</button>
   </div>
 
-  <div class="sec">6 · Meaning visuals (chosen from the tafsir)</div>
-  <div class="box">
-    <label class="check"><input type="checkbox" id="mvOn" checked> 🎞️ Show visuals that follow the meaning of each ayah</label>
-    <label class="check"><input type="checkbox" id="icOn" checked> ✨ Golden icon moments (road, Kaaba, fire, scale, book…)</label>
-    <div><div class="label">How the scenes show</div><select id="mvLen">
-      <option value="alt">2–3 scenes per ayah, back to me in between (recommended)</option>
-      <option value="cont">2–3 scenes per ayah, one after another (no return to me)</option>
-      <option value="one">One short scene per ayah</option>
-    </select></div>
-    <div><div class="label">How often to show a matching scene</div><select id="mvFreq"><option value="most">Most ayat (recommended)</option><option value="some">Some ayat (strongest matches only)</option></select></div>
-    <div class="ptext">AI suggestions need a saved Gemini or Groq key. Choose their picture source in step 3.</div>
-    <div><div class="label">While a scene shows</div><select id="mvMe"><option value="hide">Hide me</option><option value="keep">Keep my photo or frame on top</option></select></div>
-    <details id="mvKeys"><summary class="ptext" style="cursor:pointer;margin:0">🔑 Keys (found automatically from your studio)</summary>
-      <div class="stack" style="gap:6px;margin-top:6px">
-        <div class="ptext" id="kInfo" style="margin:0"></div>
-        <div><div class="label">Gemini keys (one per line)</div><textarea id="kGem" rows="3" spellcheck="false"></textarea></div>
-        <div class="row"><div><div class="label">Groq key</div><input type="text" id="kGroq" spellcheck="false"></div><div><div class="label">Pixabay key</div><input type="text" id="kPix" spellcheck="false"></div></div>
-        <button class="mini" id="kSave">💾 Save keys</button>
-      </div>
-    </details>
-    <button class="primary" id="mvPlan">🎞️ Plan the visuals from the tafsir</button>
-    <div class="ptext" id="mvInfo" style="margin:0">Press "Get the ayat" first, then plan the visuals. You check every choice before the video is made.</div>
-    <div class="units" id="mvList"></div>
-  </div>
-
-  <div class="sec">7 · Cover and video</div>
+  <div class="sec">6 · Cover and video</div>
   <div class="box" id="cvBox">
     <div class="label" style="margin:0">🖼️ Cover (thumbnail)</div>
     <label class="check"><input type="checkbox" id="cvFirst" checked> Use the chosen cover as the video's picture (shows in your folder, phone gallery and WhatsApp)</label>
@@ -275,7 +279,7 @@
   <div class="note hidden" id="note"></div>
   <div class="result hidden" id="doneBox"><button class="primary big" id="dlBtn">⬇ Download video</button></div>
 
-  <div class="sec">8 · Ready to post</div>
+  <div class="sec">7 · Ready to post</div>
   <div class="box" id="postBox">
     <div class="ptext" id="postEmpty" style="margin:0">Your title, description and hashtags appear here after "Get the ayat".</div>
     <div class="row"><input type="text" id="postTitle" placeholder="Title"><button class="mini cp" data-t="postTitle" style="flex:none">📋</button></div>
@@ -317,7 +321,7 @@ const DESIGNED=['stars','light','waves'];
 const COVER_HOLD={ blink:[0.1,0], none:[0,0], long:[0.7,0.25] };
 const ECHO_PROFILES={ custom:{ delay:0.28, feedback:0.42 }, room:{ amount:20, delay:0.18, feedback:0.3 }, mosque:{ amount:38, delay:0.27, feedback:0.44 }, grand:{ amount:48, delay:0.4, feedback:0.52 } };
 const END_CARD_SEC=4.2;
-const S={ file:null, isVideo:false, raw:null, proc:null, procKey:'', A:null, pitch:null, units:[], autoB:null, Bn:null, WT:null, man:{ b:null, w:{}, ai:null }, sig:'', surah:null, items:[], bgItem:null, lib:[], pv:null, tap:null, busy:false, cancel:false, url:'', resultUrl:'', resultName:'', lastT:0, mq:[], mark:{ name:'', img:null }, photo:null,
+const S={ file:null, isVideo:false, raw:null, proc:null, procKey:'', A:null, pitch:null, units:[], autoB:null, Bn:null, WT:null, man:{ b:null, w:{}, ai:null }, sig:'', surah:null, items:[], bgItem:null, bgPreviewUrl:'', lib:[], pv:null, tap:null, busy:false, cancel:false, url:'', resultUrl:'', resultName:'', lastT:0, mq:[], mark:{ name:'', img:null }, photo:null,
   vis:[], used:new Set(), visTok:0, visEls:new Set(), covers:[], coverSel:-1, coverStale:false, duaThemes:null, duaPromise:null };
 let surahs=null, MBP=null, LASTCARD=null, procVersion=0, procTask=null, previewToken=0, previewPending=false, bgRevision=0, bgTimesCache=null;
 const loadMB=()=>MBP||(MBP=import('https://cdn.jsdelivr.net/npm/mediabunny/+esm').catch(()=>import('https://esm.sh/mediabunny')));
@@ -1943,7 +1947,30 @@ function renderBgLibrary(){
   $('bgClearBtn').disabled=!S.lib.length;
   $('bgLibraryList').innerHTML=S.lib.length ? S.lib.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(b=>'<div class="bg-library-item"><span>'+(b.type==='vid' ? '🎬 Video · ' : '🖼️ Image · ')+esc(String(b.name))+'</span><button class="mini" type="button" data-remove-bg="'+esc(b.id)+'">Remove</button></div>').join('') : '<div class="ptext">Your uploaded background library is empty.</div>';
 }
-function updateBgControls(){ $('bgRotateBox').classList.toggle('hidden',$('bgSel').value!=='random'); }
+function renderBgPreview(){
+  const box=$('bgPreview'), value=$('bgSel').value, item=value==='random' ? S.lib.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)))[0] : value.startsWith('lib:') ? S.lib.find(b=>'lib:'+b.id===value) : null;
+  if(S.bgPreviewUrl){ URL.revokeObjectURL(S.bgPreviewUrl); S.bgPreviewUrl=''; }
+  const inactive=$('mvSrc').value==='gen';
+  if(item){
+    const url=S.bgPreviewUrl=URL.createObjectURL(item.blob), media=item.type==='vid' ? '<video src="'+url+'" autoplay muted loop playsinline controls></video>' : '<img src="'+url+'" alt="Selected uploaded background preview">';
+    box.classList.remove('empty');
+    box.innerHTML=media+'<span class="bg-preview-badge">'+(value==='random' ? 'Library preview · ' : 'Selected backdrop · ')+esc(String(item.name))+(inactive ? ' · Not used in Generated-only mode' : '')+'</span>';
+    return;
+  }
+  box.classList.add('empty');
+  const names={ roomblur:'Your room, softly blurred', stars:'Night sky with stars', light:'Soft golden light', waves:'Calm teal waves' };
+  box.textContent=inactive ? 'Generated-only mode: no main backdrop is used.' : 'Built-in backdrop: '+(names[value]||'Night sky with stars');
+}
+function updateBgControls(){
+  const generated=$('mvSrc').value==='gen', librarySelected=$('bgSel').value==='random';
+  $('bgRotateBox').classList.remove('hidden');
+  $('bgChange').disabled=generated || !librarySelected || !S.lib.length;
+  $('bgRotateHint').textContent=generated ? 'Paused in Generated-only mode; choose Automatic or an uploaded scene source to use background rotation.' : !S.lib.length ? 'Add image or video files below to enable library rotation.' : librarySelected ? 'The library rotates using the schedule selected above.' : 'Select “My uploaded background library” above to enable rotation.';
+  $('mvLen').disabled=generated;
+  $('mvLenHint').textContent=generated ? 'Generated-only fills each selected verse continuously to prevent backdrop flashes.' : 'Choose whether scenes alternate with your camera or run continuously.';
+  $('genModeHint').classList.toggle('hidden',!generated);
+  renderBgPreview();
+}
 async function fillBgSel(){
   try{ S.lib=await idbAll('bgs'); }catch(e){ S.lib=[]; console.warn(e); toast('Could not load your saved background library. Refresh the page and try again.'); }
   const key='forge:qs:set:bgSel', cur=localStorage.getItem(key)||'stars';
@@ -1956,7 +1983,10 @@ async function fillBgSel(){
 }
 async function prepareBackground(){
   const v=$('bgSel').value;
-  if(v.startsWith('lib:')){
+  const generated=$('mvSrc').value==='gen';
+  if(generated){
+    freeItem(S.bgItem); S.bgItem=null;
+  }else if(v.startsWith('lib:')){
     if(!S.bgItem || S.bgItem.key!==v){
       freeItem(S.bgItem); S.bgItem=null;
       const r=S.lib.find(b=>'lib:'+b.id===v);
@@ -1965,7 +1995,7 @@ async function prepareBackground(){
   }else if(S.bgItem){
     freeItem(S.bgItem); S.bgItem=null;
   }
-  if(v==='random' && !S.items.length && S.lib.length){
+  if(!generated && v==='random' && !S.items.length && S.lib.length){
     const first=v.startsWith('lib:') ? S.lib.find(b=>'lib:'+b.id===v) : null;
     const imgs=shuffle(S.lib.filter(b=>b && b.type==='img' && b!==first)).slice(0,10), vids=shuffle(S.lib.filter(b=>b && b.type==='vid' && b!==first)).slice(0,3);
     const order=shuffle([...imgs,...vids]); if(first) order.unshift(first);
@@ -1973,7 +2003,7 @@ async function prepareBackground(){
     for(const r of order){ try{ S.items.push(await makeItem(r)); }catch(e){ failed++; console.warn(e); } }
     if(failed) toast(failed+' saved background'+(failed===1 ? '' : 's')+' could not be loaded.');
   }
-  if(v==='random' && !S.lib.length) toast('Your background library is empty. Add pictures or videos with "Add my own pictures or videos".');
+  if(!generated && v==='random' && !S.lib.length) toast('Your background library is empty. Add pictures or videos with "Add my own pictures or videos".');
   if(S.isVideo && readCfg().me==='cut'){ try{ await ensureSeg(); }catch(e){ toast('The background cutter could not load. Check your internet.'); } }
 }
 async function resetItems(){ for(const it of S.items) freeItem(it); S.items=[]; await prepareBackground(); }
@@ -2046,14 +2076,14 @@ function rotMode(cfg){ return cfg.bg==='random' && cfg.bgChange!=='never' ? cfg.
 function bgChangeTimes(cfg){
   const rm=rotMode(cfg); if(!rm || !S.Bn || !S.units.length) return [];
   const cache=bgTimesCache;
-  if(cache && cache.units===S.units && cache.B===S.Bn && cache.vis===S.vis && cache.rev===bgRevision && cache.rm===rm && cache.mvOn===cfg.mvOn && cache.mvLen===cfg.mvLen) return cache.times;
+  if(cache && cache.units===S.units && cache.B===S.Bn && cache.vis===S.vis && cache.rev===bgRevision && cache.rm===rm && cache.mvOn===cfg.mvOn && cache.mvLen===cfg.mvLen && cache.mvSrc===cfg.mvSrc) return cache.times;
   let times;
   if(rm==='scene' && cfg.mvOn){
     const out=S.Bn.slice(1,S.units.length); for(let i=0;i<S.units.length;i++) for(const g of visSegs(i,cfg)) out.push(Math.max(g.st+0.3,g.en-0.6));
     if(out.length) times=out.sort((a,b)=>a-b).filter((t,i,a)=>!i || t-a[i-1]>0.05);
   }
   if(!times) times=S.Bn.slice(1,S.units.length);
-  bgTimesCache={ units:S.units, B:S.Bn, vis:S.vis, rev:bgRevision, rm, mvOn:cfg.mvOn, mvLen:cfg.mvLen, times };
+  bgTimesCache={ units:S.units, B:S.Bn, vis:S.vis, rev:bgRevision, rm, mvOn:cfg.mvOn, mvLen:cfg.mvLen, mvSrc:cfg.mvSrc, times };
   return times;
 }
 function bgAt(t,cfg){
@@ -2297,7 +2327,7 @@ async function planVisuals(){
   if(S.busy) return;
   if(!S.units.length || !S.Bn) return toast('Press "Get the ayat" first (step 2)');
   const K=getKeys();
-  if(!K.gem.length && !K.groq.length){ $('mvKeys').open=true; showNote('No AI key was found. Open 🔑 Keys in step 6 and paste your Gemini key, then press Save.'); return; }
+  if(!K.gem.length && !K.groq.length){ $('mvKeys').open=true; showNote('No AI key was found. Open 🔑 Keys in step 3 and paste your Gemini key, then press Save.'); return; }
   const ay=S.units.map((u,i)=>({ u, i })).filter(x=>x.u.kind==='ayah');
   if(!ay.length) return;
   S.used.clear();
@@ -2532,7 +2562,9 @@ $('mvSrc').addEventListener('change',async()=>{
 function visSegs(i,cfg){
   const v=S.vis[i]; if(!v || !S.Bn) return [];
   const list=v.scenes.filter(sl=>sl.scene && sl.item); if(!list.length) return [];
-  const B=S.Bn, A=B[i]+0.25, Z=B[i+1]-0.15, D=Z-A; if(D<1.5) return [];
+  const B=S.Bn, generated=cfg.mvSrc==='gen', A=generated ? B[i] : B[i]+0.25, Z=generated ? B[i+1] : B[i+1]-0.15, D=Z-A;
+  if(D<(generated ? 0.1 : 1.5)) return [];
+  if(generated){ const L=D/list.length; return list.map((sl,k)=>({ sl, st:A+k*L, en:A+(k+1)*L, k, i })); }
   if(cfg.mvLen==='one') return [{ sl:list[0], st:A, en:Math.min(Z,A+6), k:0 }];
   if(cfg.mvLen==='cont'){ const n=Math.min(list.length,Math.max(1,Math.floor(D/3.5))), L=D/n; return list.slice(0,n).map((sl,k)=>({ sl, st:A+k*L, en:A+(k+1)*L, k })); }
   const n=Math.min(list.length,Math.max(1,Math.floor((D+3)/9))), cyc=D/n;
@@ -2540,10 +2572,18 @@ function visSegs(i,cfg){
 }
 function visLayers(t,cfg){
   if(!cfg.mvOn || !S.vis.length || !S.Bn || !S.units.length) return null;
-  const i=unitAt(t), segs=visSegs(i,cfg); if(!segs.length) return null;
+  const i=unitAt(t), segs=visSegs(i,cfg), out=[];
+  const mk=(x,a)=>({ item:x.sl.item, st:x.st, a, p:clamp((t-x.st)/Math.max(0.1,x.en-x.st),0,1), seed:(x.i===undefined ? i : x.i)*3+x.k });
+  if(cfg.mvSrc==='gen'){
+    let g=segs.find((x,j)=>t>=x.st && (t<x.en || (j===segs.length-1 && t<=x.en)));
+    if(!g && segs.length) g=t<segs[0].st ? segs[0] : segs[segs.length-1];
+    for(let n=i-1;!g && n>=0;n--){ const previous=visSegs(n,cfg); if(previous.length) g=previous[previous.length-1]; }
+    for(let n=i+1;!g && n<S.vis.length;n++){ const next=visSegs(n,cfg); if(next.length) g=next[0]; }
+    return g ? [mk(g,1)] : null;
+  }
+  if(!segs.length) return null;
   const k=segs.findIndex((g,j)=>t>=g.st && (t<g.en || (j===segs.length-1 && t<=g.en))); if(k<0) return null;
-  const g=segs[k], cont=cfg.mvLen==='cont', out=[];
-  const mk=(x,a)=>({ item:x.sl.item, st:x.st, a, p:clamp((t-x.st)/Math.max(0.1,x.en-x.st),0,1), seed:i*3+x.k });
+  const g=segs[k], cont=cfg.mvLen==='cont';
   let a;
   if(cont){
     if(k>0 && t-g.st<0.6) out.push(mk(segs[k-1],1));
@@ -2665,13 +2705,13 @@ function rr(ctx,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); ctx.beginPath(); 
 function cover(ctx,im,W,H,z,ox){ const iw=im.videoWidth||im.width, ih=im.videoHeight||im.height; if(!iw || !ih) return false; const s=Math.max(W/iw,H/ih)*(z||1), w=iw*s, h=ih*s; ctx.drawImage(im,(W-w)/2+(ox||0)*W,(H-h)/2,w,h); return true; }
 const STARS=(()=>{ let s=7; const r=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; return Array.from({ length:170 },()=>({ x:r(), y:r(), z:r(), p:r()*6.283 })); })();
 function readCfg(){
-  const tr=$('qTr').value; let me=$('meMode').value;
-  let bg=$('bgSel').value||'stars';
+  const tr=$('qTr').value, mvSrc=$('mvSrc').value; let me=$('meMode').value;
+  let bg=mvSrc==='gen' ? 'solid' : ($('bgSel').value||'stars');
   if(!S.isVideo && VIDEO_ME.includes(me)) me=S.photo ? 'bubble' : 'none';
   if(me==='bubble' && !S.photo) me='none';
   return { me, bg, bgChange:$('bgChange').value, text:$('textMode').value, style:$('txtStyle').value, split:$('txtSplit').value, trSplit:$('trSplit').value, hl:$('hlMode').value, lead:+$('hlLead').value/100, pos:$('txtPos').value, size:+$('txtSize').value/100,
     safe:$('safeOn').checked, mel:$('melOn').checked, hdr:$('hdrOn').checked, bar:$('barOn').checked, trRtl:/^(ur|fa|ar)\./.test(tr), pname:$('pName').value.trim(),
-    mvOn:$('mvOn').checked, icOn:$('icOn').checked, mvLen:$('mvLen').value, mvMe:$('mvMe').value };
+    mvOn:$('mvOn').checked, mvSrc, icOn:$('icOn').checked, mvLen:mvSrc==='gen' ? 'cont' : $('mvLen').value, mvMe:$('mvMe').value };
 }
 /* The area phone apps never cover. 9:16: top 15%, bottom 28%, right 18.5%, left 6% (TikTok, Meta and YouTube guides, 2026). */
 const ZONE_V={ t:0.15, b:0.72, l:0.06, r:0.815 };
@@ -2701,6 +2741,7 @@ function drawDesigned(ctx,W,H,t,kind){
 }
 function drawBackdrop(ctx,W,H,t,F,cfg,range){
   const m=Math.min(W,H), bg=cfg.bg, rm=rotMode(cfg);
+  if(bg==='solid'){ ctx.fillStyle='#05080d'; ctx.fillRect(0,0,W,H); return; }
   if(rm && F.bgi){
     if(F.cur || F.prev){
       const b=F.bgi, p=clamp(b.since/b.span,0,1), dir=b.idx%2 ? -1 : 1;
@@ -3117,7 +3158,7 @@ function planDuaThemes(){
   if(!ay.length) return Promise.resolve(null);
   const K=getKeys();
   if(!K.gem.length && !K.groq.length){
-    setDuaStatus('Add a Gemini or Groq key in Step 6 before loading the ayat to make a verse-matched dua. A general dua will be used without a key.');
+    setDuaStatus('Add a Gemini or Groq key in Step 3 before loading the ayat to make a verse-matched dua. A general dua will be used without a key.');
     return Promise.resolve(null);
   }
   const sig=S.sig, cacheKey=duaCacheKey();
@@ -3594,7 +3635,7 @@ async function makeVideo(){
     setP(1,'✓ Done: '+(blob.size/1048576).toFixed(1)+' MB');
     $('doneBox').classList.remove('hidden');
     const cvMsg=coverC ? ' Cover '+(coverIdx+1)+(coverSaved ? ' is the video\'s picture' : ' is used')+(lead>0 ? ' and '+(lead<0.3 ? 'blinks at the very start' : 'opens the video') : '')+'.' : '';
-    showNote('✓ Your Quran video is ready. Press "Download video".'+cvMsg+(endSec>0 ? ' A closing dua card plays at the end.' : '')+' Your covers are above (⬇ to save one), and your title, description and hashtags are in step 8.'+(!outputSaved ? ' This browser could not save the export for recovery; download it before closing this tab.' : ''),true);
+    showNote('✓ Your Quran video is ready. Press "Download video".'+cvMsg+(endSec>0 ? ' A closing dua card plays at the end.' : '')+' Your covers are above (⬇ to save one), and your title, description and hashtags are in step 7.'+(!outputSaved ? ' This browser could not save the export for recovery; download it before closing this tab.' : ''),true);
   }catch(e){
     if(output){ try{ await output.cancel(); }catch{} }
     if(e.message==='cancelled'){ setP(0,'Cancelled'); toast('Cancelled'); }
