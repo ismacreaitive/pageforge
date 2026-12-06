@@ -212,6 +212,13 @@
       <div><div class="label">Text</div><select id="textMode"><option value="both">Arabic + translation</option><option value="ar">Arabic only</option><option value="tr">Translation only</option></select></div>
       <div><div class="label">Text style</div><select id="txtStyle"><option value="classic">Classic: gold line, elegant translation</option><option value="card">Modern: on a soft dark box</option></select></div>
     </div>
+    <div><div class="label">Moving atmosphere (optional)</div><select id="fxMode">
+      <option value="none">Off — clean cinematic look</option>
+      <option value="bubbles">Falling bubbles — soft and translucent</option>
+      <option value="gold">Falling golden particles — soft glow</option>
+      <option value="rain">Gentle rain — fine diagonal drops</option>
+      <option value="lightning">Distant lightning — rare localized bolts, no screen flashes</option>
+    </select><div class="ptext">Choose one silent overlay. Effects are restrained and sit behind the ayah text; lightning is occasional and never flashes the whole screen.</div></div>
     <div><div class="label">Long ayat</div><select id="txtSplit">
       <option value="auto">Auto: phrase by phrase when the ayah is long</option>
       <option value="phrase">Always phrase by phrase (match the Arabic mushaf pauses)</option>
@@ -413,6 +420,7 @@ const FINDS=[
   [['change background','background change','rotate','switch background'],'bgChange'],
   [['shape','ratio','aspect','size of video','vertical','wide','square','9:16','16:9','1:1','portrait','landscape'],'format'],
   [['show me','me','face','cut','remove room','green screen','bubble','avatar','photo','picture of me','frame'],'meMode'],
+  [['bubbles','falling bubbles','particles','lightning','rain effect','atmosphere','visual effects'],'fxMode'],
   [['background','bg','backdrop','image','video background','wallpaper','upload background','uploaded background','background source','generated background','upload folder'],'bgSel'],
   [['meaning-scene source','scene picture source','generated only','uploaded library only','both sources','scene source'],'mvSrc'],
   [['visual','visuals','b-roll','broll','bureau','bureaus','meaning','tafsir','footage','pixabay','scenes'],'mvOn'],
@@ -453,7 +461,7 @@ function findSetting(){
   if(!id) for(const [keys,target] of FINDS){ if(keys.some(k=>k.includes(q) || q.includes(k))){ id=target; break; } }
   let el=id ? $(id) : null;
   if(!el){ el=[...document.querySelectorAll('aside .label, aside .sec, aside label.check, aside label.slider, aside button')].find(x=>x.textContent.toLowerCase().includes(q)) || null; }
-  if(!el){ toast('No setting found for "'+q+'". Try: AI timing, cover, phrase, visuals, logo, maqam, keys'); return; }
+  if(!el){ toast('No setting found for "'+q+'". Try: AI timing, cover, phrase, visuals, atmosphere, logo, maqam, keys'); return; }
   if(el.tagName==='DETAILS') el.open=true;
   let d=el.closest('details'); while(d){ d.open=true; d=d.parentElement && d.parentElement.closest('details'); }
   const target=el.closest('label') || el.closest('.box > div') || el;
@@ -562,7 +570,7 @@ async function clearStudioSession(){
 }
 
 /* ---------- saved settings (only in this browser) ---------- */
-const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange','textMode','txtStyle','txtSplit','trSplit','txtPos','txtSize','hlMode','hlLead','tapRate','aiQ','melOn','hdrOn','safeOn','zonesOn','barOn','denoise','smooth','tune','coughOn','echo','echoType','chan','range','micLang','mvOn','icOn','mvSrc','mvLen','mvFreq','mvMe','cvFirst','cvHold','cvTitle','endCardOn'];
+const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange','textMode','txtStyle','fxMode','txtSplit','trSplit','txtPos','txtSize','hlMode','hlLead','tapRate','aiQ','melOn','hdrOn','safeOn','zonesOn','barOn','denoise','smooth','tune','coughOn','echo','echoType','chan','range','micLang','mvOn','icOn','mvSrc','mvLen','mvFreq','mvMe','cvFirst','cvHold','cvTitle','endCardOn'];
 { const ver=localStorage.getItem('forge:qs:ver');
   if(!['8','9','10','11','12','13','14','15','16'].includes(ver)){ localStorage.setItem('forge:qs:set:hlMode','quick'); localStorage.setItem('forge:qs:set:mvLen','alt'); }
   if(!['10','11','12','13','14','15','16'].includes(ver)) localStorage.setItem('forge:qs:set:aiQ','align');
@@ -2615,6 +2623,52 @@ function drawVisuals(ctx,W,H,layers,frames){
   });
   if(top>0){ ctx.save(); ctx.globalAlpha=top; ctx.fillStyle='rgba(0,0,0,0.36)'; ctx.fillRect(0,0,W,H); ctx.restore(); }
 }
+function fxRand(i,k){ const x=Math.sin((i+1)*127.1+(k+1)*311.7)*43758.5453; return x-Math.floor(x); }
+function drawAtmosphere(ctx,W,H,t,cfg){
+  const mode=cfg.fxMode, m=Math.min(W,H);
+  if(!mode || mode==='none') return;
+  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+  if(mode==='bubbles'){
+    for(let i=0;i<24;i++){
+      const speed=0.018+fxRand(i,3)*0.035, x=(fxRand(i,1)+Math.sin(t*0.13+i*2.7)*0.025)*W;
+      const y=((fxRand(i,2)+t*speed)%1.18)*H-H*0.08, r=m*(0.008+fxRand(i,4)*0.015);
+      ctx.globalAlpha=0.12+fxRand(i,5)*0.1; ctx.fillStyle='rgba(190,232,255,0.2)'; ctx.strokeStyle='rgba(220,244,255,0.78)'; ctx.lineWidth=Math.max(1,m*0.001);
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha*=0.7; ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(x-r*0.3,y-r*0.35,r*0.14,0,Math.PI*2); ctx.fill();
+    }
+  }else if(mode==='gold'){
+    for(let i=0;i<48;i++){
+      const speed=0.018+fxRand(i,3)*0.04, x=(fxRand(i,1)+Math.sin(t*0.18+i)*0.018)*W;
+      const y=((fxRand(i,2)+t*speed)%1.16)*H-H*0.07, r=m*(0.0012+fxRand(i,4)*0.0024), a=0.14+fxRand(i,5)*0.25;
+      ctx.globalAlpha=a*0.2; ctx.fillStyle='rgba(243,216,137,0.5)';
+      ctx.beginPath(); ctx.arc(x,y,r*3,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=a; ctx.fillStyle='#F3D889';
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+  }else if(mode==='rain'){
+    for(let i=0;i<96;i++){
+      const speed=0.28+fxRand(i,3)*0.42, x=(fxRand(i,1)*W+t*speed*W*0.08)%W;
+      const y=((fxRand(i,2)+t*speed)%1.12)*H-H*0.06, len=m*(0.012+fxRand(i,4)*0.018);
+      ctx.globalAlpha=0.1+fxRand(i,5)*0.08; ctx.strokeStyle='#D8E9F7'; ctx.lineWidth=Math.max(1,m*0.0008);
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-m*0.006,y+len); ctx.stroke();
+    }
+  }else if(mode==='lightning'){
+    const cycle=13.5, clock=t+12.7, phase=((clock%cycle)+cycle)%cycle;
+    if(phase<0.58){
+      const pulse=Math.sin(Math.PI*phase/0.58), strike=Math.floor(clock/cycle), x0=W*(0.24+fxRand(strike,7)*0.52), points=[];
+      let x=x0;
+      for(let k=0;k<8;k++){ x+=(fxRand(strike*11+k,8)-0.5)*W*0.11; points.push({x,y:H*(0.025+k*0.075)}); }
+      const glow=ctx.createRadialGradient(x0,H*0.31,0,x0,H*0.31,m*0.2);
+      glow.addColorStop(0,'rgba(173,211,255,0.07)'); glow.addColorStop(1,'rgba(173,211,255,0)');
+      ctx.globalAlpha=pulse; ctx.fillStyle=glow; ctx.fillRect(x0-m*0.2,H*0.11,m*0.4,m*0.4);
+      ctx.globalAlpha=0.55*pulse; ctx.strokeStyle='rgba(218,237,255,0.95)'; ctx.lineWidth=Math.max(1,m*0.002); ctx.shadowColor='rgba(177,214,255,0.8)'; ctx.shadowBlur=m*0.014;
+      ctx.beginPath(); ctx.moveTo(x0,0); points.forEach(p=>ctx.lineTo(p.x,p.y)); ctx.stroke();
+      ctx.shadowBlur=0; ctx.globalAlpha=0.38*pulse; ctx.lineWidth=Math.max(1,m*0.0012);
+      const p=points[3]; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x+m*0.07,p.y+m*0.04); ctx.lineTo(p.x+m*0.09,p.y+m*0.1); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 const ICON_PATHS={};
 function iconPath(id,k){ const c=ICON_PATHS[id+k]; if(c) return c; const ic=ICONS[id]; const p=new Path2D(k==='f' ? ic.fd : ic.d); ICON_PATHS[id+k]=p; return p; }
 function drawIcon(ctx,id,cx,cy,size,p,a){
@@ -2711,7 +2765,7 @@ function readCfg(){
   if(me==='bubble' && !S.photo) me='none';
   return { me, bg, bgChange:$('bgChange').value, text:$('textMode').value, style:$('txtStyle').value, split:$('txtSplit').value, trSplit:$('trSplit').value, hl:$('hlMode').value, lead:+$('hlLead').value/100, pos:$('txtPos').value, size:+$('txtSize').value/100,
     safe:$('safeOn').checked, mel:$('melOn').checked, hdr:$('hdrOn').checked, bar:$('barOn').checked, trRtl:/^(ur|fa|ar)\./.test(tr), pname:$('pName').value.trim(),
-    mvOn:$('mvOn').checked, mvSrc, icOn:$('icOn').checked, mvLen:mvSrc==='gen' ? 'cont' : $('mvLen').value, mvMe:$('mvMe').value };
+    mvOn:$('mvOn').checked, mvSrc, icOn:$('icOn').checked, mvLen:mvSrc==='gen' ? 'cont' : $('mvLen').value, mvMe:$('mvMe').value, fxMode:$('fxMode').value };
 }
 /* The area phone apps never cover. 9:16: top 15%, bottom 28%, right 18.5%, left 6% (TikTok, Meta and YouTube guides, 2026). */
 const ZONE_V={ t:0.15, b:0.72, l:0.06, r:0.815 };
@@ -3244,6 +3298,7 @@ function drawScene(ctx,W,H,t,F,cfg,range){
     else{ const cx=G.l+size*0.6, cy=(G.top2+G.b)/2-m*0.03; drawBubble(ctx,cx,cy,size,t,cfg,m); TG.l=cx+size*0.65+m*0.03; }
   }
   if(VL && !keepMe) drawVisuals(ctx,W,H,VL,F.vis);
+  drawAtmosphere(ctx,W,H,t,cfg);
   if(S.units.length && S.Bn){
     const i=unitAt(t);
     if(!cfg.coverTop){ drawTopPlate(ctx,W,H,m,G,cfg,i); if(cfg.hdr) drawHeader(ctx,W,H,m,G); }
@@ -3689,6 +3744,7 @@ $('echoType').addEventListener('change',()=>{
 $('format').addEventListener('change',()=>{ sizeView(); redraw(); });
 $('chan').addEventListener('change',()=>loadMark().then(()=>{ updatePost(); staleCovers(); redraw(); }));
 ['textMode','txtStyle','txtSplit','trSplit','hlMode','melOn','hdrOn','barOn','safeOn','zonesOn','txtPos'].forEach(id=>$(id).addEventListener('change',()=>{ LAYOUT.clear(); staleCovers(); redraw(); }));
+$('fxMode').addEventListener('change',()=>{ staleCovers(); redraw(); });
 $('qTr').addEventListener('change',()=>{ if(S.units.length) toast('Press "Get the ayat" again to use the new translation'); });
 fontsReady.then(()=>{ LAYOUT.clear(); redraw(); });
 if(location.protocol==='file:') showNote('This page was opened by double-clicking the file. Open it with Live Server in VS Code, or on your Netlify site.');
