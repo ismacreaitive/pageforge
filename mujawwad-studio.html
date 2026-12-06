@@ -173,6 +173,12 @@
     <div><div class="label">While a scene shows</div><select id="mvMe"><option value="hide">Hide me</option><option value="keep">Keep my photo or frame on top</option></select></div>
     <label class="check"><input type="checkbox" id="peopleOn" checked> 🧑 Allow real people on screen only for ayat literally about mankind, parents or community</label>
     <div class="ptext" style="margin:0">When this is on, three extra scenes (people in daily life, a community gathered, an elder) become available only when the AI reading the tafsir confirms the ayah is literally about human beings. All footage is real, modest stock video or photos; nothing here is drawn or generated.</div>
+    <div class="subhead">Atmosphere and motion effects</div>
+    <div class="ptext" style="margin:0">Select any combination you want. Nothing runs automatically; all effects start off and are silent. Lightning is rare and localized, with no screen-wide flashes.</div>
+    <label class="check"><input type="checkbox" id="fxBubbles"> 🫧 Falling bubbles</label>
+    <label class="check"><input type="checkbox" id="fxGold"> ✨ Falling golden particles</label>
+    <label class="check"><input type="checkbox" id="fxRain"> 🌧️ Gentle rain</label>
+    <label class="check"><input type="checkbox" id="fxLightning"> ⚡ Occasional distant lightning</label>
     <details id="mvKeys"><summary class="ptext" style="cursor:pointer;margin:0">🔑 Keys (found automatically in this browser)</summary>
       <div class="stack" style="gap:6px;margin-top:6px">
         <div class="ptext" id="kInfo" style="margin:0"></div>
@@ -234,13 +240,6 @@
       <div><div class="label">Text</div><select id="textMode"><option value="both">Arabic + translation</option><option value="ar">Arabic only</option><option value="tr">Translation only</option></select></div>
       <div><div class="label">Text style</div><select id="txtStyle"><option value="classic">Classic: gold line, elegant translation</option><option value="card">Modern: on a soft dark box</option></select></div>
     </div>
-    <div><div class="label">Moving atmosphere (optional)</div><select id="fxMode">
-      <option value="none">Off — clean cinematic look</option>
-      <option value="bubbles">Falling bubbles — soft and translucent</option>
-      <option value="gold">Falling golden particles — soft glow</option>
-      <option value="rain">Gentle rain — fine diagonal drops</option>
-      <option value="lightning">Distant lightning — rare localized bolts, no screen flashes</option>
-    </select><div class="ptext">Choose one silent overlay. Effects are restrained and sit behind the ayah text; lightning is occasional and never flashes the whole screen.</div></div>
     <div><div class="label">Long ayat</div><select id="txtSplit">
       <option value="auto">Auto: phrase by phrase when the ayah is long</option>
       <option value="phrase">Always phrase by phrase (match the Arabic mushaf pauses)</option>
@@ -479,7 +478,7 @@ const FINDS=[
   [['change background','background change','rotate','switch background'],'bgChange'],
   [['shape','ratio','aspect','size of video','vertical','wide','square','9:16','16:9','1:1','portrait','landscape'],'format'],
   [['show me','me','face','cut','remove room','green screen','bubble','avatar','photo','picture of me','frame'],'meMode'],
-  [['bubbles','falling bubbles','particles','lightning','rain effect','atmosphere','visual effects'],'fxMode'],
+  [['bubbles','falling bubbles','particles','lightning','rain effect','atmosphere','visual effects'],'fxBubbles'],
   [['background','bg','backdrop','image','video background','wallpaper','upload background','uploaded background','background source','generated background','upload folder'],'bgSel'],
   [['meaning-scene source','scene picture source','generated only','uploaded library only','both sources','scene source'],'mvSrc'],
   [['visual','visuals','b-roll','broll','bureau','bureaus','meaning','tafsir','footage','pixabay','scenes'],'mvOn'],
@@ -631,7 +630,7 @@ async function clearStudioSession(){
 }
 
 /* ---------- saved settings (only in this browser, this tool only) ---------- */
-const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange','textMode','txtStyle','fxMode','txtSplit','trSplit','txtPos','txtSize','hlMode','hlLead','tapRate','aiQ','melOn','hdrOn','safeOn','zonesOn','barOn','denoise','smooth','tune','coughOn','echo','echoType','range','micLang','mvOn','icOn','mvSrc','mvLen','mvFreq','mvMe','peopleOn','cvFirst','cvHold','cvTitle','endCardOn'];
+const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange','textMode','txtStyle','fxBubbles','fxGold','fxRain','fxLightning','txtSplit','trSplit','txtPos','txtSize','hlMode','hlLead','tapRate','aiQ','melOn','hdrOn','safeOn','zonesOn','barOn','denoise','smooth','tune','coughOn','echo','echoType','range','micLang','mvOn','icOn','mvSrc','mvLen','mvFreq','mvMe','peopleOn','cvFirst','cvHold','cvTitle','endCardOn'];
 /* NOTE: 'chan' is deliberately NOT in this list. Its own restore logic in renderChannels() already
    validates that a saved channel id still exists before selecting it; including it here as well let
    this generic loop blindly re-apply a stale/deleted id and silently break the selection. */
@@ -681,6 +680,8 @@ $('chanList').addEventListener('click',e=>{
   }
 });
 function persist(){
+  const legacy=localStorage.getItem('mj:set:fxMode'), legacyId={ bubbles:'fxBubbles', gold:'fxGold', rain:'fxRain', lightning:'fxLightning' }[legacy];
+  if(legacyId && localStorage.getItem('mj:set:'+legacyId)===null) localStorage.setItem('mj:set:'+legacyId,'1');
   for(const id of SET){
     const el=$(id); if(!el) continue;
     const k='mj:set:'+id, v=localStorage.getItem(k);
@@ -2737,10 +2738,10 @@ function drawVisuals(ctx,W,H,layers,frames){
 }
 function fxRand(i,k){ const x=Math.sin((i+1)*127.1+(k+1)*311.7)*43758.5453; return x-Math.floor(x); }
 function drawAtmosphere(ctx,W,H,t,cfg){
-  const mode=cfg.fxMode, m=Math.min(W,H);
-  if(!mode || mode==='none') return;
+  const fx=cfg.fxEffects||{}, m=Math.min(W,H);
+  if(!fx.bubbles && !fx.gold && !fx.rain && !fx.lightning) return;
   ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
-  if(mode==='bubbles'){
+  if(fx.bubbles){
     for(let i=0;i<24;i++){
       const speed=0.018+fxRand(i,3)*0.035, x=(fxRand(i,1)+Math.sin(t*0.13+i*2.7)*0.025)*W;
       const y=((fxRand(i,2)+t*speed)%1.18)*H-H*0.08, r=m*(0.008+fxRand(i,4)*0.015);
@@ -2748,7 +2749,8 @@ function drawAtmosphere(ctx,W,H,t,cfg){
       ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
       ctx.globalAlpha*=0.7; ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(x-r*0.3,y-r*0.35,r*0.14,0,Math.PI*2); ctx.fill();
     }
-  }else if(mode==='gold'){
+  }
+  if(fx.gold){
     for(let i=0;i<48;i++){
       const speed=0.018+fxRand(i,3)*0.04, x=(fxRand(i,1)+Math.sin(t*0.18+i)*0.018)*W;
       const y=((fxRand(i,2)+t*speed)%1.16)*H-H*0.07, r=m*(0.0012+fxRand(i,4)*0.0024), a=0.14+fxRand(i,5)*0.25;
@@ -2757,14 +2759,16 @@ function drawAtmosphere(ctx,W,H,t,cfg){
       ctx.globalAlpha=a; ctx.fillStyle='#F3D889';
       ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
     }
-  }else if(mode==='rain'){
+  }
+  if(fx.rain){
     for(let i=0;i<96;i++){
       const speed=0.28+fxRand(i,3)*0.42, x=(fxRand(i,1)*W+t*speed*W*0.08)%W;
       const y=((fxRand(i,2)+t*speed)%1.12)*H-H*0.06, len=m*(0.012+fxRand(i,4)*0.018);
       ctx.globalAlpha=0.1+fxRand(i,5)*0.08; ctx.strokeStyle='#D8E9F7'; ctx.lineWidth=Math.max(1,m*0.0008);
       ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-m*0.006,y+len); ctx.stroke();
     }
-  }else if(mode==='lightning'){
+  }
+  if(fx.lightning){
     const cycle=13.5, clock=t+12.7, phase=((clock%cycle)+cycle)%cycle;
     if(phase<0.58){
       const pulse=Math.sin(Math.PI*phase/0.58), strike=Math.floor(clock/cycle), x0=W*(0.24+fxRand(strike,7)*0.52), points=[];
@@ -2877,7 +2881,8 @@ function readCfg(){
   if(me==='bubble' && !S.photo) me='none';
   return { me, bg, bgChange:$('bgChange').value, text:$('textMode').value, style:$('txtStyle').value, split:$('txtSplit').value, trSplit:$('trSplit').value, hl:$('hlMode').value, lead:+$('hlLead').value/100, pos:$('txtPos').value, size:+$('txtSize').value/100,
     safe:$('safeOn').checked, mel:$('melOn').checked, hdr:$('hdrOn').checked, bar:$('barOn').checked, trRtl:/^(ur|fa|ar)\./.test(tr), pname:$('pName').value.trim(),
-    mvOn:$('mvOn').checked, mvSrc, icOn:$('icOn').checked, mvLen:mvSrc==='gen' ? 'cont' : $('mvLen').value, mvMe:$('mvMe').value, fxMode:$('fxMode').value };
+    mvOn:$('mvOn').checked, mvSrc, icOn:$('icOn').checked, mvLen:mvSrc==='gen' ? 'cont' : $('mvLen').value, mvMe:$('mvMe').value,
+    fxEffects:{ bubbles:$('fxBubbles').checked, gold:$('fxGold').checked, rain:$('fxRain').checked, lightning:$('fxLightning').checked } };
 }
 /* The area phone apps never cover. 9:16: top 15%, bottom 28%, right 18.5%, left 6% (TikTok, Meta and YouTube guides, 2026). */
 const ZONE_V={ t:0.15, b:0.72, l:0.06, r:0.815 };
@@ -3945,7 +3950,7 @@ $('echoType').addEventListener('change',()=>{
 $('format').addEventListener('change',()=>{ sizeView(); redraw(); });
 $('chan').addEventListener('change',()=>{ localStorage.setItem('mj:set:chan',$('chan').value); loadMark().then(()=>{ updatePost(); staleCovers(); redraw(); }); });
 ['textMode','txtStyle','txtSplit','trSplit','hlMode','melOn','hdrOn','barOn','safeOn','zonesOn','txtPos'].forEach(id=>$(id).addEventListener('change',()=>{ LAYOUT.clear(); staleCovers(); redraw(); }));
-$('fxMode').addEventListener('change',()=>{ staleCovers(); redraw(); });
+['fxBubbles','fxGold','fxRain','fxLightning'].forEach(id=>$(id).addEventListener('change',()=>{ staleCovers(); redraw(); }));
 $('qTr').addEventListener('change',()=>{ if(S.units.length) toast('Press "Get the ayat" again to use the new translation'); });
 fontsReady.then(()=>{ LAYOUT.clear(); redraw(); });
 if(location.protocol==='file:') showNote('This page was opened by double-clicking the file. Open it with Live Server in VS Code, or on your Netlify site.');
