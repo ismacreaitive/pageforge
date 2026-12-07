@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Poem Follow — Forge Tools</title>
+<title>Arabic Poem &amp; Nasheed Lyric Video Maker — Forge Tools</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap">
 <style>
 :root{--bg:#0d1117;--panel:#161b22;--line:#2a313c;--text:#e6edf3;--muted:#8b949e;--gold:#f5c542}
@@ -44,11 +44,11 @@ button:disabled{opacity:.5;cursor:default}
 <body>
 <header><a href="index.html">← Forge Tools</a></header>
 <div class="wrap">
-  <h1>Poem Follow</h1>
-  <p class="sub">Record or upload your poem, paste the Arabic, let the AI time every word, then download it as a video with the golden highlight. Works in Chrome or Edge.</p>
+  <h1>Arabic Poem &amp; Nasheed Lyric Video Maker</h1>
+  <p class="sub">Record or upload a recitation, enter the Arabic lyrics and optional English translation, align the words to the audio, then export a highlighted lyric video. Works in Chrome or Edge.</p>
 
   <div class="panel">
-    <p class="step">1 · Your recording</p>
+    <p class="step">1 · Record or upload the recitation</p>
     <div class="bar" style="margin-top:0">
       <button id="rec" class="rec">🎙️ Record now</button>
       <label class="filebtn alt" for="fileIn" style="margin:0">📁 Upload audio or video</label>
@@ -58,7 +58,7 @@ button:disabled{opacity:.5;cursor:default}
   </div>
 
   <div class="panel">
-    <p class="step">2 · The poem</p>
+    <p class="step">2 · Enter Arabic lyrics and translation</p>
     <div class="cols">
       <div>
         <label>Arabic (one verse per line, exactly as you sang it)</label>
@@ -76,7 +76,7 @@ for as long as one calls to Allah</textarea>
       </div>
     </div>
     <div class="bar">
-      <button id="align">🎧 Listen and time every word</button>
+      <button id="align">🎧 Align lyrics to recitation</button>
       <button id="cancel" class="alt" style="display:none">Cancel</button>
       <button id="reset" class="alt">↺ Forget saved timing</button>
     </div>
@@ -85,7 +85,7 @@ for as long as one calls to Allah</textarea>
   </div>
 
   <div class="panel">
-    <p class="step">3 · Look and preview</p>
+    <p class="step">3 · Style the lyric video and preview</p>
     <div class="opts">
       <div><label>Shape</label><select id="shape"><option value="9:16">Vertical 9:16 (Shorts, Reels, TikTok, Status)</option><option value="16:9">Wide 16:9 (YouTube)</option><option value="1:1">Square 1:1</option></select></div>
       <div><label>Quality</label><select id="quality"><option value="720">720p (faster)</option><option value="1080" selected>1080p (best)</option></select></div>
@@ -105,8 +105,8 @@ for as long as one calls to Allah</textarea>
   </div>
 
   <div class="panel">
-    <p class="step">4 · Make the video</p>
-    <button id="make" class="big">✨ Make my poem video</button>
+    <p class="step">4 · Export your lyric video</p>
+    <button id="make" class="big">✨ Create my lyric video</button>
     <button id="cancelV" class="alt" style="display:none">Cancel</button>
     <div class="prog" id="vprog"><div id="vbar"></div></div>
     <div id="vstatus"></div>
@@ -556,5 +556,6 @@ build(); sizeView();
 document.fonts.load('48px Amiri','طَلَعَ الْبَدْرُ').then(()=>LAYOUT.clear());
 requestAnimationFrame(loop);
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

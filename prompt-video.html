@@ -1,0 +1,2241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Plan short videos with editable storyboards, narration, timed captions, exportable production files, and a prompt-driven clip generator.">
+<title>Prompt to Video — Forge Tools</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1018;--panel:#131c29;--panel2:#1a2636;--line:#2a3a50;--text:#eef3fb;--muted:#a3b2c7;--accent:#8e7bff;--accent2:#35c9ba;--warn:#ffd27a;--good:#76e3b1}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#1d2242 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#b9afff}
+button,input,select,textarea{font:inherit}
+.topbar{display:flex;align-items:center;gap:12px;padding:13px max(18px,calc((100vw - 1200px)/2));border-bottom:1px solid var(--line);background:#101722eF}
+.brand{font-weight:750;letter-spacing:.01em}
+.home{margin-left:auto;color:var(--muted);text-decoration:none;font-size:13px}
+.wrap{width:min(1200px,100%);margin:0 auto;padding:26px 20px 52px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 8px}
+.hero p{color:var(--muted);max-width:740px;margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #45416f;border-radius:99px;background:#1a1b37;padding:7px 11px;color:#d6d0ff;font-size:12px;white-space:nowrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.tabs button,.button{border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);padding:10px 14px;cursor:pointer;text-decoration:none}
+.tabs button[aria-selected=true]{border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);color:#e5e0ff}
+.button.primary{background:linear-gradient(120deg,#6654db,#3562a6);border:0;font-weight:700}
+.button:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+.panel{display:none}
+.panel.active{display:block}
+.grid{display:grid;grid-template-columns:minmax(0, .92fr) minmax(0, 1.08fr);gap:18px;align-items:start}
+.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#151e2b,#101721);padding:19px;box-shadow:0 16px 55px #0002}
+.card h2{margin:0 0 12px;font-size:19px}
+.field{margin:13px 0}
+.field label,.field-label{display:block;margin:0 0 6px;font-weight:650;font-size:13px}
+.hint{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+input[type=password],input[type=text],input[type=number],select,textarea{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#0d1520;color:var(--text);outline:none}
+textarea{resize:vertical;min-height:135px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:13px}
+.check input{margin-top:4px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.status{min-height:26px;padding:9px 11px;border-radius:9px;background:#0e1722;border:1px solid var(--line);color:var(--muted);font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.status.error{color:#ffc1b8;border-color:#653a3a;background:#261a1d}
+.status.good{color:var(--good);border-color:#275740;background:#12241d}
+.notice{border:1px solid #554827;background:#241f14;color:var(--warn);padding:12px;border-radius:10px;font-size:13px;margin:12px 0}
+.notice.info{border-color:#334d6b;background:#141f2b;color:#c5d8f3}
+.estimate{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border:1px solid #3a4161;background:#181b32;border-radius:10px;padding:12px;margin-top:12px}
+.estimate strong{font-size:18px}
+.estimate small{display:block;color:var(--muted);font-size:12px}
+.preview{min-height:360px;display:grid;place-items:center;background:radial-gradient(ellipse,#161f2d,#080c12);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:14px}
+.preview video{width:100%;max-height:70vh;background:#000;border-radius:8px}
+.empty{text-align:center;color:var(--muted);max-width:420px;padding:20px}
+.download{display:inline-block;margin-top:12px}
+.download[hidden]{display:none}
+.small{font-size:12px;color:var(--muted)}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.canvas-wrap{border:1px solid var(--line);border-radius:12px;background:#080c12;padding:10px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#090e16;border-radius:7px}
+.provider-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.provider-list .card p{color:var(--muted);margin:0 0 12px}
+.provider-list .card a{font-size:13px}
+.scene-box{min-height:115px}
+.studio-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:18px;align-items:start}
+.scene-list{display:grid;gap:12px;margin:14px 0}
+.scene-card{border:1px solid var(--line);border-radius:12px;background:#0e1722;padding:13px}
+.scene-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.scene-head strong{flex:1}
+.scene-head .button{padding:6px 9px}
+.scene-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scene-fields .field{margin:4px 0}
+.scene-fields .field.full{grid-column:1/-1}
+.scene-fields textarea{min-height:72px}
+.timeline-track{display:flex;gap:4px;min-height:60px;margin:12px 0;padding:5px;border:1px solid var(--line);border-radius:10px;background:#0a111a}
+.timeline-segment{display:flex;align-items:center;justify-content:center;min-width:28px;overflow:hidden;padding:5px;border-radius:6px;background:#594bb0;color:#fff;font-size:11px;text-align:center}
+.timeline-segment:nth-child(4n+2){background:#227b86}.timeline-segment:nth-child(4n+3){background:#9a6141}.timeline-segment:nth-child(4n+4){background:#526b3e}
+.studio-status{min-height:24px;color:var(--muted);font-size:12px;margin-top:8px}
+.studio-status.error{color:#ffc1b8}.studio-status.good{color:var(--good)}
+.script-box{min-height:105px}
+.studio-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.studio-actions .button{font-size:13px}
+.timeline-summary{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
+.saved-badge{color:var(--good);font-size:12px}
+.studio-lower{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.assembly-canvas{width:100%;max-height:58vh;aspect-ratio:16/9;background:#080c12;border:1px solid var(--line);border-radius:10px}
+.assembly-preview{width:100%;max-height:58vh;background:#000;border-radius:10px}
+.file-note{display:block;color:var(--muted);font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+.progress-track{height:8px;border-radius:99px;background:#0a111a;overflow:hidden;margin-top:12px}
+.progress-track>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+@media(max-width:850px){.grid,.demo-grid,.studio-layout,.studio-lower{grid-template-columns:1fr}.preview{min-height:260px}.hero{align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.wrap{padding:20px 13px 38px}.topbar{padding:11px 13px}.row{grid-template-columns:1fr}.actions>*{flex:1}.tabs button{flex:1;padding:9px 8px;font-size:13px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">✦ Forge Prompt Video</div>
+  <a class="home" href="index.html">← All tools</a>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>One idea. A video that feels yours.</h1>
+      <p>Develop an idea into a timed storyboard, narration, captions, and production files—or send the plan to the one-clip generator. The free API route is limited to 480p and existing credits; a local animatic is also available.</p>
+    </div>
+    <span class="pill">Free-first beta · 30 seconds default</span>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Video creation options">
+    <button type="button" role="tab" id="aiTab" aria-selected="true" aria-controls="aiPanel">AI clip generator</button>
+    <button type="button" role="tab" id="studioTab" aria-selected="false" aria-controls="studioPanel">Production studio</button>
+    <button type="button" role="tab" id="localTab" aria-selected="false" aria-controls="localPanel">Free browser animatic</button>
+    <button type="button" role="tab" id="otherTab" aria-selected="false" aria-controls="otherPanel">Other free demos</button>
+  </nav>
+
+  <section id="aiPanel" class="panel active" role="tabpanel" aria-labelledby="aiTab">
+    <div class="grid">
+      <div class="card">
+        <h2>Create a prompt-driven clip</h2>
+        <div class="notice">This connects to Magic Hour using a server-side key. It sends your prompt to that provider. Generation is allowed only for a free account with Auto Reload disabled and enough credits already available. The tool will not buy credits.</div>
+        <form id="videoForm">
+          <div class="field">
+            <label for="accessCode">Private beta access code</label>
+            <input id="accessCode" type="password" autocomplete="off" placeholder="Set by the site owner in Netlify">
+            <span class="hint">The code stays in this page only. Do not publish it; share it with trusted testers.</span>
+          </div>
+          <div class="field">
+            <label for="prompt">What should happen in the video?</label>
+            <textarea id="prompt" maxlength="3400" required placeholder="Describe the subject, action, setting, mood, camera movement, and how the scene should end."></textarea>
+            <div class="actions">
+              <button type="button" class="button" id="exampleButton">Load test example</button>
+              <span class="hint">Gemini Assistant can draft a tool-ready prompt; review it before generating.</span>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="visualStyle">Visual style</label>
+              <select id="visualStyle">
+                <option value="cinematic animation">Cinematic animation</option>
+                <option value="colorful cartoon animation">Cartoon</option>
+                <option value="expressive anime animation">Anime</option>
+                <option value="polished stylized 3D animation">Stylized 3D</option>
+                <option value="simple hand-drawn stick-figure animation">Stick figures</option>
+                <option value="playful creature design and animation">Unusual creatures</option>
+                <option value="detailed insect and tiny-world animation">Insects and tiny worlds</option>
+                <option value="natural animal animation">Animals</option>
+                <option value="faceless character animation">Faceless characters</option>
+                <option value="mysterious silhouette and shadow fantasy animation">Shadow fantasy</option>
+                <option value="fictional jinn-like shadow-being fantasy animation, symbolic and non-literal">Fictional jinn-like shadows</option>
+                <option value="documentary-style live-action video">Live-action humans</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="videoModel">Video model</label>
+              <select id="videoModel">
+                <option value="ltx-2.5">LTX 2.5 · up to 60s · audio</option>
+                <option value="minimax-h3">MiniMax H3 · up to 30s · audio</option>
+                <option value="wan-2.2">Wan 2.2 · up to 15s · silent</option>
+              </select>
+              <span class="hint">Free-plan models at 480p. Your exact account estimate is required before generation.</span>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="duration">Clip length</label>
+              <select id="duration">
+                <option value="5">5 seconds (test)</option>
+                <option value="10">10 seconds</option>
+                <option value="15">15 seconds</option>
+                <option value="30" selected>30 seconds</option>
+                <option value="45">45 seconds</option>
+                <option value="60">60 seconds</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="aspectRatio">Format</label>
+              <select id="aspectRatio">
+                <option value="16:9">Landscape 16:9</option>
+                <option value="9:16">Vertical 9:16</option>
+                <option value="1:1">Square 1:1</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="audioDirection">Voice or sound direction (optional)</label>
+            <input id="audioDirection" type="text" maxlength="250" placeholder="e.g. gentle Arabic narration, warm Nigerian English accent">
+            <span class="hint">Guidance only: this model cannot guarantee exact spoken wording, accent, or narration timing.</span>
+          </div>
+          <label class="check"><input id="nativeAudio" type="checkbox" checked><span>Ask the video model to generate native audio. It may add music, effects, or speech; exact output is not guaranteed and does not replace a voice-over editor.</span></label>
+          <div id="estimate" class="estimate" aria-live="polite">
+            <div><strong>Check your free balance</strong><small>5-second LTX 2.5 example: 120 credits at 480p. Your exact estimate comes from the provider.</small></div>
+            <button type="button" class="button" id="checkButton">Check balance &amp; estimate</button>
+          </div>
+          <div class="actions">
+            <button type="submit" class="button primary" id="generateButton" disabled>Generate one clip</button>
+            <button type="button" class="button" id="resumeButton" hidden>Resume last render</button>
+          </div>
+          <div id="apiStatus" class="status" role="status" aria-live="polite">To enable generation, configure the two required Netlify environment variables shown below.</div>
+        </form>
+        <details class="field">
+          <summary class="field-label">Setup and free-credit safeguards</summary>
+          <p class="small">In Netlify, set <code>MAGIC_HOUR_API_KEY</code> to a Magic Hour API key and <code>VIDEO_TOOL_ACCESS_CODE</code> to a long private beta code. Do not put either secret in this repository. Use a Magic Hour Free account, confirm Auto Reload is disabled, then enter the beta code here. The function checks the free tier and balance before each job. Credit grants are account-specific and may be one-time; the provider does not identify whether existing credits were starter or purchased, so use an account with only credits you are willing to spend. The page will not buy credits.</p>
+        </details>
+      </div>
+      <div class="card">
+        <h2>Generated video</h2>
+        <div id="videoOutput" class="preview">
+          <div class="empty">Your clip preview and download link will appear here. Start with the 5-second test to conserve any starter credits.</div>
+        </div>
+        <a id="downloadLink" class="download" hidden download="forge-prompt-video.mp4">Download generated clip</a>
+        <p class="small">LTX 2.5, MiniMax H3, and Wan 2.2 are offered here at 480p when available on a free account. Starter credits are not guaranteed. Completed clips may be saved by the provider in your account library.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="studioPanel" class="panel" role="tabpanel" aria-labelledby="studioTab" hidden>
+    <div class="notice info">Plan and generate separate AI shots, then assemble local video files into one captioned export. You can also send the whole plan to the one-clip generator. Uploaded media stays in this browser.</div>
+    <div class="studio-layout">
+      <div class="card">
+        <h2>Project brief</h2>
+        <p class="small">Your project autosaves in this browser only. Gemini drafting uses your saved Gemini key and sends the brief and settings to Google; without a key, build the plan manually.</p>
+        <div class="field">
+          <label for="studioTitle">Project title</label>
+          <input id="studioTitle" type="text" maxlength="100" value="The Lantern Fox">
+        </div>
+        <div class="field">
+          <label for="studioBrief">Story or teaching idea</label>
+          <textarea id="studioBrief" maxlength="1600" placeholder="What should happen, and what should viewers feel or learn?">A curious lantern fox follows tiny lights through a moonlit city and discovers a rooftop garden at sunrise.</textarea>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="studioAudience">Audience</label>
+            <input id="studioAudience" type="text" maxlength="120" value="Family-friendly short-form viewers">
+          </div>
+          <div class="field">
+            <label for="studioTarget">Target length</label>
+            <select id="studioTarget">
+              <option value="15">15 seconds</option>
+              <option value="30" selected>30 seconds</option>
+              <option value="45">45 seconds</option>
+              <option value="60">60 seconds</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+        <div class="field">
+          <label for="studioStyle">Visual style</label>
+          <select id="studioStyle">
+            <option value="cinematic animation">Cinematic animation</option>
+            <option value="colorful cartoon animation" selected>Cartoon</option>
+            <option value="expressive anime animation">Anime</option>
+            <option value="polished stylized 3D animation">Stylized 3D</option>
+            <option value="simple hand-drawn stick-figure animation">Stick figures</option>
+            <option value="playful creature design and animation">Unusual creatures</option>
+            <option value="detailed insect and tiny-world animation">Insects and tiny worlds</option>
+            <option value="natural animal animation">Animals</option>
+            <option value="faceless character animation">Faceless characters</option>
+            <option value="mysterious silhouette and shadow fantasy animation">Shadow fantasy</option>
+            <option value="fictional jinn-like shadow-being fantasy animation, symbolic and non-literal">Fictional jinn-like shadows</option>
+            <option value="documentary-style live-action video">Live-action humans</option>
+          </select>
+          </div>
+          <div class="field">
+            <label for="studioRatio">Frame shape</label>
+            <select id="studioRatio">
+              <option value="16:9">Landscape 16:9</option>
+              <option value="9:16" selected>Vertical 9:16</option>
+              <option value="1:1">Square 1:1</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="studioModel">Free-plan video model</label>
+            <select id="studioModel">
+              <option value="ltx-2.5">LTX 2.5 · up to 60s · audio</option>
+              <option value="minimax-h3">MiniMax H3 · up to 30s · audio</option>
+              <option value="wan-2.2">Wan 2.2 · up to 15s · silent</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="check" for="studioNativeAudio"><input id="studioNativeAudio" type="checkbox" checked><span>Ask each scene model for native audio</span></label>
+            <span class="hint">Wan 2.2 is silent. Scene audio may vary; uploaded narration can replace it in the final mix.</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="studioCharacter">Character and visual continuity</label>
+          <textarea id="studioCharacter" class="script-box" maxlength="800" placeholder="Describe the character's fixed appearance, clothing, colors, and other details to keep consistent.">Small amber fox with a blue glass lantern, cream muzzle, and one nicked ear; keep its size, markings, and lantern consistent in every shot.</textarea>
+        </div>
+        <div class="field">
+          <label for="studioNarration">Master narration / voice-over script</label>
+          <textarea id="studioNarration" class="script-box" maxlength="2000" placeholder="Write the exact words for the presenter or voice-over."></textarea>
+        </div>
+        <div class="field">
+          <label for="studioVoice">Voice and sound direction</label>
+          <input id="studioVoice" type="text" maxlength="250" placeholder="e.g. calm, warm narration; soft ambient music">
+        </div>
+        <div class="studio-actions">
+          <button type="button" class="button" id="studioExample">Load example project</button>
+          <button type="button" class="button primary" id="studioDraft">Draft storyboard with Gemini</button>
+        </div>
+        <div id="studioStatus" class="studio-status" role="status" aria-live="polite">Ready. Add shots, then export or send the plan to the clip generator.</div>
+      </div>
+      <div class="card">
+        <div class="timeline-summary">
+          <strong>Editable storyboard</strong>
+          <span id="studioSaved" class="saved-badge">Saved locally</span>
+        </div>
+        <div id="timelineTrack" class="timeline-track" role="img" aria-label="Storyboard timeline"></div>
+        <div class="timeline-summary"><span id="timelineCount">0 scenes</span><span id="timelineLength">0 seconds</span></div>
+        <div id="studioScenes" class="scene-list"></div>
+        <div class="studio-actions">
+          <button type="button" class="button" id="addScene">+ Add scene</button>
+          <button type="button" class="button" id="useStoryboardPrompt">Use as one-clip prompt</button>
+          <button type="button" class="button" id="sendToAnimatic">Preview as free animatic</button>
+        </div>
+        <div class="studio-actions">
+          <button type="button" class="button" id="exportProject">Export production pack (.json)</button>
+          <button type="button" class="button" id="exportShotList">Export shot list (.csv)</button>
+          <button type="button" class="button" id="exportCaptions">Export narration captions (.srt)</button>
+        </div>
+      </div>
+    </div>
+    <div class="studio-lower">
+      <div class="card">
+        <h2>Generate the storyboard shots</h2>
+        <p class="small">Each shot becomes a separate 480p provider job. Estimates are fetched per shot and totaled before you confirm. Jobs are submitted one at a time; accepted shots may still cost credits if a later request fails. The provider does not guarantee character consistency between jobs.</p>
+        <div class="studio-actions">
+          <button type="button" class="button" id="estimateBatch">Estimate remaining shots</button>
+          <button type="button" class="button primary" id="generateBatch" disabled>Generate remaining shots</button>
+          <button type="button" class="button" id="resumeBatch" hidden>Check / resume shot renders</button>
+          <button type="button" class="button" id="clearBatch">Clear local render records</button>
+        </div>
+        <div id="batchQuote" class="estimate" aria-live="polite">
+          <div><strong>Estimate before rendering</strong><small>Only shots without an existing provider job are included.</small></div>
+        </div>
+        <div class="progress-track" aria-hidden="true"><span id="batchProgress"></span></div>
+        <div id="batchStatus" class="status" role="status" aria-live="polite">Enter the private beta code in the AI clip generator tab, then estimate this storyboard.</div>
+      </div>
+      <div class="card">
+        <h2>Assemble the final cut locally</h2>
+        <p class="small">Upload one rendered video per shot above. You can download generated shots from their links, then attach them here. Optional voice-over and music files are mixed in-browser; nothing is uploaded. Re-select files after closing or reloading this page.</p>
+        <div class="row">
+          <div class="field">
+            <label for="studioVoiceFile">Voice-over audio (optional)</label>
+            <input type="file" id="studioVoiceFile" accept="audio/*">
+            <span id="studioVoiceFileNote" class="file-note">No voice-over loaded.</span>
+          </div>
+          <div class="field">
+            <label for="studioMusicFile">Background music (optional)</label>
+            <input type="file" id="studioMusicFile" accept="audio/*">
+            <span id="studioMusicFileNote" class="file-note">No music loaded.</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="studioMusicVolume">Music volume</label>
+            <input type="range" id="studioMusicVolume" min="0" max="0.5" step="0.01" value="0.16">
+          </div>
+          <div class="field">
+            <label for="studioTransition">Shot transitions</label>
+            <select id="studioTransition"><option value="cut">Clean cuts</option><option value="fade">Fade through black</option></select>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="burnCaptions" checked><span>Burn each shot’s on-screen caption into the final video</span></label>
+        <div class="studio-actions">
+          <button type="button" class="button primary" id="assembleVideo">Assemble final video (.webm)</button>
+          <button type="button" class="button" id="cancelAssembly" disabled>Cancel render</button>
+        </div>
+        <div id="assemblyStatus" class="status" role="status" aria-live="polite">Add a local video file to every shot to enable assembly.</div>
+        <div class="canvas-wrap"><canvas id="assemblyCanvas" class="assembly-canvas" width="1280" height="720" aria-label="Final video assembly preview"></canvas></div>
+        <video id="studioFinalVideo" class="assembly-preview" controls playsinline hidden></video>
+        <a id="studioFinalDownload" class="download" hidden>Download finished video</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="localPanel" class="panel" role="tabpanel" aria-labelledby="localTab" hidden>
+    <div class="demo-grid">
+      <div class="card">
+        <h2>Build a zero-cost text animatic</h2>
+        <p class="small">This runs in your browser and sends no text or files anywhere. It makes animated title/story cards, not AI-generated footage. Put one scene per line; each card gets an equal share of the runtime.</p>
+        <div class="field">
+          <label for="localScenes">Scenes</label>
+          <textarea id="localScenes" class="scene-box" maxlength="1800">A curious lantern fox wakes beneath a moonlit city.
+It follows a trail of glowing lights through quiet streets.
+At sunrise, it discovers a garden full of tiny stars.</textarea>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="localDuration">Video length</label>
+            <select id="localDuration"><option value="10">10 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option></select>
+          </div>
+          <div class="field">
+            <label for="localRatio">Video format</label>
+            <select id="localRatio"><option value="16:9">Landscape</option><option value="9:16">Vertical</option><option value="1:1">Square</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="localTheme">Color mood</label>
+          <select id="localTheme"><option value="midnight">Midnight blue</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="classroom">Warm classroom</option></select>
+        </div>
+        <button type="button" class="button primary" id="exportAnimatic">Export browser animatic (.webm)</button>
+        <div id="localStatus" class="status" role="status" aria-live="polite">Ready. Export happens locally; allow the recording to finish before closing this page.</div>
+        <a id="localDownload" class="download" hidden download="forge-browser-animatic.webm">Download browser animatic</a>
+      </div>
+      <div class="card">
+        <h2>Local preview</h2>
+        <div class="canvas-wrap"><canvas id="animaticCanvas" width="1280" height="720" aria-label="Animated storyboard preview"></canvas></div>
+        <p class="small">The export is WebM video with animated text cards. Add generated footage later by switching back to the AI video tab or using one of the free demos.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="otherPanel" class="panel" role="tabpanel" aria-labelledby="otherTab" hidden>
+    <div class="provider-list">
+      <article class="card">
+        <h2>Hugging Face ZeroGPU demos</h2>
+        <p>Free shared demo GPU time with strict per-account daily quotas and queues. Useful for experiments, not guaranteed public-service capacity. Hugging Face documents 2 minutes/day anonymously and 5 minutes/day on a free account.</p>
+        <a href="https://huggingface.co/spaces/enzostvs/zero-gpu-spaces" target="_blank" rel="noopener noreferrer">Browse current ZeroGPU demos ↗</a>
+      </article>
+      <article class="card">
+        <h2>Magic Hour Free API</h2>
+        <p>The integrated route uses the provider's free-plan LTX 2.5 model at 480p. Check your account's actual starter-credit balance before generating; no ongoing free quota is promised.</p>
+        <a href="https://magichour.ai/developer?tab=api-keys" target="_blank" rel="noopener noreferrer">Create or manage an API key ↗</a>
+      </article>
+      <article class="card">
+        <h2>Open models on your own GPU</h2>
+        <p>Open-weight video models can avoid per-generation API charges when run on hardware you control, but they require a capable GPU, storage, electricity, and setup. Netlify's static hosting is not a GPU runtime.</p>
+        <a href="https://huggingface.co/models?pipeline_tag=text-to-video" target="_blank" rel="noopener noreferrer">Explore open text-to-video models ↗</a>
+      </article>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const apiEndpoint = '/.netlify/functions/video-generate';
+  const tabs = [
+    {button: document.getElementById('aiTab'), panel: document.getElementById('aiPanel')},
+    {button: document.getElementById('studioTab'), panel: document.getElementById('studioPanel')},
+    {button: document.getElementById('localTab'), panel: document.getElementById('localPanel')},
+    {button: document.getElementById('otherTab'), panel: document.getElementById('otherPanel')}
+  ];
+  const accessCode = document.getElementById('accessCode');
+  const prompt = document.getElementById('prompt');
+  const duration = document.getElementById('duration');
+  const videoModel = document.getElementById('videoModel');
+  const audio = document.getElementById('nativeAudio');
+  const estimate = document.getElementById('estimate');
+  const apiStatus = document.getElementById('apiStatus');
+  const checkButton = document.getElementById('checkButton');
+  const generateButton = document.getElementById('generateButton');
+  const resumeButton = document.getElementById('resumeButton');
+  const videoOutput = document.getElementById('videoOutput');
+  const downloadLink = document.getElementById('downloadLink');
+  let latestQuote = null;
+  let localObjectUrl = '';
+  const modelRules = {
+    'ltx-2.5': {min:1,max:60,audio:true},
+    'minimax-h3': {min:1,max:30,audio:true},
+    'wan-2.2': {min:3,max:15,audio:false}
+  };
+
+  function modelAllowsDuration(model, seconds) {
+    const rule = modelRules[model];
+    return Boolean(rule && Number.isInteger(seconds) && seconds >= rule.min && seconds <= rule.max &&
+      (model !== 'wan-2.2' || seconds <= 10 || seconds === 15));
+  }
+
+  function updateGeneratorModel(model, showNotice) {
+    invalidateBatchQuote('Video model or audio settings changed. Estimate the shots again before generating.');
+    const previousDuration = Number(duration.value);
+    Array.from(duration.options).forEach(option => {
+      option.disabled = !modelAllowsDuration(model, Number(option.value));
+    });
+    if (!modelAllowsDuration(model, previousDuration)) {
+      const supported = Array.from(duration.options).filter(option => !option.disabled).map(option => Number(option.value));
+      duration.value = String(supported.reduce((best,value) =>
+        Math.abs(value - previousDuration) < Math.abs(best - previousDuration) ? value : best, supported[0]));
+      if (showNotice) setStatus(apiStatus, model + ' does not support ' + previousDuration +
+        ' seconds. The nearest supported duration is selected; check the estimate again.', 'error');
+    }
+    const supportsAudio = modelRules[model].audio;
+    audio.disabled = !supportsAudio;
+    if (!supportsAudio) audio.checked = false;
+    document.getElementById('videoModel').value = model;
+    document.getElementById('studioModel').value = model;
+    const studioAudio = document.getElementById('studioNativeAudio');
+    studioAudio.disabled = !supportsAudio;
+    if (!supportsAudio) studioAudio.checked = false;
+    updateBatchControls();
+  }
+
+  function selectTab(index) {
+    tabs.forEach((tab, i) => {
+      const active = i === index;
+      tab.button.setAttribute('aria-selected', String(active));
+      tab.panel.hidden = !active;
+      tab.panel.classList.toggle('active', active);
+    });
+  }
+  tabs.forEach((tab, index) => tab.button.addEventListener('click', () => selectTab(index)));
+  document.querySelector('.tabs').addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const active = tabs.findIndex(tab => tab.button.getAttribute('aria-selected') === 'true');
+    const next = (active + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[next].button.focus();
+    selectTab(next);
+  });
+
+  function setStatus(element, text, kind) {
+    element.textContent = text;
+    element.classList.toggle('error', kind === 'error');
+    element.classList.toggle('good', kind === 'good');
+  }
+
+  async function apiRequest(payload) {
+    const response = await fetch(apiEndpoint, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...payload, accessCode: accessCode.value})
+    });
+    let data;
+    try { data = await response.json(); }
+    catch { throw new Error('The video service returned an unreadable response. Confirm the site is deployed on Netlify.'); }
+    if (!response.ok) {
+      const error = new Error(data.error || ('Video service returned HTTP ' + response.status));
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  function currentQuoteKey() {
+    return videoModel.value + ':' + duration.value + ':' + String(audio.checked);
+  }
+
+  function invalidateQuote() {
+    latestQuote = null;
+    generateButton.disabled = true;
+  }
+
+  checkButton.addEventListener('click', async () => {
+    if (!accessCode.value.trim()) return setStatus(apiStatus, 'Enter the private beta access code first.', 'error');
+    checkButton.disabled = true;
+    invalidateQuote();
+    setStatus(apiStatus, 'Checking the free account, Auto Reload setting, available credits, and estimated cost…');
+    try {
+      const result = await apiRequest({
+        action: 'estimate',
+        model: videoModel.value,
+        duration: Number(duration.value),
+        audio: audio.checked
+      });
+      latestQuote = {...result, key: currentQuoteKey()};
+      const amount = Number(result.estimatedCredits || 0);
+      estimate.replaceChildren();
+      const info = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = amount.toLocaleString() + ' credits';
+      const small = document.createElement('small');
+      small.textContent = 'Available: ' + Number(result.availableCredits || 0).toLocaleString() +
+        ' · Free plan: ' + (result.freePlan ? 'yes' : 'no') +
+        ' · Auto Reload: ' + (result.autoReloadStatus || 'unknown');
+      info.append(strong, small);
+      estimate.append(info, checkButton);
+      if (!result.allowed) {
+        setStatus(apiStatus, result.reason || 'This account is not eligible for free-only generation.', 'error');
+      } else if (result.availableCredits < amount) {
+        setStatus(apiStatus, 'Not enough existing credits for this clip. Try a shorter duration or use the free browser animatic.', 'error');
+      } else {
+        generateButton.disabled = false;
+        setStatus(apiStatus, 'Ready. This job will use existing credits only; no Auto Reload or paid plan is allowed.', 'good');
+      }
+    } catch (error) {
+      setStatus(apiStatus, 'Balance check failed: ' + error.message, 'error');
+    } finally {
+      checkButton.disabled = false;
+    }
+  });
+
+  [duration, audio, accessCode, videoModel].forEach(element => element.addEventListener('input', () => {
+    if (element === accessCode || latestQuote && latestQuote.key !== currentQuoteKey()) invalidateQuote();
+  }));
+  [duration, audio, videoModel].forEach(element => element.addEventListener('change', invalidateQuote));
+  videoModel.addEventListener('change', () => updateGeneratorModel(videoModel.value, true));
+  document.getElementById('studioModel').addEventListener('change', event => {
+    videoModel.value = event.target.value;
+    updateGeneratorModel(event.target.value, true);
+    invalidateQuote();
+  });
+
+  document.getElementById('exampleButton').addEventListener('click', () => {
+    prompt.value = 'A curious little lantern fox travels through a moonlit city. It follows floating lights through narrow streets, pauses to help a lost firefly, and reaches a quiet rooftop garden as sunrise begins. Use a clear beginning, a gentle moment of discovery, and a hopeful final image; keep the fox visually consistent throughout.';
+    prompt.focus();
+  });
+
+  function finalPrompt() {
+    const style = document.getElementById('visualStyle').value;
+    const direction = document.getElementById('audioDirection').value.trim();
+    const soundNotes = audio.checked && direction ? ' Audio and voice direction (guidance only): ' + direction + '.' : '';
+    return style + '. ' + prompt.value.trim() + soundNotes;
+  }
+
+  function showVideo(url) {
+    videoOutput.replaceChildren();
+    const video = document.createElement('video');
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.src = url;
+    videoOutput.appendChild(video);
+    downloadLink.href = url;
+    downloadLink.hidden = false;
+  }
+
+  async function pollProject(id, attempt) {
+    if (attempt > 120) {
+      setStatus(apiStatus, 'The render is taking longer than 12 minutes. Keep the project ID to check again later.', 'error');
+      return;
+    }
+    try {
+      const result = await apiRequest({action: 'status', projectId: id});
+      if (result.status === 'complete' && result.downloads && result.downloads.length) {
+        const file = result.downloads[0];
+        showVideo(file.url);
+        setStatus(apiStatus, 'Video ready. Actual credits charged: ' + Number(result.creditsCharged || 0).toLocaleString() + '.', 'good');
+        sessionStorage.removeItem('forge:promptVideoProject');
+        resumeButton.hidden = true;
+        return;
+      }
+      if (result.status === 'error' || result.status === 'canceled') {
+        sessionStorage.removeItem('forge:promptVideoProject');
+        resumeButton.hidden = true;
+        return setStatus(apiStatus, 'The provider could not finish this clip: ' + (result.error || result.status) + '. Failed jobs are refunded by the provider.', 'error');
+      }
+      setStatus(apiStatus, 'Video status: ' + result.status + '. Checking again in 6 seconds…');
+      window.setTimeout(() => pollProject(id, attempt + 1), 6000);
+    } catch (error) {
+      setStatus(apiStatus, 'Could not check the render: ' + error.message + '. Your project ID is ' + id + '.', 'error');
+    }
+  }
+
+  document.getElementById('videoForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!prompt.value.trim()) return setStatus(apiStatus, 'Enter a video idea or load the test example.', 'error');
+    if (!latestQuote || !latestQuote.allowed || latestQuote.availableCredits < latestQuote.estimatedCredits ||
+        latestQuote.key !== currentQuoteKey()) {
+      return setStatus(apiStatus, 'Check the free balance and estimate again before generating.', 'error');
+    }
+    if (!window.confirm('Generate one ' + duration.value + '-second 480p clip using about ' +
+      Number(latestQuote.estimatedCredits).toLocaleString() + ' existing credits? No paid reload will be triggered.')) return;
+    const quotedCredits = latestQuote.estimatedCredits;
+    invalidateQuote();
+    generateButton.disabled = true;
+    checkButton.disabled = true;
+    setStatus(apiStatus, 'Submitting the clip to Magic Hour…');
+    try {
+      const requestKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
+        'pf-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+      const result = await apiRequest({
+        action: 'generate',
+        model: videoModel.value,
+        prompt: finalPrompt(),
+        duration: Number(duration.value),
+        aspectRatio: document.getElementById('aspectRatio').value,
+        audio: audio.checked,
+        requestKey
+      });
+      sessionStorage.setItem('forge:promptVideoProject', result.id);
+      resumeButton.hidden = false;
+      setStatus(apiStatus, 'Queued. Estimated charge: ' + Number(result.creditsCharged || quotedCredits).toLocaleString() + ' credits. You can leave this tab open while it renders.');
+      await pollProject(result.id, 1);
+    } catch (error) {
+      setStatus(apiStatus, 'Generation failed: ' + error.message, 'error');
+    } finally {
+      generateButton.disabled = !latestQuote || !latestQuote.allowed ||
+        latestQuote.availableCredits < latestQuote.estimatedCredits || latestQuote.key !== currentQuoteKey();
+      checkButton.disabled = false;
+    }
+  });
+
+  if (sessionStorage.getItem('forge:promptVideoProject')) resumeButton.hidden = false;
+  resumeButton.addEventListener('click', () => {
+    const savedProjectId = sessionStorage.getItem('forge:promptVideoProject');
+    if (!savedProjectId) return setStatus(apiStatus, 'There is no saved render to resume.', 'error');
+    if (!accessCode.value.trim()) return setStatus(apiStatus, 'Enter the private beta access code to resume the render.', 'error');
+    resumeButton.disabled = true;
+    pollProject(savedProjectId, 1);
+    window.setTimeout(() => { resumeButton.disabled = false; }, 7000);
+  });
+
+  const studioStorageKey = 'forge:promptVideoStudio:v1';
+  const studioFieldIds = ['studioTitle','studioBrief','studioAudience','studioTarget','studioStyle','studioRatio','studioModel','studioCharacter','studioNarration','studioVoice'];
+  const studioFields = Object.fromEntries(studioFieldIds.map(id => [id, document.getElementById(id)]));
+  const studioScenesElement = document.getElementById('studioScenes');
+  const timelineTrack = document.getElementById('timelineTrack');
+  const studioStatus = document.getElementById('studioStatus');
+  const studioNativeAudio = document.getElementById('studioNativeAudio');
+
+  function newSceneId() {
+    return window.crypto && crypto.randomUUID ? crypto.randomUUID() :
+      'scene-' + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+  }
+
+  const defaultStudio = {
+    title: 'The Lantern Fox',
+    brief: 'A curious lantern fox follows tiny lights through a moonlit city and discovers a rooftop garden at sunrise.',
+    audience: 'Family-friendly short-form viewers',
+    targetSeconds: 30,
+    style: 'colorful cartoon animation',
+    ratio: '9:16',
+    model: 'ltx-2.5',
+    nativeAudio: true,
+    character: 'Small amber fox with a blue glass lantern, cream muzzle, and one nicked ear; keep its size, markings, and lantern consistent in every shot.',
+    narration: '',
+    voice: '',
+    scenes: [
+      {id:newSceneId(),title:'A light in the alley',duration:8,clipStart:0,visual:'The small lantern fox wakes in a quiet moonlit alley as a tiny blue light floats past its nose.',camera:'Slow push-in from a wide establishing view.',narration:'When the city slept, one little light began to wander.',overlay:'A little light appeared',renderProjectId:'',renderStatus:'',renderError:'',renderedPrompt:''},
+      {id:newSceneId(),title:'Follow the glow',duration:12,clipStart:0,visual:'The fox follows the floating light across rooftops and past sleeping windows; it pauses to guide a lost firefly toward the trail.',camera:'Gentle side-tracking shot, then a soft close-up.',narration:'Curiosity led the fox over rooftops, where it found someone else who needed help.',overlay:'Curiosity leads the way',renderProjectId:'',renderStatus:'',renderError:'',renderedPrompt:''},
+      {id:newSceneId(),title:'The rooftop garden',duration:10,clipStart:0,visual:'At first sunrise, the light reveals a hidden rooftop garden filled with dew-bright flowers; the fox settles beside the grateful firefly.',camera:'Slow crane up to a warm, wide final frame.',narration:'By morning, their small journey had found a home.',overlay:'A new friend. A new beginning.',renderProjectId:'',renderStatus:'',renderError:'',renderedPrompt:''}
+    ]
+  };
+  let studioState = JSON.parse(JSON.stringify(defaultStudio));
+  const studioMedia = new Map();
+  const studioRenderUrls = new Map();
+  const studioAudioAssets = {voice:null,music:null};
+  let latestBatchQuote = null;
+  let batchIsRunning = false;
+  const studioEditorDisabledStates = new Map();
+
+  function invalidateBatchQuote(message) {
+    latestBatchQuote = null;
+    clearBatchQuote(message || 'Storyboard settings changed. Estimate again; no jobs were created.');
+    updateBatchControls();
+  }
+
+  function setBatchEditorDisabled(disabled) {
+    const controls = [
+      ...studioFieldIds.map(id => studioFields[id]),
+      studioNativeAudio,
+      ...['studioExample','studioDraft','addScene','useStoryboardPrompt','sendToAnimatic',
+        'exportProject','exportShotList','exportCaptions'].map(id => document.getElementById(id)),
+      ...studioScenesElement.querySelectorAll('input,textarea,button')
+    ];
+    if (disabled) {
+      controls.forEach(control => {
+        if (!studioEditorDisabledStates.has(control)) studioEditorDisabledStates.set(control,control.disabled);
+        control.disabled = true;
+      });
+    } else {
+      studioEditorDisabledStates.forEach((previousDisabled,control) => {
+        control.disabled = previousDisabled;
+      });
+      studioEditorDisabledStates.clear();
+    }
+  }
+
+  function studioHasRenderRecords() {
+    return studioState.scenes.some(scene => scene.renderProjectId || scene.renderRequestKey);
+  }
+
+  function setStudioStatus(text, kind) {
+    studioStatus.textContent = text;
+    studioStatus.classList.toggle('error', kind === 'error');
+    studioStatus.classList.toggle('good', kind === 'good');
+  }
+
+  function applyStudioFields() {
+    studioFields.studioTitle.value = studioState.title;
+    studioFields.studioBrief.value = studioState.brief;
+    studioFields.studioAudience.value = studioState.audience;
+    studioFields.studioTarget.value = String(studioState.targetSeconds);
+    studioFields.studioStyle.value = studioState.style;
+    studioFields.studioRatio.value = studioState.ratio;
+    studioFields.studioModel.value = studioState.model;
+    studioNativeAudio.checked = studioState.nativeAudio;
+    studioFields.studioCharacter.value = studioState.character;
+    studioFields.studioNarration.value = studioState.narration;
+    studioFields.studioVoice.value = studioState.voice;
+  }
+
+  function readStudioFields() {
+    studioState.title = studioFields.studioTitle.value;
+    studioState.brief = studioFields.studioBrief.value;
+    studioState.audience = studioFields.studioAudience.value;
+    studioState.targetSeconds = Number(studioFields.studioTarget.value);
+    studioState.style = studioFields.studioStyle.value;
+    studioState.ratio = studioFields.studioRatio.value;
+    studioState.model = studioFields.studioModel.value;
+    studioState.nativeAudio = studioNativeAudio.checked;
+    studioState.character = studioFields.studioCharacter.value;
+    studioState.narration = studioFields.studioNarration.value;
+    studioState.voice = studioFields.studioVoice.value;
+  }
+
+  function sceneSeconds(scene) {
+    const seconds = Number(scene.duration);
+    return Number.isInteger(seconds) && seconds >= 1 && seconds <= 60 ? seconds : 0;
+  }
+
+  function totalSceneSeconds() {
+    return studioState.scenes.reduce((total, scene) => total + sceneSeconds(scene), 0);
+  }
+
+  function updateTimeline() {
+    const total = totalSceneSeconds();
+    timelineTrack.replaceChildren();
+    studioState.scenes.forEach((scene, index) => {
+      const segment = document.createElement('div');
+      segment.className = 'timeline-segment';
+      segment.style.flex = String(Math.max(sceneSeconds(scene), 1));
+      segment.textContent = scene.title.trim() || 'Scene ' + (index + 1);
+      segment.title = (scene.title.trim() || 'Scene ' + (index + 1)) + ' · ' + (sceneSeconds(scene) || 'Invalid') + ' sec';
+      timelineTrack.appendChild(segment);
+    });
+    document.getElementById('timelineCount').textContent =
+      studioState.scenes.length + (studioState.scenes.length === 1 ? ' scene' : ' scenes');
+    document.getElementById('timelineLength').textContent =
+      total + ' seconds' + (total !== Number(studioFields.studioTarget.value) ? ' · target ' + studioFields.studioTarget.value + 's' : '');
+    timelineTrack.setAttribute('aria-label', 'Storyboard timeline, ' + studioState.scenes.length + ' scenes, ' + total + ' seconds');
+  }
+
+  function saveStudio(showStatus) {
+    readStudioFields();
+    try {
+      localStorage.setItem(studioStorageKey, JSON.stringify(studioState));
+      document.getElementById('studioSaved').textContent = 'Saved locally';
+      document.getElementById('studioSaved').classList.remove('error');
+      if (showStatus) setStudioStatus('Project saved in this browser only.', 'good');
+    } catch (error) {
+      document.getElementById('studioSaved').textContent = 'Save unavailable';
+      if (showStatus) setStudioStatus('Could not save this project in browser storage: ' + error.message, 'error');
+    }
+    updateTimeline();
+  }
+
+  function makeSceneField(scene, index, key, labelText, options) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'field' + (options.full ? ' full' : '');
+    const input = document.createElement(options.multiline ? 'textarea' : 'input');
+    const id = 'studioScene' + index + '-' + key;
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = labelText;
+    input.id = id;
+    input.dataset.sceneIndex = String(index);
+    input.dataset.sceneField = key;
+    if (options.multiline) {
+      input.maxLength = options.maxLength || 500;
+    } else {
+      input.type = options.type || 'text';
+      input.maxLength = options.maxLength || 240;
+      if (options.type === 'number') {
+        input.min = options.min == null ? '1' : String(options.min);
+        input.max = options.max == null ? '60' : String(options.max);
+        input.step = options.step == null ? '1' : String(options.step);
+      }
+    }
+    input.value = String(scene[key] == null ? '' : scene[key]);
+    wrapper.append(label, input);
+    return wrapper;
+  }
+
+  function renderStudioScenes() {
+    studioScenesElement.replaceChildren();
+    studioState.scenes.forEach((scene, index) => {
+      const card = document.createElement('article');
+      card.className = 'scene-card';
+      const header = document.createElement('div');
+      header.className = 'scene-head';
+      const heading = document.createElement('strong');
+      heading.textContent = 'Shot ' + (index + 1);
+      header.appendChild(heading);
+      [
+        {label:'↑', action:'up', disabled:index === 0, text:'Move shot up'},
+        {label:'↓', action:'down', disabled:index === studioState.scenes.length - 1, text:'Move shot down'},
+        {label:'Remove', action:'remove',
+          disabled:studioState.scenes.length <= 1 || Boolean(scene.renderProjectId || scene.renderRequestKey),
+          text:scene.renderProjectId || scene.renderRequestKey ?
+            'Clear local render records before removing this shot' : 'Remove shot'}
+      ].forEach(control => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'button';
+        button.textContent = control.label;
+        button.disabled = control.disabled;
+        button.setAttribute('aria-label', control.text);
+        button.addEventListener('click', () => {
+          if (control.action === 'remove') {
+            const removed = studioState.scenes[index];
+            const media = studioMedia.get(removed.id);
+            if (media) URL.revokeObjectURL(media.url);
+            studioMedia.delete(removed.id);
+            studioRenderUrls.delete(removed.id);
+            studioState.scenes.splice(index, 1);
+          }
+          if (control.action === 'up' && index > 0) {
+            const previous = studioState.scenes[index - 1];
+            studioState.scenes[index - 1] = studioState.scenes[index];
+            studioState.scenes[index] = previous;
+          }
+          if (control.action === 'down' && index < studioState.scenes.length - 1) {
+            const next = studioState.scenes[index + 1];
+            studioState.scenes[index + 1] = studioState.scenes[index];
+            studioState.scenes[index] = next;
+          }
+          renderStudioScenes();
+          saveStudio(false);
+          setStudioStatus('Storyboard updated and saved locally.', 'good');
+        });
+        header.appendChild(button);
+      });
+      card.appendChild(header);
+      const fields = document.createElement('div');
+      fields.className = 'scene-fields';
+      fields.append(
+        makeSceneField(scene,index,'title','Shot name',{maxLength:100}),
+        makeSceneField(scene,index,'duration','Duration (seconds)',{type:'number',maxLength:2}),
+        makeSceneField(scene,index,'clipStart','Source in-point (seconds)',{type:'number',min:0,max:600,step:0.1}),
+        makeSceneField(scene,index,'visual','Visual action / prompt',{multiline:true,maxLength:700,full:true}),
+        makeSceneField(scene,index,'camera','Camera / movement',{maxLength:220}),
+        makeSceneField(scene,index,'overlay','On-screen caption (add in editor)',{maxLength:160}),
+        makeSceneField(scene,index,'narration','Timed narration / spoken line',{multiline:true,maxLength:400,full:true})
+      );
+      card.appendChild(fields);
+      const uploadRow = document.createElement('div');
+      uploadRow.className = 'field';
+      const uploadLabel = document.createElement('label');
+      uploadLabel.textContent = 'Generated video for this shot';
+      const upload = document.createElement('input');
+      upload.type = 'file';
+      upload.accept = 'video/*';
+      upload.dataset.sceneMedia = scene.id;
+      const fileNote = document.createElement('span');
+      fileNote.className = 'file-note';
+      const media = studioMedia.get(scene.id);
+      fileNote.textContent = media ? media.file.name + ' · ' + (media.duration ? media.duration.toFixed(1) + ' sec' : 'reading duration…') :
+        'Choose a clip; uploads stay in this tab and are not sent to the provider.';
+      upload.addEventListener('change', event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const previous = studioMedia.get(scene.id);
+        if (previous) URL.revokeObjectURL(previous.url);
+        const url = URL.createObjectURL(file);
+        const probe = document.createElement('video');
+        probe.preload = 'metadata';
+        probe.src = url;
+        const mediaRecord = {file,url,duration:0,probe};
+        studioMedia.set(scene.id,mediaRecord);
+        fileNote.textContent = file.name + ' · reading duration…';
+        probe.addEventListener('loadedmetadata', () => {
+          mediaRecord.duration = probe.duration;
+          fileNote.textContent = file.name + ' · ' + probe.duration.toFixed(1) + ' sec';
+          updateAssemblyAvailability();
+        }, {once:true});
+        probe.addEventListener('error', () => {
+          fileNote.textContent = 'Could not read this video. Try MP4 or WebM.';
+          updateAssemblyAvailability();
+        }, {once:true});
+        updateAssemblyAvailability();
+      });
+      uploadRow.append(uploadLabel,upload,fileNote);
+      card.appendChild(uploadRow);
+      const renderLine = document.createElement('div');
+      renderLine.className = 'file-note';
+      const hasRender = Boolean(scene.renderProjectId);
+      const promptIsStale = hasRender && scene.renderedPrompt && scene.renderedPrompt !== scenePrompt(scene);
+      renderLine.textContent = promptIsStale ? 'Generated clip is from an earlier version of this shot.' :
+        scene.renderStatus === 'complete' && scene.renderError ? 'Render complete, but unavailable: ' + scene.renderError :
+        scene.renderError ? 'Last render failed: ' + scene.renderError :
+        scene.renderRequestKey && !hasRender ? 'Submission response was interrupted. Re-estimating and retrying will reuse the same request ID.' :
+        scene.renderStatus ? 'Render status: ' + scene.renderStatus :
+        'No provider render for this shot yet.';
+      card.appendChild(renderLine);
+      const renderUrl = studioRenderUrls.get(scene.id);
+      if (renderUrl) {
+        const link = document.createElement('a');
+        link.href = renderUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Open / download generated shot';
+        card.appendChild(link);
+      } else if (hasRender && scene.renderStatus === 'complete') {
+        const refreshNote = document.createElement('span');
+        refreshNote.className = 'file-note';
+        refreshNote.textContent = 'The temporary download link can be refreshed with “Check / resume shot renders”.';
+        card.appendChild(refreshNote);
+      }
+      if (scene.renderCreditsCharged > 0) {
+        const charged = document.createElement('span');
+        charged.className = 'file-note';
+        charged.textContent = 'Provider reported ' + scene.renderCreditsCharged.toLocaleString() + ' credits charged.';
+        card.appendChild(charged);
+      }
+      studioScenesElement.appendChild(card);
+    });
+    const activeIds = new Set(studioState.scenes.map(scene => scene.id));
+    for (const [id,media] of studioMedia) {
+      if (!activeIds.has(id)) {
+        URL.revokeObjectURL(media.url);
+        studioMedia.delete(id);
+      }
+    }
+    for (const id of studioRenderUrls.keys()) {
+      if (!activeIds.has(id)) studioRenderUrls.delete(id);
+    }
+    updateTimeline();
+    updateAssemblyAvailability();
+    updateBatchControls();
+    if (batchIsRunning) setBatchEditorDisabled(true);
+  }
+
+  function loadStudio() {
+    let saved;
+    try {
+      saved = localStorage.getItem(studioStorageKey);
+    } catch (error) {
+      setStudioStatus('Browser storage is unavailable; this project will not persist after closing the page.', 'error');
+    }
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.scenes) ||
+            parsed.scenes.length < 1 || parsed.scenes.length > 8 ||
+            parsed.scenes.some(scene => !scene || typeof scene !== 'object')) {
+          throw new Error('The saved project does not have a supported storyboard shape.');
+        }
+        studioState = {...defaultStudio, ...parsed, scenes:parsed.scenes.map(scene => ({
+          id:typeof scene.id === 'string' && scene.id ? scene.id : newSceneId(),
+          title:String(scene.title == null ? '' : scene.title),
+          duration:scene.duration,
+          clipStart:Number.isFinite(Number(scene.clipStart)) ? Number(scene.clipStart) : 0,
+          visual:String(scene.visual == null ? '' : scene.visual),
+          camera:String(scene.camera == null ? '' : scene.camera),
+          overlay:String(scene.overlay == null ? '' : scene.overlay),
+          narration:String(scene.narration == null ? '' : scene.narration),
+          renderProjectId:typeof scene.renderProjectId === 'string' ? scene.renderProjectId : '',
+          renderStatus:typeof scene.renderStatus === 'string' ? scene.renderStatus : '',
+          renderError:typeof scene.renderError === 'string' ? scene.renderError : '',
+          renderedPrompt:typeof scene.renderedPrompt === 'string' ? scene.renderedPrompt : '',
+          renderRequestKey:typeof scene.renderRequestKey === 'string' ? scene.renderRequestKey : '',
+          renderRequestModel:typeof scene.renderRequestModel === 'string' ? scene.renderRequestModel : '',
+          renderRequestDuration:Number.isInteger(Number(scene.renderRequestDuration)) ? Number(scene.renderRequestDuration) : 0,
+          renderRequestRatio:typeof scene.renderRequestRatio === 'string' ? scene.renderRequestRatio : '',
+          renderRequestAudio:scene.renderRequestAudio === true,
+          renderCreditsCharged:Number.isFinite(Number(scene.renderCreditsCharged)) ? Number(scene.renderCreditsCharged) : 0
+        }))};
+        if (!modelRules[studioState.model]) studioState.model = defaultStudio.model;
+      } catch (error) {
+        setStudioStatus('Saved project could not be loaded: ' + error.message + ' Use “Load example project” to start a fresh plan.', 'error');
+      }
+    }
+    applyStudioFields();
+    renderStudioScenes();
+  }
+
+  function scenePrompt(scene) {
+    readStudioFields();
+    return [
+      studioState.style + ', ' + studioState.ratio + ' aspect ratio.',
+      'Create one self-contained ' + sceneSeconds(scene) + '-second shot from this story: ' + studioState.brief.trim(),
+      studioState.character.trim() ? 'Keep this character design consistent: ' + studioState.character.trim() : '',
+      'Shot action: ' + scene.visual.trim(),
+      scene.camera.trim() ? 'Camera: ' + scene.camera.trim() : '',
+      scene.narration.trim() ? 'Spoken line for timing guidance only: ' + scene.narration.trim() : '',
+      studioState.voice.trim() ? 'Sound direction: ' + studioState.voice.trim() : '',
+      'No captions or legible text in the generated image.'
+    ].filter(Boolean).join('\n\n');
+  }
+
+  function batchPendingScenes() {
+    return studioState.scenes.filter(scene =>
+      !scene.renderProjectId || scene.renderStatus === 'error' || scene.renderStatus === 'canceled');
+  }
+
+  function batchQuoteKey() {
+    readStudioFields();
+    return JSON.stringify({
+      brief:studioState.brief,
+      style:studioState.style,
+      ratio:studioState.ratio,
+      model:studioState.model,
+      nativeAudio:studioState.nativeAudio,
+      character:studioState.character,
+      voice:studioState.voice,
+      scenes:batchPendingScenes().map(scene => ({
+        id:scene.id,
+        title:scene.title,
+        duration:scene.duration,
+        visual:scene.visual,
+        camera:scene.camera,
+        narration:scene.narration,
+        renderRequestKey:scene.renderRequestKey || '',
+        renderedPrompt:scene.renderRequestKey ? scene.renderedPrompt : ''
+      }))
+    });
+  }
+
+  function clearBatchQuote(message) {
+    const box = document.getElementById('batchQuote');
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    const detail = document.createElement('small');
+    title.textContent = 'Estimate before rendering';
+    detail.textContent = message || 'Only shots without an existing provider job are included.';
+    info.append(title,detail);
+    box.replaceChildren(info);
+  }
+
+  function updateBatchControls() {
+    const recordsExist = studioState.scenes.some(scene => scene.renderProjectId || scene.renderRequestKey);
+    if (latestBatchQuote && latestBatchQuote.key !== batchQuoteKey()) {
+      latestBatchQuote = null;
+      clearBatchQuote('Storyboard settings changed after the last estimate. Estimate again; no jobs were created.');
+    }
+    document.getElementById('resumeBatch').hidden = !recordsExist;
+    document.getElementById('resumeBatch').disabled = batchIsRunning;
+    document.getElementById('estimateBatch').disabled = batchIsRunning;
+    document.getElementById('generateBatch').disabled = batchIsRunning || !latestBatchQuote ||
+      latestBatchQuote.key !== batchQuoteKey() || !latestBatchQuote.allowed ||
+      latestBatchQuote.jobs.length === 0 || latestBatchQuote.totalCredits > latestBatchQuote.availableCredits;
+    document.getElementById('clearBatch').disabled = batchIsRunning || !recordsExist;
+  }
+
+  function displayBatchQuote(quote) {
+    const box = document.getElementById('batchQuote');
+    box.replaceChildren();
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    const details = document.createElement('small');
+    title.textContent = quote.totalCredits.toLocaleString() + ' estimated credits for ' +
+      quote.jobs.length + (quote.jobs.length === 1 ? ' shot' : ' shots');
+    details.textContent = 'Available: ' + quote.availableCredits.toLocaleString() +
+      ' · Free plan: ' + (quote.freePlan ? 'yes' : 'no') +
+      ' · Auto Reload: ' + quote.autoReloadStatus +
+      ' · ' + quote.model + ' at 480p · Audio: ' + quote.audio;
+    info.append(title,details);
+    const breakdown = document.createElement('ul');
+    breakdown.className = 'small';
+    quote.jobs.forEach(job => {
+      const item = document.createElement('li');
+      item.textContent = job.title + ' · ' + job.duration + ' sec · ' +
+        job.model + ' · ' + job.estimatedCredits.toLocaleString() + ' credits' +
+        (job.retry ? ' · safe retry of pending request' : '');
+      breakdown.appendChild(item);
+    });
+    box.append(info,breakdown);
+  }
+
+  document.getElementById('estimateBatch').addEventListener('click', async () => {
+    latestBatchQuote = null;
+    clearBatchQuote('Estimate is invalidated. Confirm the access code and correct any input errors before rendering.');
+    updateBatchControls();
+    if (!accessCode.value.trim()) {
+      clearBatchQuote('Enter the private beta code in the AI clip generator tab, then estimate the remaining shots.');
+      setStatus(document.getElementById('batchStatus'),'Enter the private beta code in the AI clip generator tab first.','error');
+      selectTab(0);
+      accessCode.focus();
+      return;
+    }
+    try { validateStudioProject(); }
+    catch (error) {
+      return setStatus(document.getElementById('batchStatus'),error.message,'error');
+    }
+    const pending = batchPendingScenes();
+    if (!pending.length) {
+      clearBatchQuote('Every shot already has a provider job. Check or resume the existing renders.');
+      return setStatus(document.getElementById('batchStatus'),'Every shot already has a provider job. Check or resume the existing renders.','good');
+    }
+    const quoteKey = batchQuoteKey();
+    let plans;
+    try {
+      plans = pending.map(scene => {
+        const retry = Boolean(scene.renderRequestKey);
+        const model = retry ? scene.renderRequestModel : studioState.model;
+        const shotDuration = retry ? Number(scene.renderRequestDuration) : sceneSeconds(scene);
+        const audioEnabled = retry ? scene.renderRequestAudio === true : studioNativeAudio.checked;
+        if (!modelRules[model] || !modelAllowsDuration(model,shotDuration)) {
+          throw new Error('Shot "' + scene.title + '" has a duration unsupported by ' + model + '. Adjust it or clear its pending request record.');
+        }
+        if (audioEnabled && !modelRules[model].audio) {
+          throw new Error(model + ' does not support native audio. Turn audio off or choose an audio-capable model.');
+        }
+        const promptText = retry ? scene.renderedPrompt : scenePrompt(scene);
+        if (!promptText.trim() || promptText.length > 4000) {
+          throw new Error('Shot "' + scene.title + '" produces a prompt outside the 1–4,000 character limit.');
+        }
+        return {
+          sceneId:scene.id,
+          title:scene.title,
+          prompt:promptText,
+          duration:shotDuration,
+          model,
+          audio:audioEnabled,
+          ratio:retry ? scene.renderRequestRatio : studioState.ratio,
+          requestKey:retry ? scene.renderRequestKey : '',
+          retry
+        };
+      });
+    } catch (error) {
+      clearBatchQuote('No estimate is available. Fix the issue and estimate again; no jobs were created.');
+      return setStatus(document.getElementById('batchStatus'),error.message,'error');
+    }
+    const button = document.getElementById('estimateBatch');
+    button.disabled = true;
+    clearBatchQuote('Estimating remaining shots. This does not create render jobs or spend credits.');
+    setStatus(document.getElementById('batchStatus'),'Checking the free account and estimating each remaining shot without creating jobs…');
+    const jobs = [];
+    let accountInfo = null;
+    try {
+      for (let index = 0; index < plans.length; index++) {
+        const plan = plans[index];
+        setStatus(document.getElementById('batchStatus'),'Estimating shot ' + (index + 1) + ' of ' + plans.length + ': ' + plan.title + '…');
+        const result = await apiRequest({
+          action:'estimate',
+          model:plan.model,
+          duration:plan.duration,
+          audio:plan.audio
+        });
+        if (!result.allowed) throw new Error(result.reason || 'The Magic Hour account is not eligible for free-only generation.');
+        const estimatedCredits = Number(result.estimatedCredits);
+        const availableCredits = Number(result.availableCredits);
+        if (!Number.isFinite(estimatedCredits) || estimatedCredits < 0 ||
+            !Number.isFinite(availableCredits) || availableCredits < 0) {
+          throw new Error('The provider returned an invalid credit estimate or balance.');
+        }
+        if (!accountInfo) accountInfo = result;
+        jobs.push({...plan,estimatedCredits,availableCredits});
+      }
+      if (batchQuoteKey() !== quoteKey) {
+        throw new Error('Storyboard settings changed while the estimates were running. Estimate again to match the current project.');
+      }
+      const availableCredits = Math.min(...jobs.map(job => job.availableCredits));
+      const models = Array.from(new Set(jobs.map(job => job.model)));
+      const audio = Array.from(new Set(jobs.map(job => job.audio)));
+      const quote = {
+        key:quoteKey,
+        jobs,
+        totalCredits:jobs.reduce((sum,job) => sum + job.estimatedCredits,0),
+        availableCredits,
+        model:models.join(', '),
+        audio:audio.length > 1 ? 'mixed' : audio[0] ? 'on' : 'off',
+        freePlan:accountInfo.freePlan,
+        autoReloadStatus:accountInfo.autoReloadStatus,
+        allowed:jobs.length > 0 && Boolean(accountInfo.freePlan) && accountInfo.autoReloadStatus === 'disabled'
+      };
+      latestBatchQuote = quote;
+      displayBatchQuote(quote);
+      updateBatchControls();
+      if (quote.totalCredits > quote.availableCredits) {
+        setStatus(document.getElementById('batchStatus'),'The remaining shots need more existing credits than this free account has. Shorten shots, clear some, or use the local assembler. No jobs were created.','error');
+      } else {
+        setStatus(document.getElementById('batchStatus'),'Estimate ready. No credits have been spent; review each shot and the total before generating.','good');
+      }
+    } catch (error) {
+      clearBatchQuote('No estimate is available. Fix the issue and estimate again; no jobs were created.');
+      setStatus(document.getElementById('batchStatus'),'Could not estimate the shot batch: ' + error.message,'error');
+    } finally {
+      button.disabled = false;
+      updateBatchControls();
+    }
+  });
+
+  async function pollStudioRenders() {
+    const pending = studioState.scenes.filter(scene =>
+      scene.renderProjectId && !['complete','error','canceled'].includes(scene.renderStatus));
+    if (!pending.length) {
+      const finished = studioState.scenes.filter(scene => scene.renderStatus === 'complete').length;
+      const unresolved = studioState.scenes.filter(scene => scene.renderRequestKey && !scene.renderProjectId).length;
+      document.getElementById('batchProgress').style.width =
+        (studioState.scenes.length ? finished / studioState.scenes.length * 100 : 0) + '%';
+      renderStudioScenes();
+      saveStudio(false);
+      updateBatchControls();
+      if (unresolved) {
+        setStatus(document.getElementById('batchStatus'),unresolved +
+          ' submission response(s) are unknown. Estimate and retry the remaining shots to reuse their saved request IDs.','error');
+      }
+      return;
+    }
+    setStatus(document.getElementById('batchStatus'),'Checking ' + pending.length + ' active shot render' + (pending.length === 1 ? '' : 's') + '…');
+    const failures = [];
+    await Promise.all(pending.map(async scene => {
+      try {
+        const result = await apiRequest({action:'status',projectId:scene.renderProjectId});
+        scene.renderStatus = String(result.status || 'unknown');
+        scene.renderError = '';
+        scene.renderCreditsCharged = Number(result.creditsCharged || 0);
+        if (result.status === 'complete') {
+          const file = Array.isArray(result.downloads) && result.downloads.find(item =>
+            item && typeof item.url === 'string' && item.url.startsWith('https://'));
+          if (file) studioRenderUrls.set(scene.id,file.url);
+          else scene.renderError = 'The provider completed this shot but returned no download link.';
+        } else if (result.status === 'error' || result.status === 'canceled') {
+          scene.renderError = result.error || result.status;
+          scene.renderRequestKey = '';
+        }
+      } catch (error) {
+        failures.push(scene.title + ': ' + error.message);
+      }
+    }));
+    renderStudioScenes();
+    saveStudio(false);
+    const stillActive = studioState.scenes.some(scene =>
+      scene.renderProjectId && !['complete','error','canceled'].includes(scene.renderStatus));
+    const completed = studioState.scenes.filter(scene => scene.renderStatus === 'complete').length;
+    const failed = studioState.scenes.filter(scene => scene.renderStatus === 'error' || scene.renderStatus === 'canceled').length;
+    document.getElementById('batchProgress').style.width =
+      (studioState.scenes.length ? (completed + failed) / studioState.scenes.length * 100 : 0) + '%';
+    if (failures.length) {
+      setStatus(document.getElementById('batchStatus'),'Some status checks failed: ' + failures.join('; ') + '. Your project IDs remain saved; try checking again.','error');
+    } else if (stillActive) {
+      setStatus(document.getElementById('batchStatus'),completed + ' complete, ' + failed + ' failed, ' +
+        (studioState.scenes.length - completed - failed) + ' still rendering. Checking again in 6 seconds…');
+      window.setTimeout(pollStudioRenders,6000);
+    } else {
+      setStatus(document.getElementById('batchStatus'),completed + ' shots complete; ' + failed +
+        ' failed or canceled. Download finished clips above, then attach them in the local assembler.',
+        failed ? 'error' : 'good');
+    }
+    updateBatchControls();
+  }
+
+  document.getElementById('resumeBatch').addEventListener('click', () => {
+    if (!accessCode.value.trim()) {
+      setStatus(document.getElementById('batchStatus'),'Enter the private beta code in the AI clip generator tab first.','error');
+      selectTab(0);
+      accessCode.focus();
+      return;
+    }
+    pollStudioRenders();
+  });
+
+  document.getElementById('generateBatch').addEventListener('click', async () => {
+    const quote = latestBatchQuote;
+    if (!quote || quote.key !== batchQuoteKey() || !quote.allowed ||
+        quote.totalCredits > quote.availableCredits || !quote.jobs.length) {
+      invalidateBatchQuote('Storyboard settings changed. Estimate again; no jobs were created.');
+      return setStatus(document.getElementById('batchStatus'),'Estimate the remaining shots again before generating.','error');
+    }
+    if (!accessCode.value.trim()) {
+      setStatus(document.getElementById('batchStatus'),'Enter the private beta code in the AI clip generator tab first.','error');
+      selectTab(0);
+      accessCode.focus();
+      return;
+    }
+    const accepted = window.confirm('Queue ' + quote.jobs.length + ' separate 480p shot render' +
+      (quote.jobs.length === 1 ? '' : 's') + ' for an estimated total of ' +
+      quote.totalCredits.toLocaleString() + ' existing credits? This does not purchase credits. Accepted shots may still charge if a later shot fails.');
+    if (!accepted) return;
+    batchIsRunning = true;
+    latestBatchQuote = null;
+    clearBatchQuote('Submitting the reviewed shot jobs. The estimate is no longer active; no further jobs can be started without a new estimate.');
+    setBatchEditorDisabled(true);
+    document.getElementById('estimateBatch').disabled = true;
+    document.getElementById('generateBatch').disabled = true;
+    document.getElementById('clearBatch').disabled = true;
+    let submitted = 0;
+    let submissionFailure = false;
+    try {
+      for (let index = 0; index < quote.jobs.length; index++) {
+        const job = quote.jobs[index];
+        const scene = studioState.scenes.find(item => item.id === job.sceneId);
+        if (!scene) throw new Error('Shot "' + job.title + '" was removed before its render could be submitted.');
+        setStatus(document.getElementById('batchStatus'),'Submitting shot ' + (index + 1) + ' of ' +
+          quote.jobs.length + ': ' + job.title + '…');
+        document.getElementById('batchProgress').style.width = (index / quote.jobs.length * 100) + '%';
+        const requestKey = job.requestKey || (window.crypto && crypto.randomUUID ? crypto.randomUUID() :
+          'pf-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+        if (!scene.renderRequestKey) {
+          scene.renderRequestKey = requestKey;
+          scene.renderedPrompt = job.prompt;
+          scene.renderRequestModel = job.model;
+          scene.renderRequestDuration = job.duration;
+          scene.renderRequestRatio = job.ratio;
+          scene.renderRequestAudio = job.audio;
+          scene.renderStatus = 'submitting';
+          scene.renderError = '';
+          saveStudio(false);
+        }
+        try {
+          const result = await apiRequest({
+            action:'generate',
+            model:job.model,
+            prompt:job.prompt,
+            duration:job.duration,
+            aspectRatio:job.ratio,
+            audio:job.audio,
+            requestKey
+          });
+          scene.renderProjectId = result.id;
+          scene.renderStatus = 'queued';
+          scene.renderCreditsCharged = Number(result.creditsCharged || 0);
+          scene.renderError = '';
+          submitted++;
+          renderStudioScenes();
+          saveStudio(false);
+        } catch (error) {
+          scene.renderStatus = 'error';
+          scene.renderError = error.message;
+          if (error.status && error.status < 500) scene.renderRequestKey = '';
+          renderStudioScenes();
+          saveStudio(false);
+          throw error;
+        }
+      }
+      clearBatchQuote('All quoted shot jobs were submitted. Check or resume their provider status; accepted jobs may still charge.');
+      setStatus(document.getElementById('batchStatus'),submitted + ' shot jobs accepted. Their status and recovery IDs are saved in this browser.');
+    } catch (error) {
+      submissionFailure = true;
+      clearBatchQuote(submitted ?
+        'Partial batch: ' + submitted + ' shot job(s) were accepted. Estimate the remaining shots before submitting them.' :
+        'No shot jobs were accepted. Review the error and estimate again before retrying.');
+      setStatus(document.getElementById('batchStatus'),submitted ?
+        submitted + ' shot job(s) were accepted before this error: ' + error.message +
+          ' Already accepted jobs may still charge; later shots were not submitted.' :
+        'No shot job was accepted: ' + error.message,'error');
+    } finally {
+      batchIsRunning = false;
+      setBatchEditorDisabled(false);
+      renderStudioScenes();
+      updateBatchControls();
+      if (submitted && !submissionFailure) pollStudioRenders();
+    }
+  });
+
+  document.getElementById('clearBatch').addEventListener('click', () => {
+    const hasJobs = studioHasRenderRecords();
+    if (!hasJobs) return;
+    if (!window.confirm('Clear local project IDs, temporary download links, and pending retry keys? This does not cancel provider jobs or refund credits. Clearing a pending retry key may make a later retry a new chargeable job.')) return;
+    studioState.scenes.forEach(scene => {
+      scene.renderProjectId = '';
+      scene.renderRequestKey = '';
+      scene.renderStatus = '';
+      scene.renderError = '';
+      scene.renderedPrompt = '';
+      scene.renderRequestModel = '';
+      scene.renderRequestDuration = 0;
+      scene.renderRequestRatio = '';
+      scene.renderRequestAudio = false;
+      scene.renderCreditsCharged = 0;
+      studioRenderUrls.delete(scene.id);
+    });
+    latestBatchQuote = null;
+    clearBatchQuote('Local render records were cleared. Estimate the current shots before generating.');
+    document.getElementById('batchProgress').style.width = '0%';
+    renderStudioScenes();
+    saveStudio(false);
+    updateBatchControls();
+    setStatus(document.getElementById('batchStatus'),'Local render records cleared. Provider jobs and charges are unchanged.','good');
+  });
+
+  studioFieldIds.forEach(id => {
+    studioFields[id].addEventListener('input', () => {
+      invalidateBatchQuote('Storyboard settings changed. Estimate the shots again before generating.');
+      saveStudio(false);
+    });
+    studioFields[id].addEventListener('change', () => {
+      if (id === 'studioModel') {
+        updateGeneratorModel(studioFields.studioModel.value,true);
+      }
+      invalidateBatchQuote('Storyboard settings changed. Estimate the shots again before generating.');
+      saveStudio(false);
+    });
+  });
+  studioNativeAudio.addEventListener('change', () => {
+    studioState.nativeAudio = studioNativeAudio.checked;
+    invalidateBatchQuote('Storyboard settings changed. Estimate the shots again before generating.');
+    saveStudio(false);
+  });
+  studioScenesElement.addEventListener('input', event => {
+    const index = Number(event.target.dataset.sceneIndex);
+    const key = event.target.dataset.sceneField;
+    if (!Number.isInteger(index) || !key || !studioState.scenes[index]) return;
+    studioState.scenes[index][key] = event.target.value;
+    invalidateBatchQuote('Storyboard settings changed. Estimate the shots again before generating.');
+    saveStudio(false);
+    updateAssemblyAvailability();
+    const seconds = sceneSeconds(studioState.scenes[index]);
+    if (!seconds) setStudioStatus('Each shot needs a whole-number duration from 1 to 60 seconds.', 'error');
+    else setStudioStatus('Shot updated and saved locally.', 'good');
+  });
+
+  document.getElementById('addScene').addEventListener('click', () => {
+    if (studioState.scenes.length >= 8) return setStudioStatus('A storyboard can contain at most 8 shots.', 'error');
+    const remaining = Math.max(1, Number(studioFields.studioTarget.value) - totalSceneSeconds());
+    studioState.scenes.push({
+      id:newSceneId(),
+      title:'New shot',
+      duration:Math.min(10,remaining),
+      clipStart:0,
+      visual:'',
+      camera:'',
+      overlay:'',
+      narration:'',
+      renderProjectId:'',
+      renderStatus:'',
+      renderError:'',
+      renderedPrompt:''
+    });
+    renderStudioScenes();
+    saveStudio(false);
+    setStudioStatus('Shot added. Describe its action, camera, narration, and timing.', 'good');
+    studioScenesElement.lastElementChild.querySelector('input').focus();
+  });
+
+  function loadExampleStudio() {
+    if (studioHasRenderRecords() && !window.confirm('Load the example and forget the current local render IDs? Provider jobs will continue and may still charge; this does not cancel them.')) return;
+    studioState = JSON.parse(JSON.stringify(defaultStudio));
+    studioState.scenes.forEach(scene => { scene.id = newSceneId(); });
+    applyStudioFields();
+    renderStudioScenes();
+    saveStudio(false);
+    setStudioStatus('Example loaded: a three-shot vertical cartoon with character continuity, narration, and caption cues.', 'good');
+  }
+  document.getElementById('studioExample').addEventListener('click', loadExampleStudio);
+
+  const sceneSchema = {
+    type:'OBJECT',
+    properties:{
+      title:{type:'STRING'},
+      narration:{type:'STRING'},
+      scenes:{type:'ARRAY',items:{
+        type:'OBJECT',
+        properties:{
+          title:{type:'STRING'},
+          duration:{type:'INTEGER'},
+          visual:{type:'STRING'},
+          camera:{type:'STRING'},
+          overlay:{type:'STRING'},
+          narration:{type:'STRING'}
+        },
+        required:['title','duration','visual','camera','overlay','narration']
+      }}
+    },
+    required:['title','narration','scenes']
+  };
+
+  document.getElementById('studioDraft').addEventListener('click', async event => {
+    readStudioFields();
+    if (!studioState.brief.trim()) return setStudioStatus('Describe the story or teaching idea before asking Gemini to draft it.', 'error');
+    if (studioHasRenderRecords() && !window.confirm('Replace this storyboard and forget its local render IDs? Provider jobs will continue and may still charge; this does not cancel them.')) return;
+    let apiKey = '';
+    try { apiKey = localStorage.getItem('forge:geminiKey') || ''; }
+    catch (error) { return setStudioStatus('Could not read the saved Gemini key from browser storage: ' + error.message, 'error'); }
+    if (!apiKey) {
+      setStudioStatus('Save your Gemini API key with the Gemini Assistant first. The brief and settings will be sent to Google for drafting.', 'error');
+      const openAssistant = document.querySelector('#forge-ai-assistant .forge-ai-open');
+      if (openAssistant) openAssistant.click();
+      return;
+    }
+    const button = event.currentTarget;
+    button.disabled = true;
+    setStudioStatus('Gemini is drafting a structured storyboard. This may take a few seconds…');
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 60000);
+    try {
+      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+        signal:controller.signal,
+        body:JSON.stringify({
+          systemInstruction:{parts:[{text:'You are a professional short-form video producer. Create an original, coherent storyboard and natural spoken narration for the supplied idea. Keep the requested style and audience in mind. Use exactly 3 to 6 sequential shots whose integer durations sum to the requested target length. Keep one visual identity consistent across shots. Visual prompts must describe visible action, setting, composition, and light; camera fields describe movement; overlay fields are concise optional captions; narration fields are timed spoken lines. Do not rely on readable text in generated footage. Return only data matching the requested JSON schema.'}]},
+          contents:[{role:'user',parts:[{text:
+            'Project: ' + studioState.title +
+            '\nStory or teaching idea: ' + studioState.brief +
+            '\nAudience: ' + (studioState.audience || 'general viewers') +
+            '\nTarget length: ' + studioState.targetSeconds + ' seconds' +
+            '\nVisual style: ' + studioState.style +
+            '\nFrame shape: ' + studioState.ratio +
+            '\nCharacter continuity notes: ' + (studioState.character || 'Create consistent visual details and repeat them in each shot.') +
+            '\nVoice direction: ' + (studioState.voice || 'Natural, clear delivery.') +
+            '\nReturn 3 to 6 shots totaling exactly ' + studioState.targetSeconds + ' seconds.'}]}],
+          generationConfig:{temperature:0.7,maxOutputTokens:3500,responseMimeType:'application/json',responseSchema:sceneSchema}
+        })
+      });
+      let data;
+      try { data = await response.json(); }
+      catch { throw new Error('Gemini returned an unreadable response.'); }
+      if (!response.ok) {
+        const message = data && data.error && typeof data.error.message === 'string' ? data.error.message : 'Gemini returned HTTP ' + response.status + '.';
+        throw new Error(message);
+      }
+      const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [];
+      const text = parts.map(part => typeof part.text === 'string' ? part.text : '').join('').trim();
+      if (!text) {
+        const reason = data && data.promptFeedback && data.promptFeedback.blockReason;
+        throw new Error(reason ? 'Gemini blocked this request (' + reason + '). Rephrase the idea.' : 'Gemini returned no storyboard.');
+      }
+      let draft;
+      try { draft = JSON.parse(text); }
+      catch { throw new Error('Gemini did not return valid storyboard JSON. Try drafting again or edit the shots manually.'); }
+      if (!draft || typeof draft.title !== 'string' || typeof draft.narration !== 'string' ||
+          !Array.isArray(draft.scenes) || draft.scenes.length < 3 || draft.scenes.length > 6) {
+        throw new Error('Gemini returned an incomplete storyboard. Expected a title, narration, and 3 to 6 shots.');
+      }
+      const scenes = draft.scenes.map(scene => {
+        if (!scene || typeof scene.title !== 'string' || typeof scene.duration !== 'number' ||
+            !Number.isInteger(scene.duration) || scene.duration < 1 || scene.duration > 60 ||
+            ['visual','camera','overlay','narration'].some(key => typeof scene[key] !== 'string')) {
+          throw new Error('Gemini returned an invalid shot. Each shot needs a title, valid duration, visual, camera, caption, and narration.');
+        }
+        return {
+          id:newSceneId(),
+          title:scene.title.trim(),
+          duration:scene.duration,
+          clipStart:0,
+          visual:scene.visual.trim(),
+          camera:scene.camera.trim(),
+          overlay:scene.overlay.trim(),
+          narration:scene.narration.trim(),
+          renderProjectId:'',
+          renderStatus:'',
+          renderError:'',
+          renderedPrompt:'',
+          renderRequestKey:'',
+          renderRequestModel:'',
+          renderRequestDuration:0,
+          renderRequestRatio:'',
+          renderRequestAudio:false,
+          renderCreditsCharged:0
+        };
+      });
+      if (scenes.reduce((sum, scene) => sum + scene.duration, 0) !== Number(studioFields.studioTarget.value)) {
+        throw new Error('Gemini’s shot timings do not add up to the requested ' + studioFields.studioTarget.value + ' seconds. Try again or adjust the durations manually.');
+      }
+      studioState.title = draft.title.trim() || studioState.title;
+      studioState.narration = draft.narration.trim();
+      studioState.scenes = scenes;
+      applyStudioFields();
+      renderStudioScenes();
+      saveStudio(false);
+      setStudioStatus('Storyboard drafted and saved locally. Review every shot and spoken line before publishing.', 'good');
+    } catch (error) {
+      setStudioStatus(error && error.name === 'AbortError' ? 'Gemini did not answer within 60 seconds. Try again.' : 'Storyboard draft failed: ' + error.message, 'error');
+    } finally {
+      window.clearTimeout(timeout);
+      button.disabled = false;
+    }
+  });
+
+  function validateStudioProject() {
+    readStudioFields();
+    if (!studioState.title.trim()) throw new Error('Give the project a title before exporting.');
+    if (!studioState.scenes.length || studioState.scenes.length > 8) throw new Error('The storyboard must contain between 1 and 8 shots.');
+    const invalid = studioState.scenes.findIndex(scene => !scene.title.trim() || !scene.visual.trim() || !sceneSeconds(scene));
+    if (invalid !== -1) throw new Error('Complete the shot name, visual action, and a whole-number duration (1–60 seconds) for shot ' + (invalid + 1) + '.');
+    return studioState;
+  }
+
+  function downloadStudioFile(filename, content, mimeType) {
+    const blob = new Blob([content], {type:mimeType});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function safeFilename(name, suffix) {
+    const base = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48) || 'forge-video';
+    return base + suffix;
+  }
+
+  document.getElementById('exportProject').addEventListener('click', () => {
+    try {
+      const project = validateStudioProject();
+      downloadStudioFile(safeFilename(project.title,'-production-pack.json'), JSON.stringify({
+        format:'PageForge video production pack',
+        version:1,
+        exportedAt:new Date().toISOString(),
+        project
+      },null,2), 'application/json');
+      setStudioStatus('Production pack exported as JSON. It includes the brief, narration, visual continuity, and editable shot list.', 'good');
+    } catch (error) { setStudioStatus(error.message, 'error'); }
+  });
+
+  document.getElementById('exportShotList').addEventListener('click', () => {
+    try {
+      const project = validateStudioProject();
+      const quote = value => '"' + String(value == null ? '' : value).replace(/"/g,'""') + '"';
+      const rows = [['Shot','Start (sec)','Duration (sec)','Title','Visual prompt','Camera','On-screen caption','Narration']];
+      let start = 0;
+      project.scenes.forEach(scene => {
+        rows.push([rows.length,start,sceneSeconds(scene),scene.title,scene.visual,scene.camera,scene.overlay,scene.narration]);
+        start += sceneSeconds(scene);
+      });
+      downloadStudioFile(safeFilename(project.title,'-shot-list.csv'), rows.map(row => row.map(quote).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+      setStudioStatus('Shot list exported as CSV for spreadsheets and editing workflows.', 'good');
+    } catch (error) { setStudioStatus(error.message, 'error'); }
+  });
+
+  function srtTime(seconds) {
+    const milliseconds = Math.round(seconds * 1000);
+    const hours = Math.floor(milliseconds / 3600000);
+    const minutes = Math.floor((milliseconds % 3600000) / 60000);
+    const secs = Math.floor((milliseconds % 60000) / 1000);
+    const remainder = milliseconds % 1000;
+    return [hours,minutes,secs].map(value => String(value).padStart(2,'0')).join(':') + ',' + String(remainder).padStart(3,'0');
+  }
+
+  document.getElementById('exportCaptions').addEventListener('click', () => {
+    try {
+      const project = validateStudioProject();
+      const cues = [];
+      let elapsed = 0;
+      project.scenes.forEach(scene => {
+        const duration = sceneSeconds(scene);
+        if (scene.narration.trim()) {
+          cues.push([String(cues.length + 1),srtTime(elapsed) + ' --> ' + srtTime(elapsed + duration),scene.narration.trim()].join('\r\n'));
+        }
+        elapsed += duration;
+      });
+      if (!cues.length) throw new Error('Add timed spoken lines to one or more shots before exporting captions.');
+      downloadStudioFile(safeFilename(project.title,'-captions.srt'), cues.join('\r\n\r\n') + '\r\n', 'application/x-subrip;charset=utf-8');
+      setStudioStatus('Timed captions exported. Review line breaks and synchronization in your video editor.', 'good');
+    } catch (error) { setStudioStatus(error.message, 'error'); }
+  });
+
+  document.getElementById('useStoryboardPrompt').addEventListener('click', () => {
+    try {
+      const project = validateStudioProject();
+      const total = totalSceneSeconds();
+      if (total > 60) throw new Error('This provider accepts clips up to 60 seconds. Shorten the shot plan before sending it to the integrated generator.');
+      const shots = project.scenes.map((scene, index) => {
+        const start = project.scenes.slice(0,index).reduce((sum, previous) => sum + sceneSeconds(previous),0);
+        const end = start + sceneSeconds(scene);
+        return 'Shot ' + (index + 1) + ' (' + start + '–' + end + ' sec): ' + scene.visual.trim() +
+          (scene.camera.trim() ? ' Camera: ' + scene.camera.trim() + '.' : '');
+      });
+      const voiceDirection = studioFields.studioVoice.value.trim();
+      const lines = [
+        project.style + ', ' + project.ratio + ' aspect ratio.',
+        'Create one continuous ' + total + '-second video with this sequential shot plan; preserve smooth transitions and consistent motion between shots.',
+        'Story: ' + project.brief.trim(),
+        project.character.trim() ? 'Character and visual continuity: ' + project.character.trim() : '',
+        'Shot progression: ' + shots.join(' '),
+        project.narration.trim() ? 'Voice-over script for pacing only; exact speech is not guaranteed: ' + project.narration.trim() : '',
+        project.scenes.some(scene => scene.narration.trim()) ? 'Timed spoken lines: ' + project.scenes.map((scene,index) => scene.narration.trim() ? 'Shot ' + (index + 1) + ': ' + scene.narration.trim() : '').filter(Boolean).join(' ') : '',
+        voiceDirection ? 'Audio direction (guidance only): ' + voiceDirection + '.' : '',
+        'Do not render captions or legible text; use the separately exported caption file in an editor.'
+      ].filter(Boolean);
+      const compiled = lines.join('\n\n');
+      if (compiled.length > Number(prompt.maxLength)) {
+        throw new Error('The compiled prompt is ' + compiled.length + ' characters; the generator limit is ' + prompt.maxLength + '. Shorten the brief, continuity notes, or shot descriptions.');
+      }
+      prompt.value = compiled;
+      const styles = Array.from(document.getElementById('visualStyle').options);
+      if (styles.some(option => option.value === project.style)) document.getElementById('visualStyle').value = project.style;
+      document.getElementById('aspectRatio').value = project.ratio;
+      const durations = Array.from(duration.options).map(option => Number(option.value));
+      const nearestDuration = durations.reduce((best,value) => Math.abs(value - total) < Math.abs(best - total) ? value : best,durations[0]);
+      duration.value = String(nearestDuration);
+      duration.dispatchEvent(new Event('change',{bubbles:true}));
+      prompt.dispatchEvent(new Event('input',{bubbles:true}));
+      selectTab(0);
+      setStudioStatus('Prompt sent to the one-clip generator. Planned shots total ' + total + 's; selected render length is ' + nearestDuration + 's, so shot timing is guidance. Check the balance again before generating.', 'good');
+    } catch (error) { setStudioStatus(error.message, 'error'); }
+  });
+
+  document.getElementById('sendToAnimatic').addEventListener('click', () => {
+    try {
+      const project = validateStudioProject();
+      const text = project.scenes.map(scene => scene.title + ': ' + scene.visual).join('\n');
+      if (text.length > Number(localScenes.maxLength)) throw new Error('The shot descriptions exceed the browser animatic’s ' + localScenes.maxLength + '-character limit. Shorten them first.');
+      localScenes.value = text;
+      localScenes.dispatchEvent(new Event('input',{bubbles:true}));
+      selectTab(2);
+      setStudioStatus('Storyboard sent to the free local animatic preview. It creates text cards, not AI-generated footage.', 'good');
+    } catch (error) { setStudioStatus(error.message, 'error'); }
+  });
+
+  let assemblyIsRunning = false;
+  let assemblyCancelRequested = false;
+  let assemblyObjectUrl = '';
+  let currentAssemblySource = null;
+  const assemblyCanvas = document.getElementById('assemblyCanvas');
+  const assemblyContext = assemblyCanvas.getContext('2d');
+  const assemblyStatus = document.getElementById('assemblyStatus');
+
+  function updateAssemblyAvailability() {
+    const missing = studioState.scenes.filter(scene => {
+      const media = studioMedia.get(scene.id);
+      return !sceneSeconds(scene) || !media || !Number.isFinite(media.duration) || !media.duration ||
+        !Number.isFinite(Number(scene.clipStart)) ||
+        Number(scene.clipStart) < 0 ||
+        Number(scene.clipStart) + sceneSeconds(scene) > media.duration + 0.05;
+    });
+    const button = document.getElementById('assembleVideo');
+    button.disabled = assemblyIsRunning || !studioState.scenes.length || missing.length > 0;
+    document.getElementById('cancelAssembly').disabled = !assemblyIsRunning;
+    if (assemblyIsRunning) return;
+    if (!studioState.scenes.length) {
+      setStatus(assemblyStatus,'Add at least one shot before assembling.','error');
+    } else if (missing.length) {
+      setStatus(assemblyStatus,missing.length + ' shot' + (missing.length === 1 ? ' needs' : 's need') +
+        ' a readable local clip long enough for its duration and source in-point.','');
+    } else {
+      setStatus(assemblyStatus,'All shots have compatible local clips. Assemble to create a WebM with optional captions and audio.','good');
+    }
+  }
+
+  function wrapAssemblyCaption(text, maxWidth) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    words.forEach(word => {
+      const candidate = line ? line + ' ' + word : word;
+      if (line && assemblyContext.measureText(candidate).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    });
+    if (line) lines.push(line);
+    return lines.slice(0,3);
+  }
+
+  function drawAssemblyFrame(video, scene, sceneIndex, elapsed, totalScenes) {
+    const width = assemblyCanvas.width;
+    const height = assemblyCanvas.height;
+    assemblyContext.fillStyle = '#000';
+    assemblyContext.fillRect(0,0,width,height);
+    if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+      const scale = Math.max(width / video.videoWidth,height / video.videoHeight);
+      const drawWidth = video.videoWidth * scale;
+      const drawHeight = video.videoHeight * scale;
+      assemblyContext.drawImage(video,(width - drawWidth) / 2,(height - drawHeight) / 2,drawWidth,drawHeight);
+    }
+    if (document.getElementById('studioTransition').value === 'fade') {
+      const halfFade = 0.18;
+      const remaining = sceneSeconds(scene) - elapsed;
+      let alpha = 0;
+      if (sceneIndex > 0 && elapsed < halfFade) alpha = Math.max(alpha,1 - elapsed / halfFade);
+      if (sceneIndex < totalScenes - 1 && remaining < halfFade) alpha = Math.max(alpha,1 - remaining / halfFade);
+      if (alpha > 0) {
+        assemblyContext.fillStyle = 'rgba(0,0,0,' + alpha + ')';
+        assemblyContext.fillRect(0,0,width,height);
+      }
+    }
+    if (document.getElementById('burnCaptions').checked && scene.overlay.trim()) {
+      const fontSize = Math.max(24,Math.round(Math.min(width,height) * 0.042));
+      const paddingX = Math.round(fontSize * 0.8);
+      const paddingY = Math.round(fontSize * 0.45);
+      assemblyContext.save();
+      assemblyContext.font = '700 ' + fontSize + 'px system-ui, sans-serif';
+      assemblyContext.textAlign = 'center';
+      assemblyContext.textBaseline = 'middle';
+      const lines = wrapAssemblyCaption(scene.overlay,width * 0.82 - paddingX * 2);
+      const lineHeight = fontSize * 1.25;
+      const boxWidth = Math.min(width * 0.9,Math.max(...lines.map(line => assemblyContext.measureText(line).width)) + paddingX * 2);
+      const boxHeight = lines.length * lineHeight + paddingY * 2;
+      const boxX = (width - boxWidth) / 2;
+      const boxY = height - Math.round(height * 0.1) - boxHeight;
+      assemblyContext.fillStyle = 'rgba(0,0,0,0.68)';
+      assemblyContext.fillRect(boxX,boxY,boxWidth,boxHeight);
+      assemblyContext.fillStyle = '#fff';
+      lines.forEach((line,index) => assemblyContext.fillText(
+        line,width / 2,boxY + paddingY + lineHeight * (index + 0.5),boxWidth - paddingX * 2));
+      assemblyContext.restore();
+    }
+  }
+
+  function waitForMediaEvent(element, successEvent, failureMessage, timeoutMs) {
+    return new Promise((resolve,reject) => {
+      const timeout = window.setTimeout(() => {
+        cleanup();
+        reject(new Error(failureMessage + ' (timed out)'));
+      },timeoutMs || 15000);
+      const cleanup = () => {
+        window.clearTimeout(timeout);
+        element.removeEventListener(successEvent,onSuccess);
+        element.removeEventListener('error',onError);
+      };
+      const onSuccess = () => { cleanup(); resolve(); };
+      const onError = () => { cleanup(); reject(new Error(failureMessage)); };
+      element.addEventListener(successEvent,onSuccess,{once:true});
+      element.addEventListener('error',onError,{once:true});
+    });
+  }
+
+  async function loadAssemblyClip(video, media, scene) {
+    video.pause();
+    video.src = media.url;
+    const metadata = waitForMediaEvent(video,'loadedmetadata','Could not read the selected video clip.');
+    video.load();
+    await metadata;
+    const start = Math.max(0,Number(scene.clipStart) || 0);
+    if (start + sceneSeconds(scene) > video.duration + 0.05) {
+      throw new Error('Clip for "' + scene.title + '" is shorter than its selected in-point and shot duration.');
+    }
+    if (Math.abs(video.currentTime - start) > 0.05) {
+      const seeked = waitForMediaEvent(video,'seeked','Could not seek to the selected source in-point.');
+      video.currentTime = start;
+      await seeked;
+    }
+  }
+
+  function addAudioTrack(context,destination,file,loop,gainValue) {
+    const url = URL.createObjectURL(file);
+    const element = new Audio();
+    element.src = url;
+    element.loop = loop;
+    element.preload = 'auto';
+    const source = context.createMediaElementSource(element);
+    const gain = context.createGain();
+    gain.gain.value = gainValue;
+    source.connect(gain);
+    gain.connect(destination);
+    return {element,url,source,gain};
+  }
+
+  document.getElementById('studioVoiceFile').addEventListener('change',event => {
+    studioAudioAssets.voice = event.target.files && event.target.files[0] || null;
+    document.getElementById('studioVoiceFileNote').textContent =
+      studioAudioAssets.voice ? studioAudioAssets.voice.name + ' · selected for local mix' : 'No voice-over loaded.';
+  });
+  document.getElementById('studioMusicFile').addEventListener('change',event => {
+    studioAudioAssets.music = event.target.files && event.target.files[0] || null;
+    document.getElementById('studioMusicFileNote').textContent =
+      studioAudioAssets.music ? studioAudioAssets.music.name + ' · selected for local mix' : 'No music loaded.';
+  });
+
+  document.getElementById('cancelAssembly').addEventListener('click',() => {
+    if (!assemblyIsRunning) return;
+    assemblyCancelRequested = true;
+    if (currentAssemblySource) currentAssemblySource.pause();
+    setStatus(assemblyStatus,'Canceling the local render…');
+  });
+
+  document.getElementById('assembleVideo').addEventListener('click',async () => {
+    if (assemblyIsRunning) return;
+    let project;
+    try { project = validateStudioProject(); }
+    catch (error) { return setStatus(assemblyStatus,error.message,'error'); }
+    const missing = project.scenes.find(scene => !studioMedia.has(scene.id));
+    if (missing) return setStatus(assemblyStatus,'Choose a local video clip for "' + missing.title + '".','error');
+    if (!window.MediaRecorder || !assemblyCanvas.captureStream) {
+      return setStatus(assemblyStatus,'This browser cannot record canvas video. Try recent Chrome or Edge.','error');
+    }
+    const playbackProbe = document.createElement('video');
+    const mimeType = ['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm']
+      .find(type => MediaRecorder.isTypeSupported(type) && playbackProbe.canPlayType(type));
+    if (!mimeType) return setStatus(assemblyStatus,'This browser does not support a compatible WebM video encoder.','error');
+    const dimensions = project.ratio === '9:16' ? [720,1280] :
+      project.ratio === '1:1' ? [900,900] : [1280,720];
+    assemblyCanvas.width = dimensions[0];
+    assemblyCanvas.height = dimensions[1];
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    currentAssemblySource = video;
+    let canvasStream;
+    try { canvasStream = assemblyCanvas.captureStream(30); }
+    catch (error) {
+      currentAssemblySource = null;
+      return setStatus(assemblyStatus,'Could not start local canvas capture: ' + error.message,'error');
+    }
+    let audioContext = null;
+    let audioDestination = null;
+    const audioTracks = [];
+    let audioNodes = [];
+    let recorder = null;
+    let chunks = [];
+    let recorderError = null;
+    let stopPromise = null;
+    let completed = false;
+    let assemblyResultMessage = '';
+    let assemblyResultKind = '';
+    assemblyIsRunning = true;
+    assemblyCancelRequested = false;
+    document.getElementById('assembleVideo').disabled = true;
+    document.getElementById('cancelAssembly').disabled = false;
+    document.getElementById('studioFinalDownload').hidden = true;
+    setStatus(assemblyStatus,'Preparing local clips and audio mix…');
+    try {
+      if (studioAudioAssets.voice || studioAudioAssets.music) {
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) throw new Error('This browser cannot mix audio tracks. Remove the audio files or try recent Chrome or Edge.');
+        audioContext = new AudioContextConstructor();
+        audioDestination = audioContext.createMediaStreamDestination();
+        const musicVolume = Number(document.getElementById('studioMusicVolume').value);
+        if (studioAudioAssets.voice) audioNodes.push(addAudioTrack(audioContext,audioDestination,studioAudioAssets.voice,false,1));
+        if (studioAudioAssets.music) audioNodes.push(addAudioTrack(audioContext,audioDestination,studioAudioAssets.music,true,musicVolume));
+        await audioContext.resume();
+      }
+      const tracks = [...canvasStream.getVideoTracks()];
+      if (audioDestination) audioTracks.push(...audioDestination.stream.getAudioTracks());
+      const outputStream = new MediaStream([...tracks,...audioTracks]);
+      recorder = new MediaRecorder(outputStream,{mimeType});
+      recorder.addEventListener('dataavailable',event => {
+        if (event.data && event.data.size) chunks.push(event.data);
+      });
+      recorder.addEventListener('error',event => {
+        recorderError = event.error || new Error('MediaRecorder could not encode the final video.');
+      });
+      stopPromise = new Promise(resolve => recorder.addEventListener('stop',resolve,{once:true}));
+      recorder.start(250);
+      if (audioNodes.length) {
+        await Promise.all(audioNodes.map(node => {
+          if (node.element.readyState >= 1) return Promise.resolve();
+          return waitForMediaEvent(node.element,'loadedmetadata','Could not read an uploaded audio file.');
+        }));
+        await Promise.all(audioNodes.map(node => node.element.play()));
+      }
+      const started = performance.now();
+      let lastProgressUpdate = 0;
+      for (let index = 0; index < project.scenes.length; index++) {
+        if (assemblyCancelRequested) break;
+        const scene = project.scenes[index];
+        await loadAssemblyClip(video,studioMedia.get(scene.id),scene);
+        await video.play();
+        const clipStart = performance.now();
+        const shotLength = sceneSeconds(scene) * 1000;
+        while (performance.now() - clipStart < shotLength) {
+          if (assemblyCancelRequested) break;
+          const elapsed = Math.min(sceneSeconds(scene),(performance.now() - clipStart) / 1000);
+          drawAssemblyFrame(video,scene,index,elapsed,project.scenes.length);
+          const now = performance.now();
+          if (now - lastProgressUpdate >= 500) {
+            lastProgressUpdate = now;
+            setStatus(assemblyStatus,'Rendering shot ' + (index + 1) + ' of ' + project.scenes.length +
+              ' · ' + Math.min(100,Math.round((now - started) /
+                (totalSceneSeconds() * 1000) * 100)) + '%');
+          }
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        video.pause();
+      }
+      video.pause();
+      if (recorder.state !== 'inactive') recorder.stop();
+      await stopPromise;
+      if (recorderError) throw recorderError;
+      if (assemblyCancelRequested) throw new Error('Assembly canceled. No partial video was saved.');
+      const blob = new Blob(chunks,{type:recorder.mimeType || 'video/webm'});
+      if (!blob.size) throw new Error('The browser produced an empty video file.');
+      const finalVideo = document.getElementById('studioFinalVideo');
+      if (assemblyObjectUrl) URL.revokeObjectURL(assemblyObjectUrl);
+      assemblyObjectUrl = URL.createObjectURL(blob);
+      finalVideo.src = assemblyObjectUrl;
+      finalVideo.hidden = false;
+      const link = document.getElementById('studioFinalDownload');
+      link.href = assemblyObjectUrl;
+      link.download = safeFilename(project.title,'-assembled.webm');
+      link.textContent = 'Download finished WebM (' + (blob.size / 1024 / 1024).toFixed(1) + ' MB)';
+      link.hidden = false;
+      completed = true;
+      assemblyResultMessage = 'Finished: ' + totalSceneSeconds() + ' seconds · ' +
+        (project.ratio === '9:16' ? '720×1280' : project.ratio === '1:1' ? '900×900' : '1280×720') +
+        ' WebM. Review the preview before publishing.';
+      assemblyResultKind = 'good';
+    } catch (error) {
+      assemblyResultMessage = error.message || 'The browser could not assemble this video.';
+      assemblyResultKind = 'error';
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.stop();
+        if (stopPromise) await stopPromise;
+      }
+    } finally {
+      if (currentAssemblySource) currentAssemblySource.pause();
+      currentAssemblySource = null;
+      audioNodes.forEach(node => {
+        node.element.pause();
+        node.source.disconnect();
+        node.gain.disconnect();
+        URL.revokeObjectURL(node.url);
+      });
+      if (audioContext && audioContext.state !== 'closed') await audioContext.close();
+      [...canvasStream.getTracks(),...audioTracks].forEach(track => track.stop());
+      assemblyIsRunning = false;
+      assemblyCancelRequested = false;
+      updateAssemblyAvailability();
+      if (assemblyResultMessage) setStatus(assemblyStatus,assemblyResultMessage,assemblyResultKind);
+      if (!completed && document.getElementById('studioFinalVideo').hidden) {
+        document.getElementById('studioFinalDownload').hidden = true;
+      }
+    }
+  });
+
+  loadStudio();
+  updateGeneratorModel(studioFields.studioModel.value,false);
+  updateBatchControls();
+
+  const canvas = document.getElementById('animaticCanvas');
+  const ctx = canvas.getContext('2d');
+  const localScenes = document.getElementById('localScenes');
+  const localRatio = document.getElementById('localRatio');
+  const localTheme = document.getElementById('localTheme');
+  const localStatus = document.getElementById('localStatus');
+  const localDownload = document.getElementById('localDownload');
+  const palettes = {
+    midnight: ['#101833','#332867','#69a5cb'],
+    sunset: ['#321e4d','#a64758','#f2a74b'],
+    forest: ['#102f35','#286b50','#b6c778'],
+    classroom: ['#28364a','#795744','#e9c878']
+  };
+
+  function setupCanvasSize() {
+    const size = localRatio.value === '9:16' ? [720,1280] : localRatio.value === '1:1' ? [900,900] : [1280,720];
+    if (canvas.width !== size[0] || canvas.height !== size[1]) {
+      canvas.width = size[0];
+      canvas.height = size[1];
+    }
+  }
+
+  function wrapCanvasText(text, maxWidth) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    words.forEach(word => {
+      const test = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(test).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else line = test;
+    });
+    if (line) lines.push(line);
+    return lines.slice(0, 7);
+  }
+
+  function drawScene(index, progress) {
+    setupCanvasSize();
+    const width = canvas.width;
+    const height = canvas.height;
+    const colors = palettes[localTheme.value] || palettes.midnight;
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, colors[0]);
+    gradient.addColorStop(.58, colors[1]);
+    gradient.addColorStop(1, colors[2]);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+    const drift = Math.sin(progress * Math.PI * 2) * width * .025;
+    for (let i = 0; i < 32; i++) {
+      const x = ((i * 197 + 41) % width) + drift;
+      const y = (i * 131 + 73) % height;
+      const radius = (i % 3) + 1;
+      ctx.globalAlpha = .14 + (i % 4) * .06;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const scene = sceneList()[index] || 'Add a scene to begin.';
+    ctx.font = '700 ' + Math.round(Math.min(width, height) * .052) + 'px system-ui, sans-serif';
+    const lines = wrapCanvasText(scene, width * .78);
+    const lineHeight = Math.round(Math.min(width, height) * .072);
+    const startY = height / 2 - (lines.length - 1) * lineHeight / 2;
+    lines.forEach((line, i) => ctx.fillText(line, width / 2, startY + i * lineHeight, width * .82));
+    ctx.font = '600 ' + Math.round(Math.min(width, height) * .022) + 'px system-ui, sans-serif';
+    ctx.globalAlpha = .78;
+    ctx.fillText('SCENE ' + (index + 1) + '  /  ' + Math.max(sceneList().length, 1), width / 2, height * .9);
+    ctx.globalAlpha = 1;
+  }
+
+  function sceneList() {
+    return localScenes.value.split(/\n+/).map(item => item.trim()).filter(Boolean).slice(0, 8);
+  }
+
+  function drawPreview() {
+    if (localObjectUrl) {
+      URL.revokeObjectURL(localObjectUrl);
+      localObjectUrl = '';
+    }
+    drawScene(0, 0);
+    localDownload.hidden = true;
+  }
+  [localScenes, localRatio, localTheme].forEach(element => {
+    element.addEventListener('input', drawPreview);
+    element.addEventListener('change', drawPreview);
+  });
+
+  document.getElementById('exportAnimatic').addEventListener('click', () => {
+    if (!window.MediaRecorder || !canvas.captureStream) {
+      return setStatus(localStatus, 'This browser cannot record canvas video. Try recent Chrome or Edge.', 'error');
+    }
+    const scenes = sceneList();
+    if (!scenes.length) return setStatus(localStatus, 'Add at least one scene before exporting.', 'error');
+    setupCanvasSize();
+    const stream = canvas.captureStream(30);
+    const mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
+      .find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) {
+      stream.getTracks().forEach(track => track.stop());
+      return setStatus(localStatus, 'This browser does not support a compatible WebM video encoder.', 'error');
+    }
+    const chunks = [];
+    const recorder = new MediaRecorder(stream, {mimeType});
+    const lengthMs = Number(document.getElementById('localDuration').value) * 1000;
+    const button = document.getElementById('exportAnimatic');
+    button.disabled = true;
+    localDownload.hidden = true;
+    setStatus(localStatus, 'Recording the browser-only animatic… keep this tab open.');
+    recorder.addEventListener('dataavailable', event => {
+      if (event.data.size) chunks.push(event.data);
+    });
+    recorder.addEventListener('error', event => {
+      button.disabled = false;
+      stream.getTracks().forEach(track => track.stop());
+      setStatus(localStatus, 'Animatic export failed: ' + (event.error && event.error.message || 'MediaRecorder error'), 'error');
+    });
+    recorder.addEventListener('stop', () => {
+      stream.getTracks().forEach(track => track.stop());
+      button.disabled = false;
+      if (!chunks.length) return setStatus(localStatus, 'The browser produced an empty recording. Try again in Chrome or Edge.', 'error');
+      const blob = new Blob(chunks, {type:mimeType});
+      localObjectUrl = URL.createObjectURL(blob);
+      localDownload.href = localObjectUrl;
+      localDownload.hidden = false;
+      setStatus(localStatus, 'Animatic ready (' + (blob.size / 1024 / 1024).toFixed(1) + ' MB). Download the WebM file.', 'good');
+    });
+    recorder.start(250);
+    const started = performance.now();
+    function frame(now) {
+      const elapsed = Math.min(now - started, lengthMs);
+      const position = elapsed / lengthMs * scenes.length;
+      const index = Math.min(scenes.length - 1, Math.floor(position));
+      drawScene(index, position - index);
+      if (elapsed >= lengthMs) recorder.stop();
+      else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+
+  drawPreview();
+})();
+</script>
+<script src="forge-ai-assistant.js" defer></script>
+</body>
+</html>
