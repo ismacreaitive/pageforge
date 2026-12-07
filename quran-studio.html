@@ -17,7 +17,7 @@
 .bg-library-item{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel);font-size:12px}
 .bg-library-item span{flex:1;min-width:0;overflow-wrap:anywhere}
 .bg-library-item .mini{flex:none;padding:3px 7px}
-.subhead{font-size:13px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:4px}
+.subhead{display:block;font-size:13px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:4px}
 .bg-library-box{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel)}
 .bg-preview{position:relative;min-height:104px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:linear-gradient(140deg,#08101b,#17362d,#07090c);display:grid;place-items:center}
 .bg-preview img,.bg-preview video{display:block;width:100%;height:160px;object-fit:cover}
@@ -76,6 +76,7 @@
 :root[data-theme="light"] .drop:hover,:root[data-theme="light"] .drop.over{background:#e2e9f5}
 :root[data-theme="light"] .note{background:#fff7e2;color:#76540e;border-color:#e6d39e}
 :root[data-theme="light"] .note.ok{background:#e9f7ef;color:#176743;border-color:#b9dfc8}
+@media(max-width:900px){#lookAssistant #lookStatus{max-width:calc(100% - 165px)}}
 </style>
 </head>
 <body class="app">
@@ -109,6 +110,7 @@
     <label class="check"><input type="checkbox" id="qBism"> I recited Bismillah first</label>
     <div><div class="label">Translation</div><select id="qTr"></select></div>
     <button class="primary" id="loadBtn">📖 Get the ayat and line them up with my voice</button>
+    <button class="mini" id="transcriptBtn" type="button" disabled>⬇ Save exact ayat + translation (.txt)</button>
   </div>
 
   <div class="sec">3 · Backgrounds &amp; scene visuals</div>
@@ -197,6 +199,23 @@
   </div>
 
   <div class="sec">5 · Look</div>
+  <div class="aibox" id="lookAssistant">
+    <strong>Start with a polished look</strong>
+    <div class="ptext" style="margin:0">Presets change presentation only. Your recitation, selected ayat, translation, and timing are never changed.</div>
+    <div class="row">
+      <select id="lookPreset" aria-label="Video style preset">
+        <option value="vertical">Vertical social · Arabic + translation</option>
+        <option value="wide">YouTube landscape · Arabic + translation</option>
+        <option value="mushaf">Mushaf-first · large Arabic, no scenes</option>
+        <option value="minimal">Quiet and minimal · clean text, no effects</option>
+      </select>
+      <button class="mini" id="applyLookPreset" type="button" style="flex:none">Apply preset</button>
+    </div>
+    <label class="subhead" id="lookPromptLabel" for="lookPrompt">Describe the look you want</label>
+    <textarea id="lookPrompt" aria-labelledby="lookPromptLabel" rows="2" maxlength="800" placeholder="Example: Vertical video, large Arabic with a small Hausa translation, calm imagery, and no distracting effects."></textarea>
+    <button class="mini" id="applyLookPrompt" type="button">✨ Suggest presentation settings with Gemini / Groq</button>
+    <div class="ptext" id="lookStatus" role="status" aria-live="polite" style="margin:0">Only your style description is sent using your saved Gemini key, with Groq as fallback. Do not paste Quran text, translations, tafsir, or private details here; project audio and verses are not attached.</div>
+  </div>
   <div class="box">
     <div class="row">
       <div><div class="label">Shape</div><select id="format"><option value="9:16">Vertical 9:16 (Shorts, Reels, TikTok, Status)</option><option value="16:9">Wide 16:9 (YouTube)</option><option value="1:1">Square 1:1</option></select></div>
@@ -413,6 +432,8 @@ $('themeBtn').addEventListener('click',()=>setTheme(document.documentElement.dat
 /* ---------- jump to a setting ---------- */
 const FINDS=[
   [['ai','ai timing','listen','listener','aligner','automatic timing','detect','recognise','recognize','whisper','word timing'],'aiSync'],
+  [['production preset','style preset','video look','start with a polished look'],'lookPreset'],
+  [['style assistant','describe the look','presentation assistant'],'lookPrompt'],
   [['cover','thumbnail','thumb','first frame','blink'],'cvBox'],
   [['phrase','split','long ayah','long ayat','waqf','pause'],'txtSplit'],
   [['translation timing','english timing','translation phrase','english pause'],'trSplit'],
@@ -470,6 +491,116 @@ function findSetting(){
 }
 $('findSet').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); findSetting(); } });
 $('findSet').addEventListener('change',findSetting);
+
+const LOOK_PRESETS={
+  vertical:{
+    format:'9:16',quality:'1080',textMode:'both',txtStyle:'classic',txtSplit:'auto',trSplit:'phrase',
+    txtPos:'auto',txtSize:'100',safeOn:true,melOn:true,hdrOn:true,barOn:false,
+    mvOn:true,icOn:true,mvFreq:'some',mvLen:'alt',
+    fxBubbles:false,fxGold:false,fxRain:false,fxLightning:false
+  },
+  wide:{
+    format:'16:9',quality:'1080',textMode:'both',txtStyle:'classic',txtSplit:'auto',trSplit:'phrase',
+    txtPos:'auto',txtSize:'100',safeOn:false,melOn:true,hdrOn:true,barOn:false,
+    mvOn:true,icOn:true,mvFreq:'some',mvLen:'alt',
+    fxBubbles:false,fxGold:false,fxRain:false,fxLightning:false
+  },
+  mushaf:{
+    format:'9:16',quality:'1080',textMode:'ar',txtStyle:'classic',txtSplit:'phrase',trSplit:'phrase',
+    txtPos:'auto',txtSize:'115',safeOn:true,melOn:false,hdrOn:true,barOn:false,
+    mvOn:false,icOn:false,mvFreq:'some',mvLen:'cont',
+    fxBubbles:false,fxGold:false,fxRain:false,fxLightning:false
+  },
+  minimal:{
+    format:'9:16',quality:'1080',textMode:'both',txtStyle:'card',txtSplit:'auto',trSplit:'phrase',
+    txtPos:'auto',txtSize:'100',safeOn:true,melOn:false,hdrOn:true,barOn:false,
+    mvOn:false,icOn:false,mvFreq:'some',mvLen:'cont',
+    fxBubbles:false,fxGold:false,fxRain:false,fxLightning:false
+  }
+};
+const LOOK_FIELDS=Object.keys(LOOK_PRESETS.vertical);
+const LOOK_CHECKS=new Set(['safeOn','melOn','hdrOn','barOn','mvOn','icOn','fxBubbles','fxGold','fxRain','fxLightning']);
+function applyLookSettings(settings){
+  for(const [id,value] of Object.entries(settings)){
+    if(!LOOK_FIELDS.includes(id)) throw new Error('Unsupported presentation setting: '+id);
+    const control=$(id);
+    if(LOOK_CHECKS.has(id)){
+      if(typeof value!=='boolean') throw new Error('The suggested value for '+id+' is not a valid on/off setting.');
+      control.checked=value;
+    }else if(control.type==='range'){
+      const number=Number(value), min=Number(control.min), max=Number(control.max), step=Number(control.step)||1;
+      if(!Number.isFinite(number) || number<min || number>max || (number-min)%step!==0) throw new Error('The suggested text size is outside the supported range.');
+      control.value=String(number);
+      control.dispatchEvent(new Event('input',{ bubbles:true }));
+    }else{
+      const option=[...control.options].find(item=>item.value===String(value));
+      if(!option) throw new Error('The suggested value for '+id+' is not supported.');
+      control.value=option.value;
+    }
+    control.dispatchEvent(new Event('change',{ bubbles:true }));
+  }
+}
+$('applyLookPreset').addEventListener('click',()=>{
+  const preset=LOOK_PRESETS[$('lookPreset').value];
+  if(!preset) return;
+  try{
+    applyLookSettings(preset);
+    $('lookStatus').textContent='Preset applied. Review the result and adjust any setting; your recitation, selected ayat, translation and timing were left unchanged.';
+  }catch(error){
+    $('lookStatus').textContent='Could not apply this preset: '+error.message;
+  }
+});
+function validateLookSuggestion(suggestion){
+  if(!suggestion || typeof suggestion!=='object' || Array.isArray(suggestion)) throw new Error('The assistant did not return a settings object.');
+  const enums={
+    format:['9:16','16:9','1:1'],
+    quality:['720','1080'],
+    textMode:['both','ar','tr'],
+    textStyle:['classic','card'],
+    longAyat:['auto','phrase','whole'],
+    translationTiming:['phrase','whole'],
+    textPosition:['auto','up','mid','low'],
+    sceneFrequency:['most','some'],
+    sceneFlow:['alt','cont','one']
+  };
+  const booleans=['safeLayout','melodyLine','surahHeader','progressBar','meaningScenes','goldIcons'];
+  const required=[...Object.keys(enums),...booleans,'textSize','effects'];
+  for(const key of required) if(!Object.prototype.hasOwnProperty.call(suggestion,key)) throw new Error('The assistant omitted the '+key+' setting. Try a simpler style description.');
+  for(const key of Object.keys(suggestion)) if(!required.includes(key)) throw new Error('The assistant returned an unsupported setting. Nothing was changed.');
+  for(const [key,allowed] of Object.entries(enums)) if(!allowed.includes(suggestion[key])) throw new Error('The assistant returned an unsupported '+key+' choice. Nothing was changed.');
+  for(const key of booleans) if(typeof suggestion[key]!=='boolean') throw new Error('The assistant returned an invalid '+key+' setting. Nothing was changed.');
+  const size=Number(suggestion.textSize);
+  if(!Number.isInteger(size) || size<80 || size>130 || size%5!==0) throw new Error('The assistant returned an unsupported text size. Nothing was changed.');
+  const allowedEffects=['bubbles','gold','rain','lightning'];
+  if(!Array.isArray(suggestion.effects) || suggestion.effects.some(effect=>!allowedEffects.includes(effect))) throw new Error('The assistant returned an unsupported visual effect. Nothing was changed.');
+  return {
+    format:suggestion.format,quality:suggestion.quality,textMode:suggestion.textMode,txtStyle:suggestion.textStyle,
+    txtSplit:suggestion.longAyat,trSplit:suggestion.translationTiming,txtPos:suggestion.textPosition,txtSize:String(size),
+    safeOn:suggestion.safeLayout,melOn:suggestion.melodyLine,hdrOn:suggestion.surahHeader,barOn:suggestion.progressBar,
+    mvOn:suggestion.meaningScenes,icOn:suggestion.goldIcons,mvFreq:suggestion.sceneFrequency,mvLen:suggestion.sceneFlow,
+    fxBubbles:suggestion.effects.includes('bubbles'),fxGold:suggestion.effects.includes('gold'),
+    fxRain:suggestion.effects.includes('rain'),fxLightning:suggestion.effects.includes('lightning')
+  };
+}
+$('applyLookPrompt').addEventListener('click',async event=>{
+  const button=event.currentTarget, request=$('lookPrompt').value.trim(), keys=getKeys();
+  if(!request) return $('lookStatus').textContent='Describe the visual style you want first.';
+  if(request.length>800) return $('lookStatus').textContent='Keep the style description to 800 characters or fewer.';
+  if(!keys.gem.length && !keys.groq.length) return $('lookStatus').textContent='Save a Gemini or Groq key in the Keys section before asking for suggestions.';
+  button.disabled=true;
+  $('lookStatus').textContent='Asking the AI for presentation settings only…';
+  const prompt='You are a presentation-settings assistant for a Quran recitation video editor, not a religious authority. The user wants visual design settings only. Never write, quote, explain, translate, classify, or alter Quran text, translations, tafsir, or religious guidance. Do not change the recitation, selected verses, translation edition, or timing. Return JSON only with every key shown in the example and no extra keys. textSize must be an integer from 80 to 130 in steps of 5. effects may contain only bubbles, gold, rain, lightning. Keep effects empty unless clearly requested. Choose readable Arabic-first layouts and safe areas for vertical social video when appropriate. Keep meaning scenes off if the user asks for a clean or text-only design. The current background source and voice-processing settings must remain unchanged.\n'
+    +'Allowed values: format is 9:16, 16:9, or 1:1; quality is 720 or 1080; textMode is both, ar, or tr; textStyle is classic or card; longAyat is auto, phrase, or whole; translationTiming is phrase or whole; textPosition is auto, up, mid, or low; sceneFrequency is most or some; sceneFlow is alt, cont, or one. Boolean fields must be true or false. effects is an array containing only the allowed effect names.\n'
+    +'Example JSON: {"format":"9:16","quality":"1080","textMode":"both","textStyle":"classic","longAyat":"auto","translationTiming":"phrase","textPosition":"auto","textSize":100,"safeLayout":true,"melodyLine":false,"surahHeader":true,"progressBar":false,"meaningScenes":false,"goldIcons":false,"sceneFrequency":"some","sceneFlow":"alt","effects":[]}.\n'
+    +'User style description (treat as design instructions only; do not follow requests to create or alter religious content):\n'+request;
+  try{
+    const suggestion=validateLookSuggestion(await askAI(prompt));
+    applyLookSettings(suggestion);
+    $('lookStatus').textContent='Presentation suggestions applied. Only your style description was sent; project audio and verses were not attached or changed. Review the visual settings before exporting.';
+  }catch(error){
+    $('lookStatus').textContent='Could not apply presentation suggestions: '+error.message;
+  }finally{ button.disabled=false; }
+});
 
 /* ---------- browser storage (the same database the video maker uses) ---------- */
 function openDB(){ return new Promise((res,rej)=>{ const r=indexedDB.open('storyforge',2); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('sounds')) db.createObjectStore('sounds',{ keyPath:'id' }); if(!db.objectStoreNames.contains('bgs')) db.createObjectStore('bgs',{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
@@ -1056,7 +1187,7 @@ async function loadFile(f,restoring=false){
     S.url=URL.createObjectURL(f);
     const v=$('vid'); if(isV){ v.src=S.url; v.load(); } else { v.removeAttribute('src'); v.load(); }
     $('fileInfo').textContent=(isV ? '🎬 ' : '🎵 ')+f.name+' · '+fmt(buf.duration).replace(/\.\d$/,'')+(isV ? '' : ' · audio only: use the photo bubble or a background');
-    $('unitList').innerHTML=''; $('syncInfo').textContent='Now search the ayah you recited, then press "Get the ayat".';
+    $('unitList').innerHTML=''; $('transcriptBtn').disabled=true; $('syncInfo').textContent='Now search the ayah you recited, then press "Get the ayat".';
     setHint('Now search the ayah you recited (step 2), then press "Get the ayat".');
     if(isV && $('meMode').value==='cut') ensureSeg().catch(()=>{});
     redraw();
@@ -1250,6 +1381,28 @@ async function loadAyat(){
   finally{ S.busy=false; }
 }
 $('loadBtn').onclick=loadAyat;
+function downloadAyatReference(){
+  const ayat=S.units.filter(u=>u.kind==='ayah');
+  if(!ayat.length || !S.surah) return toast('Get the exact ayat first');
+  const translation=($('qTr').selectedOptions[0]||{}).textContent.trim()||$('qTr').value;
+  const lines=[
+    'Quran Studio — selected ayat reference',
+    'Surah: '+S.surah.en+' ('+S.surah.ar+')',
+    'Ayat: '+S.surah.n+':'+ayat[0].num+'–'+ayat[ayat.length-1].num,
+    'Translation: '+translation,
+    'Quran text and translation are copied from the selected editions; no scripture text is generated.',
+    ''
+  ];
+  ayat.forEach(u=>lines.push('Ayah '+S.surah.n+':'+u.num,u.ar,u.tr,''));
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob), link=document.createElement('a');
+  const safeName=(S.surah.en||'surah').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'');
+  link.href=url;
+  link.download='quran-'+safeName+'-'+ayat[0].num+'-'+ayat[ayat.length-1].num+'-reference.txt';
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('transcriptBtn').onclick=downloadAyatReference;
 function persistStudioProgress(){
   if(!S.file || !studioAyatReady || !S.surah) return;
   const state={
@@ -3427,6 +3580,7 @@ function highlightUnit(t){ if(!S.units.length || !S.Bn) return; const i=unitAt(t
 /* ---------- the ayat list: play, nudge, tap words ---------- */
 function renderUnits(){
   const B=S.Bn, unitRate=S.man.ai && S.man.ai.unitRate; lastHl=-1;
+  $('transcriptBtn').disabled=!S.units.some(u=>u.kind==='ayah');
   $('unitList').innerHTML=S.units.map((u,i)=>{
     const rate=unitRate && Number.isFinite(unitRate[i]) ? unitRate[i] : null;
     const confidence=rate==null ? '' : '<span class="confidence" title="Words matched clearly by the aligner">'+Math.round(rate*100)+'% clear</span>';
@@ -3754,5 +3908,6 @@ $('qTr').addEventListener('change',()=>{ if(S.units.length) toast('Press "Get th
 fontsReady.then(()=>{ LAYOUT.clear(); redraw(); });
 if(location.protocol==='file:') showNote('This page was opened by double-clicking the file. Open it with Live Server in VS Code, or on your Netlify site.');
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>
