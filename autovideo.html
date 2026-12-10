@@ -183,7 +183,7 @@ aside>*,.box>*{flex-shrink:0}
   <div class="row"><button class="mini" id="ideaSampleBtn" type="button">🎲 Load next sample idea</button></div>
   <div class="ptext">Click again to rotate through ideas. Your topic is replaced only after you confirm.</div>
   <div class="row" id="typeRow">
-    <div><div class="label">Type</div><select id="vtype"><option value="explainer">Faceless explainer</option><option value="list">Top list (e.g. 5 tips)</option><option value="story">Story narration</option><option value="motivation">Motivational</option><option value="promo">Product / business promo</option></select></div>
+    <div><div class="label">Type</div><select id="vtype"><option value="explainer">Faceless explainer</option><option value="list">Top list (e.g. 5 tips)</option><option value="story">Story narration</option><option value="motivation">Motivational</option><option value="promo">Product / business promo</option><option value="ad">E-commerce Ad (Pippit style)</option></select></div>
     <div><div class="label">Length</div><select id="vlen"><option value="30">About 30 s</option><option value="60" selected>About 60 s</option><option value="90">About 90 s</option><option value="180">About 3 min</option></select></div>
   </div>
   <div><div class="label">Shape</div><select id="format"><option value="9:16">Vertical 9:16 (TikTok, Reels, Shorts, Status)</option><option value="16:9">Wide 16:9 (YouTube)</option><option value="1:1">Square 1:1</option></select></div>
@@ -215,6 +215,8 @@ aside>*,.box>*{flex-shrink:0}
   </div>
   <div class="hidden" id="ownBox">
     <textarea id="ownScript" rows="7" placeholder="Paste or type your script. Every sentence or two becomes a scene."></textarea>
+    <label class="pick">📄 Import PDF, text, or Markdown<input type="file" id="scriptImport" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" hidden></label>
+    <div class="ptext" id="scriptImportStatus" role="status" aria-live="polite" style="margin:0">PDF text is extracted in this browser. Scanned PDFs need OCR and are not supported here.</div>
     <div class="row"><button class="mini" id="ownSampleBtn" type="button">🎲 Load next sample script</button></div>
   </div>
   <div class="box" id="recordScriptBox">
@@ -264,7 +266,19 @@ aside>*,.box>*{flex-shrink:0}
     <details><summary class="ptext" style="cursor:pointer;margin:0">Already have a Pexels key? (optional)</summary>
       <input type="text" id="pkey" placeholder="Pexels API key" autocomplete="off" spellcheck="false">
     </details>
-    <div><div class="label">People in clips</div><select id="people"><option value="nowomen">Avoid women</option><option value="none">No people at all</option><option value="any">Any clips</option></select></div>
+    <div><div class="label">People in clips</div><select id="people">
+      <option value="nowomen">Avoid women</option>
+      <option value="islamic">Islamic/Modest (hijab, modest dress)</option>
+      <option value="none">No people at all</option>
+      <option value="any">Any clips</option>
+    </select></div>
+    <div><div class="label">Visual Style</div><select id="vstyle">
+      <option value="cinematic">Realistic Cinematic</option>
+      <option value="cartoon">Cartoon / Animation</option>
+      <option value="stickman">Stick Figure / Doodle</option>
+      <option value="3d">3D Rendered</option>
+      <option value="flat">Flat Illustration</option>
+    </select></div>
   </div>
   <div class="row">
     <div><div class="label">Change picture every</div><select id="shotLen"><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="0">Once per sentence</option></select></div>
@@ -273,9 +287,9 @@ aside>*,.box>*{flex-shrink:0}
   <div class="box">
     <div class="label" style="margin:0">My background library</div>
     <div class="stack keyrow" style="gap:6px">
-      <div class="label">Pixabay API key · <a class="ptext" href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">get one free</a></div>
-      <input type="text" id="xkey" placeholder="Paste your free Pixabay API key" autocomplete="off" spellcheck="false">
-      <div class="ptext" style="margin:0">Saved in this browser; used for stock footage when selected.</div>
+      <div class="label">Pixabay API keys · one per line · <a class="ptext" href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">get one free</a></div>
+      <textarea id="xkey" class="keys" rows="3" placeholder="Paste your Pixabay API keys here, one per line" autocomplete="off" spellcheck="false"></textarea>
+      <div class="ptext" style="margin:0">Keys are rotated automatically to avoid daily limits. Saved in this browser.</div>
     </div>
     <label class="pick">🖼️ Add my photos or videos<input type="file" id="bgAdd" accept="image/*,video/*" multiple hidden></label>
     <div class="chips" id="myBgList"></div>
@@ -355,6 +369,7 @@ const KEYS={ pexels:'forge:pexelsKey', pixabay:'forge:pixabayKey', gemini:'forge
 const GBASE='https://generativelanguage.googleapis.com/v1beta/', QBASE='https://api.groq.com/openai/v1/';
 const FORMATS={ '9:16':[1080,1920], '16:9':[1920,1080], '1:1':[1080,1080] };
 const VOICES=[['am_michael','Michael: calm US male'],['am_fenrir','Fenrir: deep US male'],['am_puck','Puck: upbeat US male'],['bm_george','George: British male'],['bm_fable','Fable: British storyteller (male)'],['af_heart','Heart: warm US female'],['af_bella','Bella: lively US female'],['af_nicole','Nicole: soft US female'],['af_sarah','Sarah: clear US female'],['bf_emma','Emma: British female'],['bf_isabella','Isabella: British female']];
+const VOICE_OPTS='<option value="">Default voice</option>'+VOICES.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
 const TYPES={ explainer:'faceless educational explainer', list:'top-list countdown', story:'story narration', motivation:'motivational speech', promo:'product or business promo' };
 const IDEA_SAMPLES=[
   {topic:'Three small habits that make studying feel less overwhelming',script:'Start with one clear goal, not a perfect schedule. Put your phone out of reach for ten minutes. Take a short break, then repeat. Which habit would help you most? Tell us below.'},
@@ -428,18 +443,26 @@ $('voice').value=localStorage.getItem(KEYS.voice)||'am_michael';
 $('voice').onchange=()=>localStorage.setItem(KEYS.voice,$('voice').value);
 $('people').value=localStorage.getItem(KEYS.people)||'nowomen';
 $('people').onchange=()=>{ localStorage.setItem(KEYS.people,$('people').value); scenes.forEach(s=>{ s.results=null; s.pick=-1; }); if(scenes.length){ renderScenes(); toast('Clips will be searched again with this setting'); } };
-const PERSIST=['presMode','nameTag','introOn','channel','outroLine','hlOn','xfOn','cineOn','duck','musicVol','capStyle','wpc','quality','mlang','mmodel','fxPreset','fxPitch','fxEcho','fxRoom','fxWarm','fxClear','fxClean','fxLevel','qSurah','qFrom','qTo','qAudh','qBism','qCap','shotLen','emojiMode','vidSrc','biStyle'];
+$('vstyle').onchange=()=>{ scenes.forEach(s=>{ s.results=null; s.pick=-1; }); if(scenes.length){ renderScenes(); toast('Clips will be searched again with this style'); } };
+const PERSIST=['presMode','nameTag','introOn','channel','outroLine','hlOn','xfOn','cineOn','duck','musicVol','capStyle','wpc','quality','mlang','mmodel','fxPreset','fxPitch','fxEcho','fxRoom','fxWarm','fxClear','fxClean','fxLevel','qSurah','qFrom','qTo','qAudh','qBism','qCap','shotLen','emojiMode','vidSrc','biStyle','vstyle'];
 PERSIST.forEach(id=>{
   const el=$(id), k='forge:set:'+id, v=localStorage.getItem(k);
   if(v!==null){ if(el.type==='checkbox') el.checked=v==='1'; else el.value=v; }
   const save=()=>localStorage.setItem(k, el.type==='checkbox' ? (el.checked?'1':'0') : el.value);
   el.addEventListener('change',save); el.addEventListener('input',save);
 });
-[['pkey','pexels'],['xkey','pixabay'],['gkey','gemini'],['qkey','groq']].forEach(([id,k])=>{ $(id).value=localStorage.getItem(KEYS[k])||''; });
+[['pkey','pexels'],['xkey','pixabay'],['gkey','gemini'],['qkey','groq']].forEach(([id,k])=>{
+  $(id).value=localStorage.getItem(KEYS[k])||'';
+  if(k==='pixabay' && $(id).value) POOLS.pixabay.keys=$(id).value.split(/[\s,;]+/).filter(Boolean);
+});
 $('provider').value=localStorage.getItem(KEYS.provider)||'gemini';
 $('provider').onchange=()=>localStorage.setItem(KEYS.provider,$('provider').value);
 $('pkey').addEventListener('input',()=>localStorage.setItem(KEYS.pexels,$('pkey').value.trim()));
-$('xkey').addEventListener('input',()=>localStorage.setItem(KEYS.pixabay,$('xkey').value.trim()));
+$('xkey').addEventListener('input',()=>{
+  const val=$('xkey').value.trim();
+  localStorage.setItem(KEYS.pixabay,val);
+  POOLS.pixabay.keys=val.split(/[\s,;]+/).filter(Boolean);
+});
 let gT=0, qT=0;
 $('gkey').addEventListener('input',()=>{ localStorage.setItem(KEYS.gemini,$('gkey').value.trim()); keyStatus('gemini'); clearTimeout(gT); gT=setTimeout(()=>loadGemini().catch(e=>toast('Gemini: '+e.message)),900); });
 $('qkey').addEventListener('input',()=>{ localStorage.setItem(KEYS.groq,$('qkey').value.trim()); keyStatus('groq'); clearTimeout(qT); qT=setTimeout(()=>loadGroq().catch(e=>toast('Groq: '+e.message)),900); });
@@ -1485,10 +1508,15 @@ function pickFile(v,W,H){
 }
 const CLIP_CACHE=new Map();
 const WOMEN=/\b(woman|women|girl|girls|female|females|lady|ladies|bikini|swimsuit|swimwear|lingerie|underwear|sexy|model|models|beauty|bride|dancer|yoga|fitness)\b/;
+const MODEST=/\b(hijab|abaya|niqab|burka|jilbab|modest|scarf|muslim|headscarf|khimar)\b/;
 const PEOPLE=/\b(people|person|persons|man|men|boy|boys|guy|guys|child|children|kid|kids|baby|family|couple|crowd|human|portrait|face|businessman|businesswoman|worker|workers|student|students|teacher|doctor)\b/;
 function peopleOk(v){
   const mode=$('people').value; if(mode==='any') return true;
   const t=String(v.tags||'').toLowerCase().replace(/[-_\/.,]/g,' ');
+  if(mode==='islamic'){
+    if(WOMEN.test(t) && !MODEST.test(t)) return false;
+    return true;
+  }
   if(WOMEN.test(t)) return false;
   if(mode==='none' && PEOPLE.test(t)) return false;
   return true;
@@ -1496,13 +1524,31 @@ function peopleOk(v){
 const PXB_CACHE='forge:pixabayCache2';
 function cacheGet(q){ try{ const c=JSON.parse(localStorage.getItem(PXB_CACHE)||'{}'), e=c[q]; return e && Date.now()-e.t<864e5 ? e.r : null; }catch{ return null; } }
 function cachePut(q,r){ try{ const c=JSON.parse(localStorage.getItem(PXB_CACHE)||'{}'), now=Date.now(); for(const k in c) if(now-c[k].t>864e5) delete c[k]; c[q]={ t:now, r }; localStorage.setItem(PXB_CACHE,JSON.stringify(c)); }catch{} }
+
+const POOLS={
+  pixabay:{ keys:[], idx:0, rest:{} }
+};
+function getPoolKey(p){
+  const P=POOLS[p], now=Date.now();
+  if(!P.keys.length) return '';
+  for(let i=0; i<P.keys.length; i++){
+    const k=P.keys[P.idx]; P.idx=(P.idx+1)%P.keys.length;
+    if(!P.rest[k] || now>P.rest[k]) return k;
+  }
+  return '';
+}
+function markRest(p,k,ms){ POOLS[p].rest[k]=Date.now()+(ms||36e5); localStorage.setItem('forge:'+p+'Rest',JSON.stringify(POOLS[p].rest)); }
+try{ for(const p in POOLS) POOLS[p].rest=JSON.parse(localStorage.getItem('forge:'+p+'Rest')||'{}'); }catch{}
+
 async function pixabayVideos(query){
   const q=query.trim().toLowerCase().slice(0,100), hit=cacheGet(q); if(hit) return hit;
-  const qs='videos/?key='+encodeURIComponent($('xkey').value.trim())+'&q='+encodeURIComponent(q)+'&per_page=20&safesearch=true&video_type=film';
+  const key=getPoolKey('pixabay');
+  if(!key) throw new Error('all Pixabay keys are currently waiting for their limit to reset');
+  const qs='videos/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&per_page=20&safesearch=true&video_type=film';
   let res=await fetch('https://pixabay.com/api/'+qs).catch(()=>null);
   if(!res) res=await fetch('/pixabay-api/'+qs).catch(()=>null);
   if(!res) throw new Error('could not reach Pixabay. Check your internet');
-  if(res.status===429) throw new Error('the Pixabay limit was reached (100 searches per minute). Wait a minute and try again');
+  if(res.status===429){ markRest('pixabay',key,61000); throw new Error('Pixabay limit reached for this key'); }
   if(!res.ok){
     const t=(await res.text().catch(()=>'')).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160);
     if(/key/i.test(t) || res.status===401 || res.status===403) throw new Error('the Pixabay key was not accepted (Pixabay said: "'+(t || 'error '+res.status)+'")');
@@ -1527,11 +1573,29 @@ async function pexelsVideos(query){
   return ((await res.json()).videos||[]).filter(v=>v.duration>=3 && mp4s(v).length).map(v=>({ id:'p'+v.id, image:v.image, duration:v.duration, user:v.user && v.user.name, url:v.url, src:'Pexels', tags:String(v.url||'').split('/video/')[1]||'', files:mp4s(v).map(f=>({ link:f.link, width:f.width, height:f.height })) }));
 }
 async function searchOnce(query){
-  const x=$('xkey').value.trim(), p=$('pkey').value.trim();
+  const style=$('vstyle').value;
+  let suffix='';
+  if(style==='cartoon') suffix=' cartoon animation 2d';
+  if(style==='stickman') suffix=' stickman doodle whiteboard drawing';
+  if(style==='3d') suffix=' 3d render CGI';
+  if(style==='flat') suffix=' flat illustration vector';
+  const modest=$('people').value==='islamic' ? ' hijab modest muslim' : '';
+  const q=query+suffix+modest;
+
+  const x=POOLS.pixabay.keys.length, p=$('pkey').value.trim();
   if(!x && !p) throw new Error('paste your free Pixabay key in step 4');
   let firstErr=null;
-  if(x){ try{ const r=(await pixabayVideos(query)).filter(peopleOk); if(r.length || !p) return r; }catch(e){ if(!p) throw e; firstErr=e; } }
-  try{ return (await pexelsVideos(query)).filter(peopleOk); }catch(e){ throw firstErr || e; }
+  if(x){
+    try{
+      let r=[];
+      for(let a=0; a<Math.min(3,x); a++){
+        try{ r=(await pixabayVideos(q)).filter(peopleOk); break; }
+        catch(e){ if(!/limit/i.test(e.message)) throw e; if(a===x-1) throw e; }
+      }
+      if(r.length || !p) return r;
+    }catch(e){ if(!p) throw e; firstErr=e; }
+  }
+  try{ return (await pexelsVideos(q)).filter(peopleOk); }catch(e){ throw firstErr || e; }
 }
 async function footageSearch(query){
   let r=await searchOnce(query);
@@ -1566,6 +1630,7 @@ function cardHtml(sc,i){
   else if(!sc.results.length) clips='<div class="muted">No stock clip found, so '+backup+' will be used. Or try simpler words like "mosque", "night sky" or "nature" and click 🔍.</div>';
   else clips='<div class="clips">'+sc.results.map((v,k)=>'<div class="clip'+(k===sc.pick?' on':'')+'" data-k="'+k+'" title="Video by '+esc(v.user || v.src)+' on '+esc(v.src)+'"><img src="'+esc(v.image)+'" alt="" loading="lazy"><span>'+v.duration+'s</span></div>').join('')+'</div>';
   const sfx=soundList.length ? '<select class="s-sfx" title="Extra sound for this scene">'+sfxOptions(sc.sfx)+'</select>' : '';
+  const voice='<select class="s-v" title="Voice for this scene">'+VOICE_OPTS+'</select>';
   const q='<input type="text" class="q" value="'+esc(sc.search)+'" placeholder="footage search words"><button class="mini s-search" title="Search clips">🔍</button>';
   if(sc.quran){
     const u=sc.quran;
@@ -1579,17 +1644,36 @@ function cardHtml(sc,i){
   const card=sc.cardOpen ? '<div class="cardbox"><div class="label" style="margin:0">Verse / hadith card · paste the exact text yourself</div>'
     +'<textarea class="s-ar" dir="rtl" rows="2" placeholder="Arabic text (optional)">'+esc(sc.cardAr)+'</textarea>'
     +'<textarea class="s-tr" rows="2" placeholder="Translation and reference, e.g. (Quran 65:2)">'+esc(sc.cardTr)+'</textarea></div>' : '';
-  return '<div class="sc" data-id="'+sc.id+'"><div class="sc-top"><b>Scene '+(i+1)+'</b>'+time+q+sfx+'<button class="mini s-card'+(sc.cardOpen?' on':'')+'" title="Verse or hadith card">📜</button>'+moveDel+'</div>'
+  const voiceEl=isM ? '' : voice;
+  return '<div class="sc" data-id="'+sc.id+'"><div class="sc-top"><b>Scene '+(i+1)+'</b>'+time+q+sfx+voiceEl+'<button class="mini s-card'+(sc.cardOpen?' on':'')+'" title="Verse or hadith card">📜</button>'+moveDel+'</div>'
     +'<textarea class="s-text" rows="2"'+(isM ? ' dir="auto" title="Fix any wrong word here. This changes the captions only, not the sound."' : '')+'>'+esc(sc.text)+'</textarea>'+card+clips+'</div>';
 }
 function renderScenes(){
   const isM=scenes.some(s=>s.t0!=null), isQ=scenes.some(s=>s.quran);
   $('scenes').innerHTML=scenes.length ? scenes.map(cardHtml).join('')+(isM ? '' : '<button class="mini" id="addScene">+ Add a scene</button>') : '<div class="muted">Your scenes appear here after the script is written or your file is listened to.</div>';
   if(scenes.length){
-    $('hint').textContent=scenes.length+(isQ ? ' parts · press ▶ to check each ayah, ⏪ ⏩ to fine-tune, then render' : ' scenes · '+(isM ? 'fix any caption word, change footage, then render' : 'edit anything, then render'));
-    $('renderBtn').textContent=resultBlob ? '🎬 Render again with my edits' : '🎬 Make the video with these scenes';
-    show('renderBtn');
-  }else hide('renderBtn');
+      for(const sc of scenes){
+        const el=$('scenes').querySelector('[data-id="'+sc.id+'"]');
+        if(!el) continue;
+        const vsel=el.querySelector('.s-v'); if(vsel) vsel.value=sc.voice||'';
+      }
+      const btn=document.createElement('button'); btn.id='aiRefineBtn'; btn.className='mini primary'; btn.style.marginTop='10px'; btn.textContent='✨ Refine project with AI Agent';
+      btn.onclick=()=>{
+        const assistant=document.querySelector('.forge-ai-open');
+        if(assistant){
+          assistant.click();
+          const brief=document.getElementById('forge-ai-brief');
+          if(brief){
+            brief.value='Refine these scenes to be more engaging. Improve the script and suggest better footage keywords.\n\nProject: '+$('topic').value+'\nScenes:\n'+scenes.map((s,i)=>(i+1)+'. '+s.text).join('\n');
+            brief.focus();
+          }
+        }
+      };
+      if(!$('aiRefineBtn')) $('scenes').appendChild(btn);
+      $('hint').textContent=scenes.length+(isQ ? ' parts · press ▶ to check each ayah, ⏪ ⏩ to fine-tune, then render' : ' scenes · '+(isM ? 'fix any caption word, change footage, then render' : 'edit anything, then render'));
+      $('renderBtn').textContent=resultBlob ? '🎬 Render again with my edits' : '🎬 Make the video with these scenes';
+      show('renderBtn');
+     }else hide('renderBtn');
 }
 function renderOne(sc){ const el=$('scenes').querySelector('[data-id="'+sc.id+'"]'); if(el) el.outerHTML=cardHtml(sc,scenes.indexOf(sc)); }
 const sceneOf=el=>scenes.find(s=>s.id===+el.closest('.sc')?.dataset.id);
@@ -1600,6 +1684,7 @@ $('scenes').addEventListener('input',e=>{
   if(c.contains('s-ar')) sc.cardAr=e.target.value;
   if(c.contains('s-tr')) sc.cardTr=e.target.value;
   if(c.contains('s-sfx')) sc.sfx=e.target.value;
+  if(c.contains('s-v')) sc.voice=e.target.value;
 });
 $('scenes').addEventListener('click',e=>{
   if(busy) return;
@@ -1914,9 +1999,9 @@ async function render(){
   const q=+$('quality').value, [BW,BH]=FORMATS[$('format').value], k=q/Math.min(BW,BH), W=Math.round(BW*k/2)*2, H=Math.round(BH*k/2)*2, m=Math.min(W,H), vert=W<H;
 
   if(!md){
-    const t=await getTTS(), voice=$('voice').value, speed=+$('speed').value;
+    const t=await getTTS(), globalVoice=$('voice').value, speed=+$('speed').value;
     for(let i=0;i<scenes.length;i++){
-      check(); const sc=scenes[i], key=voice+'|'+speed+'|'+sc.text.trim();
+      check(); const sc=scenes[i], voice=sc.voice||globalVoice, key=voice+'|'+speed+'|'+sc.text.trim();
       setP(0.05+0.25*i/scenes.length,'Recording the voice… scene '+(i+1)+' of '+scenes.length);
       if(sc.audioKey!==key){ const a=await t.generate(sc.text.trim(),{ voice, speed }); sc.audio={ data:a.audio, rate:a.sampling_rate }; sc.audioKey=key; }
     }
@@ -2185,6 +2270,10 @@ async function render(){
     ctx.shadowColor='transparent';
     ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.clip();
     const iw=photoImg.naturalWidth, ih=photoImg.naturalHeight, s=Math.max(2*R/iw,2*R/ih), dw=iw*s, dh=ih*s;
+    ctx.translate(cx,cy);
+    ctx.rotate(0.04*lvl*Math.sin(tt*Math.PI*3));
+    ctx.scale(1+0.03*lvl, 1+0.08*lvl); // Vertical stretch for "talking" illusion
+    ctx.translate(-cx,-cy);
     ctx.drawImage(photoImg,cx-dw/2,clamp(cy-dh*0.42,cy+R-dh,cy-R),dw,dh);
     ctx.restore();
     if(tagText){
@@ -2273,6 +2362,24 @@ async function render(){
               : md ? 'Your video is ready! Only the sound from your file was kept, with new visuals and captions. Fix any caption word or clip below, then click "Render again", or download it.'
               : 'Your video is ready! Play it on the right. Change any scene below it and click "Render again", or download it.')+extra,'ok');
 }
+
+/* ---------- Agent Orchestration (InVideo style) ---------- */
+window.applyForgePlan=function(plan){
+  if(busy) return toast('The tool is busy rendering.');
+  try{
+    if(plan.topic) $('topic').value=plan.topic;
+    if(plan.vtype) $('vtype').value=plan.vtype;
+    if(plan.vlen) $('vlen').value=plan.vlen;
+    if(plan.format) $('format').value=plan.format;
+    if(plan.voice) $('voice').value=plan.voice;
+    if(plan.scenes && plan.scenes.length){
+      scenes=plan.scenes.map(s=>({ id:nextId++, text:s.text, search:s.search||'', voice:s.voice||'' }));
+      renderScenes();
+    }
+    toast('AI plan applied to the project! Review the scenes below.');
+  }catch(e){ toast('Could not apply the AI plan: '+e.message); }
+};
+
 async function runTask(fn){
   if(busy) return;
   cancelled=false; setBusy(true); hide('note'); show('prog'); setP(0,'Starting…'); $('prog').scrollIntoView({ behavior:'smooth', block:'center' });

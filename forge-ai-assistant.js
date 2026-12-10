@@ -119,8 +119,10 @@
   var resultRow = node('div', { className: 'forge-ai-row' });
   var copy = node('button', { type: 'button' }, 'Copy draft');
   var insert = node('button', { type: 'button' }, 'Put in a tool text field');
+  var apply = node('button', { type: 'button', className: 'forge-ai-primary', style: 'display:none' }, '✨ Apply to Project');
   resultRow.appendChild(copy);
   resultRow.appendChild(insert);
+  resultRow.appendChild(apply);
   panel.appendChild(resultRow);
   var status = node('div', { className: 'forge-ai-status', role: 'status', 'aria-live': 'polite' });
   panel.appendChild(status);
@@ -205,7 +207,7 @@
         signal: controller.signal,
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: 'You are the content assistant for a creative tool. Use the supplied tool name, page sections, and form labels to understand what the tool can do. Produce ready-to-use text, a script, prompt, or data for this exact tool, not vague advice. Respect any output format implied by the visible fields. Do not claim to execute the tool. Keep the response concise and clearly usable. For Quran, hadith, dua, or other sacred text, never invent or alter source wording; use only exact text supplied by the user and otherwise return visual/layout guidance with a clear reminder to verify.' }]
+            parts: [{ text: 'You are the content assistant for a creative tool. Use the supplied tool name, page sections, and form labels to understand what the tool can do. Produce ready-to-use text, a script, prompt, or data for this exact tool, not vague advice. Respect any output format implied by the visible fields. Do not claim to execute the tool. Keep the response concise and clearly usable.\n\nFor "StoryForge" or "Video Studio", you are an AI Video Agent. If the user wants a full project, you MUST return a valid JSON object wrapped in ```json blocks. The JSON should have: "topic", "vtype" (explainer, list, story, motivation, promo), "vlen" (30, 60, 90, 180), "format" (9:16, 16:9, 1:1), "voice" (e.g. am_michael, af_heart, bm_george, etc.), and "scenes" (an array of objects with "text" and optional "search" keywords and "voice").\n\nFor Quran, hadith, dua, or other sacred text, never invent or alter source wording; use only exact text supplied by the user and otherwise return visual/layout guidance with a clear reminder to verify.' }]
           },
           contents: [{ role: 'user', parts: [{ text: pageContext() + '\n\nUser request:\n' + request }] }],
           generationConfig: { temperature: 0.65, maxOutputTokens: 1400 }
@@ -224,6 +226,7 @@
         throw new Error(blocked ? 'Gemini blocked this request (' + blocked + '). Rephrase it.' : 'Gemini returned no draft.');
       }
       result.value = text;
+      apply.style.display = (window.applyForgePlan && /```json|{.*"scenes":/s.test(text)) ? 'inline-block' : 'none';
       setStatus('Draft ready. Review it, then copy or place it in a tool text field.');
     } catch (error) {
       setStatus(error && error.name === 'AbortError' ? 'Draft failed: Gemini did not answer within 60 seconds.' :
@@ -266,5 +269,18 @@
     target.dispatchEvent(new Event('input', { bubbles: true }));
     target.dispatchEvent(new Event('change', { bubbles: true }));
     setStatus('Draft placed in ' + (target.getAttribute('aria-label') || target.placeholder || target.id || 'the first matching text field') + '. Review before running the tool.');
+  });
+
+  apply.addEventListener('click', function () {
+    if (!result.value || !window.applyForgePlan) return;
+    try {
+      var jsonStr = result.value;
+      var match = jsonStr.match(/```json\s*([\s\S]*?)\s*```/) || [null, jsonStr];
+      var plan = JSON.parse(match[1]);
+      window.applyForgePlan(plan);
+      setStatus('AI plan applied to the tool!');
+    } catch (e) {
+      setStatus('Could not parse the AI plan. Check the draft for valid JSON.');
+    }
   });
 })();
