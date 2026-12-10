@@ -224,10 +224,12 @@ function setVal(id,v){
 function syncUI(){
   const kp=document.getElementById('keepPic'), more=document.getElementById('peMore'); if(!kp) return;
   if(more) more.classList.toggle('hidden',!kp.checked);
+  const mediaBox=document.getElementById('mediaBox');
+  const hideMediaOptions=kp.checked && !!mediaBox && !mediaBox.classList.contains('hidden');
   for(const [id,how] of HIDE_WHEN_PIC){
     const el=document.getElementById(id); if(!el) continue;
     const box=how==='self' ? el : how==='parent' ? el.parentElement : how==='row' ? el.closest('.row') : el.closest('label');
-    if(box) box.classList.toggle('pe-hide',kp.checked);
+    if(box) box.classList.toggle('pe-hide',hideMediaOptions);
   }
 }
 function applyKind(k){
@@ -308,6 +310,7 @@ export function mountUI(){
     el.addEventListener('change',save); el.addEventListener('input',save);
   }
   const kp=document.getElementById('keepPic'), kind=document.getElementById('peKind');
+  window.addEventListener('forge:source-mode-change',syncUI);
   kp.addEventListener('change',e=>{
     if(e.isTrusted){
       const cs=document.getElementById('capStyle'), ml=document.getElementById('mlang'), quran=ml && ml.value==='quran';

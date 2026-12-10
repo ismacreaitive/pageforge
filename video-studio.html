@@ -31,13 +31,17 @@ iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
   <a class="home-link" href="index.html">← All tools</a>
 </header>
 <main>
-  <div class="intro">Create narrated videos from an idea, script, or recording—or switch to a focused animated top-countdown workflow.</div>
+  <div class="intro">Create a narrated video, record a voice-led Whiteboard lesson, or build an animated top countdown.</div>
   <div class="tabs" role="tablist" aria-label="Video workflows">
     <button id="autoTab" type="button" role="tab" aria-selected="true" aria-controls="autoPanel">Auto Video</button>
+    <button id="whiteboardTab" type="button" role="tab" aria-selected="false" aria-controls="whiteboardPanel">Whiteboard</button>
     <button id="countdownTab" type="button" role="tab" aria-selected="false" aria-controls="countdownPanel">Top Countdown</button>
   </div>
   <section id="autoPanel" class="workspace" role="tabpanel" aria-labelledby="autoTab">
     <iframe id="autoFrame" title="Auto Video workflow" src="autovideo.html?embed=1"></iframe>
+  </section>
+  <section id="whiteboardPanel" class="workspace" role="tabpanel" aria-labelledby="whiteboardTab" hidden>
+    <iframe id="whiteboardFrame" title="Whiteboard voice video workflow" data-src="autovideo.html?embed=1&amp;mode=whiteboard"></iframe>
   </section>
   <section id="countdownPanel" class="workspace" role="tabpanel" aria-labelledby="countdownTab" hidden>
     <iframe id="countdownFrame" title="Top Countdown workflow" data-src="top-countdown.html?embed=1"></iframe>
@@ -47,6 +51,7 @@ iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 (() => {
   const tabs = {
     auto: {button: document.getElementById('autoTab'), panel: document.getElementById('autoPanel')},
+    whiteboard: {button: document.getElementById('whiteboardTab'), panel: document.getElementById('whiteboardPanel')},
     countdown: {button: document.getElementById('countdownTab'), panel: document.getElementById('countdownPanel')}
   };
 
@@ -58,7 +63,8 @@ iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
       tab.panel.hidden = !active;
     }
 
-    const frame = selected === 'countdown' ? document.getElementById('countdownFrame') : null;
+    const frame = selected === 'countdown' ? document.getElementById('countdownFrame')
+      : selected === 'whiteboard' ? document.getElementById('whiteboardFrame') : null;
     if (frame && !frame.getAttribute('src')) frame.src = frame.dataset.src;
 
     if (updateAddress) {
@@ -69,18 +75,23 @@ iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
     }
   }
 
-  document.getElementById('autoTab').addEventListener('click', () => selectMode('auto', true));
-  document.getElementById('countdownTab').addEventListener('click', () => selectMode('countdown', true));
+  for (const [mode, tab] of Object.entries(tabs)) {
+    tab.button.addEventListener('click', () => selectMode(mode, true));
+  }
   document.querySelector('.tabs').addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const mode = event.key === 'ArrowLeft' ? 'auto' : 'countdown';
-    tabs[mode].button.focus();
-    selectMode(mode, true);
+    const modes = Object.keys(tabs);
+    const current = modes.findIndex(mode => tabs[mode].button.getAttribute('aria-selected') === 'true');
+    const offset = event.key === 'ArrowRight' ? 1 : -1;
+    const next = modes[(current + offset + modes.length) % modes.length];
+    tabs[next].button.focus();
+    selectMode(next, true);
   });
 
   selectMode(new URLSearchParams(location.search).get('mode') || 'auto', false);
 })();
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

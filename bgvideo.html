@@ -391,5 +391,6 @@ $('runBtn').onclick=async()=>{
 $('downloadBtn').onclick=()=>{ if(!resultBlob) return; const a=document.createElement('a'); a.href=resultUrl; a.download=resultName; document.body.appendChild(a); a.click(); a.remove(); };
 Bridge.take(document.querySelector('aside')).then(f=>{ if(f) loadFile(f); });
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

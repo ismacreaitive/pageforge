@@ -34,6 +34,9 @@ input,select{background:var(--panel2);border:1px solid var(--line);color:var(--t
 .scenehead b{flex:1}
 .scenehead .btn{flex:0 0 auto;width:auto;padding:6px 10px;font-size:13px}
 .pillgrouplabel{display:block;margin:10px 0 4px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.letter-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;direction:rtl;margin-top:8px}
+.letter-chip{min-height:54px;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);font:700 25px Amiri,"Traditional Arabic",serif;cursor:pointer}
+.letter-chip:hover,.letter-chip:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
 .quickrow{display:flex;gap:8px;margin-top:8px}
 .quickrow .btn{flex:1}
 input[type=file]{padding:6px}
@@ -68,6 +71,12 @@ input[type=file]{padding:6px}
       <button class="btn gold" id="quickBuildBtn" type="button">✨ Quick Build (+5)</button>
     </div>
     <div id="presetLibrary" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Practice single letters</h2>
+    <small>Choose a letter to add it as its own scene. Its name and whether it connects forward appear with it.</small>
+    <div id="alphabetLibrary" class="letter-grid" dir="rtl" lang="ar" aria-label="Arabic letters"></div>
   </div>
 
   <div class="card">
@@ -264,6 +273,26 @@ const LETTER_INFO = {
   'ي':{name:'Ya', connects:true}, 'ء':{name:'Hamza', connects:false},
   'ة':{name:'Ta Marbuta', connects:false}
 };
+const ALPHABET_ORDER = ['ا','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','ه','و','ي','ء','ة','أ','إ','آ'];
+function renderAlphabetLibrary(){
+  const box=$('alphabetLibrary');
+  ALPHABET_ORDER.forEach(letter=>{
+    const info=LETTER_INFO[letter];
+    if(!info) return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='letter-chip';
+    button.textContent=letter;
+    button.title=info.name;
+    button.setAttribute('aria-label',info.name+' — add single-letter scene');
+    button.addEventListener('click',()=>{
+      const joining=info.connects ? 'Connects to the next letter' : 'Does not connect to the next letter';
+      addScene(letter,info.name,joining);
+      toast('✓ Added '+info.name);
+    });
+    box.appendChild(button);
+  });
+}
 
 /* ===== vowel mark (harakat) names, for the caption ===== */
 const HARAKAT_INFO = {
@@ -319,6 +348,7 @@ const WORD_CATEGORIES = [
   { label:'Colors', items:['ahmar','azraq','akhdar','asfar'] },
   { label:'Common Words', items:['salam','nur','qalb','ilm'] }
 ];
+renderAlphabetLibrary();
 function pickArabic(d){ return $('showHarakat').checked ? d.arH : d.ar; }
 function renderPresetLibrary(){
   const box=$('presetLibrary'); box.innerHTML='';
@@ -1026,5 +1056,6 @@ renderFontSelect();
 renderPresetLibrary();
 addScene(pickArabic(WORDS.kitab), WORDS.kitab.tl, WORDS.kitab.en);
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

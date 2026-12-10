@@ -516,5 +516,6 @@ $('speed').addEventListener('input',()=>$('speedVal').textContent=$('speed').val
 const savedScript=localStorage.getItem(KEY+'script10'); $('script').value=(savedScript!=null && savedScript.trim())?savedScript:DEFAULT_SCRIPT;
 $('script').addEventListener('input',()=>{ try{ localStorage.setItem(KEY+'script10',$('script').value); }catch{} });
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

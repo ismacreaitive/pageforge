@@ -37,6 +37,12 @@ input[type=file]{padding:6px}
 #player{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center}
 #player.show{display:flex}
 #stage canvas{max-width:100vw;max-height:calc(100vh - 110px);display:block;border-radius:8px}
+#stage{position:relative}
+.status-guides{position:absolute;inset:0;pointer-events:none;border:1px dashed rgba(255,255,255,.62);color:#fff;font:600 clamp(9px,1.3vw,14px)/1.3 system-ui;text-shadow:0 1px 3px #000}
+.status-guides.hidden{display:none}
+.status-guides .guide-top,.status-guides .guide-bottom{position:absolute;left:0;right:0;display:grid;place-items:center;text-align:center;padding:5px;background:rgba(0,0,0,.35)}
+.status-guides .guide-top{top:0;height:13%}
+.status-guides .guide-bottom{bottom:0;height:19%}
 #bar{position:absolute;bottom:0;left:0;right:0;padding:12px;display:flex;gap:10px;justify-content:center;align-items:center}
 .cbtn{width:54px;height:54px;border-radius:50%;background:#1a2333;color:#fff;border:1px solid #333;font-weight:700;cursor:pointer}
 .cbtn.rec{background:#ff4444;width:62px;height:62px}
@@ -132,6 +138,8 @@ Ahmad: > "The first thing a person will be asked about on the Day of Judgment is
       <select id="shape"><option value="tall">Tall 9:16 — TikTok, Reels, Status</option><option value="square">Square 1:1 — Instagram, Facebook</option><option value="wide">Wide 16:9 — YouTube</option></select>
       <select id="speed"><option value="1800">Normal</option><option value="1200">Fast</option><option value="2600">Slow</option></select>
     </div>
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="statusGuideToggle"> Show Status safe-area guides in preview only</label>
+    <small>The guides help keep chat details clear of typical story controls. They never appear in the saved image or video.</small>
     <div class="row" style="margin-top:8px">
       <select id="soundType">
         <option value="bell">🔔 WhatsApp-style bell</option>
@@ -146,7 +154,7 @@ Ahmad: > "The first thing a person will be asked about on the Day of Judgment is
 <div class="startbar"><button class="btn gold" id="openBtn">▶ Preview chat</button></div>
 
 <div id="player">
-  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="statusGuides" class="status-guides hidden" aria-hidden="true"><div class="guide-top">Profile and status controls</div><div class="guide-bottom">Reply and message controls</div></div></div>
   <div id="bar">
     <button class="cbtn" id="closeBtn">✕</button>
     <button class="cbtn" id="pngBtn">PNG</button>
@@ -176,6 +184,13 @@ function bindPills(id,key){
   });
 }
 bindPills('theme','theme');
+function updateStatusGuides(){
+  const visible=$('statusGuideToggle').checked && settings.theme==='whatsapp' && $('shape').value==='tall';
+  $('statusGuides').classList.toggle('hidden',!visible);
+}
+$('statusGuideToggle').addEventListener('change',updateStatusGuides);
+$('shape').addEventListener('change',updateStatusGuides);
+$('theme').addEventListener('click',updateStatusGuides);
 const CHAT_SAMPLES=[
   {name:'The group project',text:'{{L}}: I finished the group project 😎\n{{R}}: You did all the slides?\n{{L}}: No. I created a group chat called “Finished the group project.”\n{{R}}: That is not the same thing 😂\n{{L}}: It has a title page!\n{{R}}: What is your group-project survival trick? Tell us below.'},
   {name:'The ten-minute plan',text:'{{L}}: I made a plan to be more productive today.\n{{R}}: Nice. What is step one?\n{{L}}: Write a list of everything I need to do.\n{{R}}: And step two?\n{{L}}: Stare at the list until it becomes tomorrow 😅\n{{R}}: Try one ten-minute task first. Which one would you pick?'},
@@ -661,5 +676,6 @@ $('saveTake').onclick=()=>{
 };
 $('backTake').onclick=()=>{ $('after').classList.remove('show'); $('takeVid').pause && $('takeVid').pause(); };
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

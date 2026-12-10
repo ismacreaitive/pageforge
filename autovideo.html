@@ -39,9 +39,37 @@ details textarea,details .mini,details input{margin-top:6px}
 aside>*,.box>*{flex-shrink:0}
 .cardbox{display:flex;flex-direction:column;gap:6px;border:1px dashed var(--line);border-radius:10px;padding:8px}
 .cardbox textarea[dir=rtl]{font-family:Amiri,"Traditional Arabic",serif;font-size:20px;line-height:1.7}
+.teacher-board{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel)}
+.teacher-board.fullscreen{position:fixed;inset:0;z-index:1000;overflow:auto;padding:16px;background:var(--bg)}
+.teacher-board-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.teacher-board-head b{font-size:13px}
+.board-stage{display:flex;justify-content:center;min-height:0;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#whiteboardCanvas{display:block;width:auto;height:auto;max-width:100%;max-height:340px;touch-action:none;cursor:crosshair;background:#fbfbf8}
+.teacher-board.fullscreen .board-stage{flex:1}
+.teacher-board.fullscreen #whiteboardCanvas{max-height:calc(100vh - 280px)}
+.board-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.board-tools button{padding:6px 3px}
+.board-tools button.on{border-color:var(--accent);color:var(--accent);background:#1f2633}
+.harakat-tools{display:flex;gap:5px;flex-wrap:wrap}
+.harakat-tools button{min-width:42px;font:700 19px Amiri,"Traditional Arabic",serif}
+.board-sizes{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.board-sizes label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.board-sizes input{min-width:0}
+.board-help{font-size:11px;color:var(--muted);line-height:1.45}
 .s-sfx{width:auto;max-width:170px;padding:5px 6px;font-size:12px}
 .mini.on{border-color:var(--accent);color:var(--accent)}
 .source-preview{display:block;width:100%;max-height:260px;border-radius:8px;background:#000}
+.teleprompter-card{position:sticky;top:8px;z-index:5;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+.teleprompter-head,.teleprompter-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#teleprompterText{height:min(46vh,360px);min-height:180px;overflow:auto;padding:18px;border-radius:8px;background:#101720;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;font-size:var(--teleprompter-size,32px);line-height:1.7;scroll-behavior:auto}
+.teleprompter-controls label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.teleprompter-controls input[type=range]{width:100px}
+#directRecordBox.teleprompter-active #teacherBoard,#directRecordBox.teleprompter-active #autoBoardDrawLabel{display:none}
+#directRecordBox.teleprompter-active #sourceRecordControls{order:0}
+#directRecordBox.teleprompter-active #recordSourceStatus{order:1}
+#directRecordBox.teleprompter-active #sourcePreview{order:2}
+#directRecordBox.teleprompter-active #teleprompterBox{order:3}
+#directRecordBox.teleprompter-active #reopenTeleprompterBtn{display:none}
 #photoPrev{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #e9c46a}
 .sc-time{color:var(--muted);font-variant-numeric:tabular-nums}
 .ayah{font-family:Amiri,"Traditional Arabic",serif;font-size:21px;line-height:1.8;color:var(--text)}
@@ -75,14 +103,62 @@ aside>*,.box>*{flex-shrink:0}
     <div class="ptext">Try the <a href="sample-assets/forge-demo-video.webm" download>generated spoken sample clip</a> to test listening and scene creation.</div>
     <div class="file-info" id="mediaInfo">No file chosen yet</div>
     <div class="box" id="directRecordBox">
-      <div class="label" style="margin:0">Or record directly for Whiteboard</div>
-      <div class="ptext" style="margin:0">Record voice only on a blank board, or record with your camera and microphone. Either recording becomes the source for the spoken-word Whiteboard; no separate upload is needed.</div>
+      <div class="label" style="margin:0">Record directly in StoryForge</div>
+      <div class="ptext" style="margin:0">Record voice-only, camera + microphone, or read a script with the on-screen teleprompter. You can also upload a recording above.</div>
+      <div class="teacher-board" id="teacherBoard">
+        <div class="teacher-board-head"><b>Teacher's board</b><button class="mini" id="boardFullscreenBtn" type="button">⛶ Fullscreen</button></div>
+        <div class="board-stage"><canvas id="whiteboardCanvas" width="540" height="960" aria-label="Interactive Arabic teaching whiteboard"></canvas></div>
+        <div class="board-tools" role="toolbar" aria-label="Whiteboard tools">
+          <button class="mini on" type="button" data-board-tool="pen" aria-pressed="true">✏️ Pen</button>
+          <button class="mini" type="button" data-board-tool="marker" aria-pressed="false">🖍️ Marker</button>
+          <button class="mini" type="button" data-board-tool="eraser" aria-pressed="false">⌫ Eraser</button>
+          <button class="mini" type="button" id="placeArabicBtn" aria-pressed="false">ع Place text</button>
+          <button class="mini" type="button" id="undoBoardBtn">↶ Undo</button>
+          <button class="mini" type="button" id="clearBoardBtn">Clear</button>
+          <button class="mini" type="button" id="saveBoardPngBtn">⬇ Save PNG</button>
+        </div>
+        <div class="board-sizes">
+          <label>Ink <input type="color" id="boardColor" value="#1f2a37" aria-label="Ink colour"></label>
+          <label>Pen size <input type="range" id="boardSize" min="2" max="28" value="7"><b id="boardSizeValue">7</b></label>
+        </div>
+        <div>
+          <div class="label">Arabic text (optional) · full words shape and join naturally</div>
+          <textarea id="boardArabicText" rows="2" dir="rtl" lang="ar" placeholder="اكتب كلمة أو جملة بالعربية"></textarea>
+          <div class="harakat-tools" aria-label="Add Arabic vowel marks">
+            <button type="button" data-harakat="َ" title="Fatha">◌َ</button>
+            <button type="button" data-harakat="ِ" title="Kasra">◌ِ</button>
+            <button type="button" data-harakat="ُ" title="Damma">◌ُ</button>
+            <button type="button" data-harakat="ْ" title="Sukun">◌ْ</button>
+            <button type="button" data-harakat="ّ" title="Shadda">◌ّ</button>
+            <button type="button" data-harakat="ً" title="Tanween fath">◌ً</button>
+            <button type="button" data-harakat="ٌ" title="Tanween damm">◌ٌ</button>
+            <button type="button" data-harakat="ٍ" title="Tanween kasr">◌ٍ</button>
+          </div>
+          <div class="row"><label class="label">Text size <select id="boardTextSize"><option value="28">28</option><option value="40" selected>40</option><option value="56">56</option><option value="72">72</option></select></label></div>
+        </div>
+        <div class="board-help" id="boardStatus" role="status" aria-live="polite">Draw with a mouse, touch, or stylus. Choose “Place text”, then tap the board to place shaped Arabic text with the selected harakat.</div>
+        <div class="board-help">Speech is transcribed after recording for review. This first classroom pass does not automatically add harakat or iʿrāb.</div>
+        <div class="board-help">For live lessons, share this tab or window from your meeting app; this tool does not stream directly to calls.</div>
+      </div>
+      <label class="check" id="autoBoardDrawLabel"><input type="checkbox" id="autoBoardDraw"> Add AI-drawn illustrations over my manual board after recording</label>
       <video id="sourcePreview" class="source-preview hidden" muted playsinline></video>
-      <div class="row">
+      <div class="teleprompter-card hidden" id="teleprompterBox">
+        <div class="teleprompter-head"><b>📜 Script teleprompter</b><button class="mini" id="closeTeleprompterBtn" type="button">Close</button></div>
+        <div id="teleprompterText" tabindex="0" aria-label="Script to read while recording"></div>
+        <div class="teleprompter-controls">
+          <label><input type="checkbox" id="teleprompterAutoScroll"> Auto-scroll</label>
+          <label>Speed <input type="range" id="teleprompterSpeed" min="2" max="24" value="8"><b id="teleprompterSpeedValue">8 px/s</b></label>
+          <label>Text size <input type="range" id="teleprompterSize" min="22" max="52" value="32"><b id="teleprompterSizeValue">32</b></label>
+          <button class="mini" id="teleprompterResetBtn" type="button">↥ Start from top</button>
+        </div>
+        <div class="board-help">Read at your pace. Your camera records only you and your microphone—not this prompt. After recording, choose “Listen and make the scenes” to create a draft transcript and editable scenes.</div>
+      </div>
+      <div class="row" id="sourceRecordControls">
         <button class="mini" id="recordVoiceBtn" type="button">🎙️ Record voice only</button>
         <button class="mini" id="recordCameraBtn" type="button">📹 Record camera + voice</button>
         <button class="mini" id="stopSourceBtn" type="button" disabled>■ Stop recording</button>
       </div>
+      <button class="mini hidden" id="reopenTeleprompterBtn" type="button">📜 Show teleprompter</button>
       <div class="file-info" id="recordSourceStatus" role="status" aria-live="polite">Ready. Your browser will ask for microphone access, and camera access if selected.</div>
     </div>
     <div class="row">
@@ -123,12 +199,14 @@ aside>*,.box>*{flex-shrink:0}
     <div class="stack keyrow" style="gap:6px">
       <div class="label">Gemini keys · one per line, up to 8 · <a class="ptext" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">get one free</a></div>
       <textarea id="gkey" class="keys" rows="3" placeholder="AQ...&#10;AQ...&#10;AQ..." autocomplete="off" spellcheck="false"></textarea>
+      <button class="mini" id="gSave" type="button">Save Gemini keys</button>
       <div class="keystat" id="gstat"></div>
       <div class="row"><select id="gmodel"><option value="">Paste a key to load writers</option></select><button class="mini" id="gRefresh" style="flex:none" title="Reload writers and wake all keys">↻</button></div>
     </div>
     <div class="stack keyrow" style="gap:6px">
       <div class="label">Groq keys · one per line, up to 5 · <a class="ptext" href="https://console.groq.com/keys" target="_blank" rel="noopener">get one free</a></div>
       <textarea id="qkey" class="keys" rows="3" placeholder="gsk_...&#10;gsk_...&#10;gsk_..." autocomplete="off" spellcheck="false"></textarea>
+      <button class="mini" id="qSave" type="button">Save Groq keys</button>
       <div class="keystat" id="qstat"></div>
       <div class="row"><select id="qmodel"><option value="">Paste a key to load writers</option></select><button class="mini" id="qRefresh" style="flex:none" title="Reload writers and wake all keys">↻</button></div>
     </div>
@@ -138,6 +216,11 @@ aside>*,.box>*{flex-shrink:0}
   <div class="hidden" id="ownBox">
     <textarea id="ownScript" rows="7" placeholder="Paste or type your script. Every sentence or two becomes a scene."></textarea>
     <div class="row"><button class="mini" id="ownSampleBtn" type="button">🎲 Load next sample script</button></div>
+  </div>
+  <div class="box" id="recordScriptBox">
+    <div class="label" style="margin:0">Want to read your script on camera?</div>
+    <div class="ptext" style="margin:0">Use your script above, or write the AI script first. Open the teleprompter, then choose “Record camera + voice”.</div>
+    <button class="mini" id="openTeleprompterBtn" type="button">📜 Read script &amp; record</button>
   </div>
   <button id="scriptBtn">📝 Write the script only (optional)</button>
 
@@ -282,8 +365,9 @@ const LEAD=0.25, GAP=0.35, FPS=30, GOLD='#e9c46a';
 const RTL=/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 const EMOJI_FONT='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 const TOPIC_PH='What is the video about? e.g. 5 habits of successful students · the fear of Allah in secret · why you should drink more water';
-let scenes=[], srcMode='ai', busy=false, cancelled=false, tts=null, out=null, soundList=[], photoImg=null, myBgs=[];
+let scenes=[], srcMode='ai', busy=false, cancelled=false, tts=null, out=null, soundList=[], photoImg=null, myBgs=[], preparedScriptMode='';
 let media=null, asr=null, asrModel='', transcript=null, lastCaps=[], qInfo=null;
+let teleprompterFrame=0, teleprompterLastTick=0, teleprompterRemainder=0;
 let resultBlob=null, resultUrl=null, resultName='', credits='', wakeLock=null, nextId=1;
 
 function loadTextSample(targetId,key){
@@ -358,6 +442,22 @@ $('xkey').addEventListener('input',()=>localStorage.setItem(KEYS.pixabay,$('xkey
 let gT=0, qT=0;
 $('gkey').addEventListener('input',()=>{ localStorage.setItem(KEYS.gemini,$('gkey').value.trim()); keyStatus('gemini'); clearTimeout(gT); gT=setTimeout(()=>loadGemini().catch(e=>toast('Gemini: '+e.message)),900); });
 $('qkey').addEventListener('input',()=>{ localStorage.setItem(KEYS.groq,$('qkey').value.trim()); keyStatus('groq'); clearTimeout(qT); qT=setTimeout(()=>loadGroq().catch(e=>toast('Groq: '+e.message)),900); });
+$('gSave').onclick=async()=>{
+  clearTimeout(gT);
+  localStorage.setItem(KEYS.gemini,$('gkey').value.trim());
+  keyStatus('gemini');
+  if(!hasKeys('gemini')) return toast('Paste at least one Gemini key first.');
+  try{ await loadGemini(); toast('Gemini keys saved and writers loaded.'); }
+  catch(e){ toast('Gemini keys saved, but writers could not load: '+e.message); }
+};
+$('qSave').onclick=async()=>{
+  clearTimeout(qT);
+  localStorage.setItem(KEYS.groq,$('qkey').value.trim());
+  keyStatus('groq');
+  if(!hasKeys('groq')) return toast('Paste at least one Groq key first.');
+  try{ await loadGroq(); toast('Groq keys saved and writers loaded.'); }
+  catch(e){ toast('Groq keys saved, but writers could not load: '+e.message); }
+};
 $('gmodel').onchange=()=>{ localStorage.setItem(KEYS.gmodel,$('gmodel').value); keyStatus('gemini'); };
 $('qmodel').onchange=()=>{ localStorage.setItem(KEYS.qmodel,$('qmodel').value); keyStatus('groq'); };
 const wake=p=>{ POOLS[p].rest={}; localStorage.removeItem('forge:'+p+'Rest'); keyStatus(p); };
@@ -376,21 +476,85 @@ $('keyImport').onclick=()=>{
 };
 $('speed').oninput=()=>$('speedVal').textContent=(+$('speed').value).toFixed(2)+'×';
 function setSrcMode(m){
+  if(m!=='media') closeTeleprompter();
   srcMode=m; localStorage.setItem(KEYS.srcMode,m);
   const md=m==='media';
   $('srcMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.s===m));
   $('aiBox').classList.toggle('hidden',m==='own');
   $('ownBox').classList.toggle('hidden',m!=='own');
   $('mediaBox').classList.toggle('hidden',!md);
+  window.dispatchEvent(new Event('forge:source-mode-change'));
   $('typeRow').classList.toggle('hidden',md);
   $('voiceBox').classList.toggle('hidden',md);
   $('voiceNote').classList.toggle('hidden',!md);
   $('aiNote').classList.toggle('hidden',!md);
+  $('recordScriptBox').classList.toggle('hidden',md);
+  $('reopenTeleprompterBtn').classList.toggle('hidden',!md || !$('teleprompterBox').classList.contains('hidden') || !$('teleprompterText').textContent.trim());
   $('topic').placeholder=md ? 'What is it about? (optional, helps the AI pick better footage and graphics)' : TOPIC_PH;
   $('scriptBtn').textContent=md ? '📝 Listen and make the scenes only (optional)' : '📝 Write the script only (optional)';
 }
+function stopTeleprompterScroll(){
+  if(teleprompterFrame) cancelAnimationFrame(teleprompterFrame);
+  teleprompterFrame=0; teleprompterLastTick=0; teleprompterRemainder=0;
+}
+function scrollTeleprompter(now){
+  if(!$('teleprompterAutoScroll').checked){ stopTeleprompterScroll(); return; }
+  const text=$('teleprompterText');
+  if(teleprompterLastTick){
+    teleprompterRemainder+=Math.min(now-teleprompterLastTick,100)*(+$('teleprompterSpeed').value)/1000;
+    const pixels=Math.floor(teleprompterRemainder);
+    if(pixels){ text.scrollTop+=pixels; teleprompterRemainder-=pixels; }
+  }
+  teleprompterLastTick=now;
+  if(text.scrollTop+text.clientHeight>=text.scrollHeight-1){
+    $('teleprompterAutoScroll').checked=false; stopTeleprompterScroll(); return;
+  }
+  teleprompterFrame=requestAnimationFrame(scrollTeleprompter);
+}
+function closeTeleprompter(){
+  stopTeleprompterScroll();
+  $('teleprompterAutoScroll').checked=false;
+  $('teleprompterBox').classList.add('hidden');
+  $('directRecordBox').classList.remove('teleprompter-active');
+  $('reopenTeleprompterBtn').classList.toggle('hidden',srcMode!=='media' || !$('teleprompterText').textContent.trim());
+}
 $('srcMode').onclick=e=>{ const b=e.target.closest('button'); if(!b || busy) return; setSrcMode(b.dataset.s); };
-setSrcMode(localStorage.getItem(KEYS.srcMode)||'ai');
+$('openTeleprompterBtn').addEventListener('click',()=>{
+  const script=srcMode==='own' ? $('ownScript').value.trim()
+    : srcMode==='ai' && preparedScriptMode==='ai' ? scenes.map(scene=>scene.text).filter(Boolean).join('\n\n')
+    : '';
+  if(!script) return toast(srcMode==='own' ? 'Add your script above first.' : 'Write the AI script first, then open the teleprompter.');
+  $('teleprompterText').textContent=script;
+  $('teleprompterText').scrollTop=0;
+  $('teleprompterSize').value='32';
+  $('teleprompterText').style.fontSize='32px';
+  $('teleprompterSizeValue').textContent='32';
+  $('teleprompterBox').classList.remove('hidden');
+  $('directRecordBox').classList.add('teleprompter-active');
+  setSrcMode('media');
+  $('teleprompterBox').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('closeTeleprompterBtn').addEventListener('click',closeTeleprompter);
+$('reopenTeleprompterBtn').addEventListener('click',()=>{
+  $('teleprompterBox').classList.remove('hidden');
+  $('directRecordBox').classList.add('teleprompter-active');
+  $('teleprompterBox').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('teleprompterResetBtn').addEventListener('click',()=>{
+  stopTeleprompterScroll(); $('teleprompterAutoScroll').checked=false; $('teleprompterText').scrollTop=0;
+});
+$('teleprompterAutoScroll').addEventListener('change',()=>{
+  stopTeleprompterScroll();
+  if($('teleprompterAutoScroll').checked) teleprompterFrame=requestAnimationFrame(scrollTeleprompter);
+});
+$('teleprompterSpeed').addEventListener('input',()=>{ $('teleprompterSpeedValue').textContent=$('teleprompterSpeed').value+' px/s'; });
+$('teleprompterSize').addEventListener('input',()=>{
+  const size=$('teleprompterSize').value;
+  $('teleprompterText').style.fontSize=size+'px'; $('teleprompterSizeValue').textContent=size;
+});
+const requestedMode=new URLSearchParams(location.search).get('mode');
+setSrcMode(requestedMode==='whiteboard' ? 'media' : localStorage.getItem(KEYS.srcMode)||'ai');
+if(requestedMode==='whiteboard' && !localStorage.getItem('forge:set:mlang')) $('mlang').value='arabic';
 document.querySelectorAll('.cp').forEach(b=>b.onclick=async()=>{ const el=$(b.dataset.t); try{ await navigator.clipboard.writeText(el.value); toast('Copied'); }catch{ el.select(); toast('Press Ctrl + C'); } });
 
 /* ---------- saved libraries: my sounds and my backgrounds (in this browser) ---------- */
@@ -484,16 +648,190 @@ $('mediaInput').onchange=e=>{ loadMedia(e.target.files[0]); e.target.value=''; }
 mdrop.addEventListener('dragover',e=>{ e.preventDefault(); mdrop.classList.add('over'); });
 mdrop.addEventListener('dragleave',()=>mdrop.classList.remove('over'));
 mdrop.addEventListener('drop',e=>{ e.preventDefault(); mdrop.classList.remove('over'); loadMedia(e.dataTransfer.files[0]); });
-let sourceCapture=null, sourceRecorder=null, sourceChunks=[], sourceStartedAt=0, sourceClock=null, sourceCanvas=null, sourceCanvasTimer=null, sourceRecordingMode='';
+let sourceCapture=null, sourceRecorder=null, sourceChunks=[], sourceStartedAt=0, sourceClock=null, sourceCanvas=null, sourceCanvasTimer=null, sourceBoardTrack=null, sourceLastBoardFrame=0, sourceRecordingMode='';
+let sourceAudioContext=null, sourceAudioInput=null, sourceAudioProcessor=null, sourceAudioMute=null, sourceAudioChunks=[], sourceAudioLength=0;
+const whiteboardCanvas=$('whiteboardCanvas'), whiteboardCtx=whiteboardCanvas.getContext('2d');
+let boardHistory=[], boardTool='pen', boardPointer=null, pendingArabicText=null;
+function boardPoint(event){
+  const rect=whiteboardCanvas.getBoundingClientRect();
+  return {x:(event.clientX-rect.left)*whiteboardCanvas.width/rect.width,y:(event.clientY-rect.top)*whiteboardCanvas.height/rect.height};
+}
+function requestBoardFrame(force){
+  if(!sourceBoardTrack || typeof sourceBoardTrack.requestFrame!=='function') return;
+  const now=performance.now();
+  if(!force && now-sourceLastBoardFrame<33) return;
+  sourceLastBoardFrame=now;
+  sourceBoardTrack.requestFrame();
+}
+function drawBoardText(action){
+  const ctx=whiteboardCtx, size=action.size;
+  ctx.save(); ctx.direction='rtl'; ctx.textAlign='right'; ctx.textBaseline='top';
+  ctx.fillStyle=action.color; ctx.font='700 '+size+'px Amiri,"Traditional Arabic",Tahoma,serif';
+  const maxWidth=whiteboardCanvas.width-80, lineHeight=size*1.45;
+  let lineOffset=0;
+  action.text.split(/\r?\n/).forEach(paragraph=>{
+    const words=paragraph.split(/\s+/).filter(Boolean), lines=[]; let line='';
+    for(const word of words){
+      const next=line ? line+' '+word : word;
+      if(ctx.measureText(next).width>maxWidth && line){ lines.push(line); line=word; } else line=next;
+    }
+    if(line) lines.push(line);
+    lines.forEach((value,row)=>ctx.fillText(value,action.x,action.y+(lineOffset+row)*lineHeight,maxWidth));
+    lineOffset+=lines.length;
+  });
+  ctx.restore();
+}
+function renderWhiteboard(){
+  const ctx=whiteboardCtx; ctx.save(); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+  ctx.fillStyle='#fbfbf8'; ctx.fillRect(0,0,whiteboardCanvas.width,whiteboardCanvas.height);
+  for(const action of boardHistory){
+    if(action.type==='image'){
+      const scale=Math.min(whiteboardCanvas.width/action.image.width,whiteboardCanvas.height/action.image.height);
+      const width=action.image.width*scale, height=action.image.height*scale;
+      ctx.drawImage(action.image,(whiteboardCanvas.width-width)/2,(whiteboardCanvas.height-height)/2,width,height);
+    }else if(action.type==='text') drawBoardText(action);
+    else if(action.points.length){
+      ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=action.size*(action.tool==='eraser'?4:1);
+      ctx.strokeStyle=action.tool==='eraser'?'#fbfbf8':action.color;
+      ctx.globalAlpha=action.tool==='marker'?0.36:1;
+      ctx.beginPath(); ctx.moveTo(action.points[0].x,action.points[0].y);
+      for(let i=1;i<action.points.length;i++) ctx.lineTo(action.points[i].x,action.points[i].y);
+      if(action.points.length===1){ ctx.lineTo(action.points[0].x+0.1,action.points[0].y+0.1); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+  ctx.restore(); requestBoardFrame(true);
+}
+function resizeWhiteboard(){
+  const [width,height]=FORMATS[$('format').value]||FORMATS['9:16'];
+  if(whiteboardCanvas.width===width && whiteboardCanvas.height===height) return;
+  const previous=document.createElement('canvas'); previous.width=whiteboardCanvas.width; previous.height=whiteboardCanvas.height;
+  previous.getContext('2d').drawImage(whiteboardCanvas,0,0);
+  whiteboardCanvas.width=width; whiteboardCanvas.height=height;
+  boardHistory=[{type:'image',image:previous}]; renderWhiteboard();
+}
+async function captureSourceAudio(stream){
+  if(!stream.getAudioTracks().length) throw new Error('No microphone audio track was provided.');
+  sourceAudioContext=new AudioContext(); sourceAudioChunks=[]; sourceAudioLength=0;
+  sourceAudioInput=sourceAudioContext.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+  sourceAudioProcessor=sourceAudioContext.createScriptProcessor(4096,1,1);
+  sourceAudioMute=sourceAudioContext.createGain(); sourceAudioMute.gain.value=0;
+  sourceAudioProcessor.onaudioprocess=event=>{
+    if(!sourceRecorder || sourceRecorder.state!=='recording' || !event.inputBuffer.numberOfChannels) return;
+    const samples=event.inputBuffer.getChannelData(0).slice();
+    sourceAudioChunks.push(samples); sourceAudioLength+=samples.length;
+  };
+  sourceAudioInput.connect(sourceAudioProcessor);
+  sourceAudioProcessor.connect(sourceAudioMute);
+  sourceAudioMute.connect(sourceAudioContext.destination);
+  await sourceAudioContext.resume();
+}
+function makeSourceAudioBuffer(){
+  if(!sourceAudioContext || sourceAudioLength<sourceAudioContext.sampleRate) throw new Error('No microphone audio was captured. Record for at least one second and try again.');
+  const buffer=sourceAudioContext.createBuffer(1,sourceAudioLength,sourceAudioContext.sampleRate), channel=buffer.getChannelData(0);
+  let offset=0;
+  for(const chunk of sourceAudioChunks){ channel.set(chunk,offset); offset+=chunk.length; }
+  return buffer;
+}
+function stopSourceAudioCapture(){
+  if(sourceAudioProcessor){ sourceAudioProcessor.onaudioprocess=null; sourceAudioProcessor.disconnect(); sourceAudioProcessor=null; }
+  if(sourceAudioInput){ sourceAudioInput.disconnect(); sourceAudioInput=null; }
+  if(sourceAudioMute){ sourceAudioMute.disconnect(); sourceAudioMute=null; }
+  if(sourceAudioContext){
+    const context=sourceAudioContext; sourceAudioContext=null;
+    context.close().catch(error=>console.warn('Could not close recording audio context',error));
+  }
+  sourceAudioChunks=[]; sourceAudioLength=0;
+}
+function setBoardTool(tool){
+  boardTool=tool;
+  document.querySelectorAll('[data-board-tool]').forEach(button=>{
+    const active=button.dataset.boardTool===tool;
+    button.classList.toggle('on',active); button.setAttribute('aria-pressed',String(active));
+  });
+  pendingArabicText=null; $('placeArabicBtn').classList.remove('on'); $('placeArabicBtn').setAttribute('aria-pressed','false');
+  $('whiteboardCanvas').style.cursor=tool==='eraser'?'cell':'crosshair';
+  $('boardStatus').textContent=tool==='pen'?'Pen selected. Draw on the board.':tool==='marker'?'Marker selected. Draw on the board.':'Eraser selected. Draw over the marks you want to remove.';
+}
+document.querySelector('.board-tools').addEventListener('click',event=>{
+  const button=event.target.closest('[data-board-tool]'); if(button) setBoardTool(button.dataset.boardTool);
+});
+whiteboardCanvas.addEventListener('pointerdown',event=>{
+  if(boardPointer) return;
+  event.preventDefault(); whiteboardCanvas.setPointerCapture(event.pointerId);
+  const point=boardPoint(event);
+  if(pendingArabicText){
+    boardHistory.push({type:'text',text:pendingArabicText,x:point.x,y:point.y,color:$('boardColor').value,size:+$('boardTextSize').value});
+    pendingArabicText=null; $('placeArabicBtn').classList.remove('on'); $('placeArabicBtn').setAttribute('aria-pressed','false');
+    $('boardStatus').textContent='Arabic text placed. Type another phrase or continue writing.';
+    renderWhiteboard(); return;
+  }
+  boardPointer={type:'stroke',tool:boardTool,color:$('boardColor').value,size:+$('boardSize').value,points:[point]};
+  boardHistory.push(boardPointer);
+  renderWhiteboard();
+});
+whiteboardCanvas.addEventListener('pointermove',event=>{
+  if(!boardPointer) return;
+  const point=boardPoint(event), points=boardPointer.points, previous=points[points.length-1];
+  points.push(point);
+  whiteboardCtx.save(); whiteboardCtx.lineCap='round'; whiteboardCtx.lineJoin='round';
+  whiteboardCtx.lineWidth=boardPointer.size*(boardPointer.tool==='eraser'?4:1);
+  whiteboardCtx.strokeStyle=boardPointer.tool==='eraser'?'#fbfbf8':boardPointer.color;
+  whiteboardCtx.globalAlpha=boardPointer.tool==='marker'?0.36:1;
+  whiteboardCtx.beginPath(); whiteboardCtx.moveTo(previous.x,previous.y); whiteboardCtx.lineTo(point.x,point.y); whiteboardCtx.stroke(); whiteboardCtx.restore();
+  requestBoardFrame(false);
+});
+function finishBoardStroke(){ boardPointer=null; requestBoardFrame(true); }
+whiteboardCanvas.addEventListener('pointerup',finishBoardStroke);
+whiteboardCanvas.addEventListener('pointercancel',finishBoardStroke);
+whiteboardCanvas.addEventListener('lostpointercapture',finishBoardStroke);
+$('boardSize').addEventListener('input',()=>{ $('boardSizeValue').textContent=$('boardSize').value; });
+$('placeArabicBtn').addEventListener('click',()=>{
+  const text=$('boardArabicText').value.trim();
+  if(!text){ $('boardArabicText').focus(); return toast('Type Arabic text first'); }
+  pendingArabicText=text; setBoardTool('pen'); pendingArabicText=text;
+  $('placeArabicBtn').classList.add('on'); $('placeArabicBtn').setAttribute('aria-pressed','true');
+  $('boardStatus').textContent='Tap the board where the right edge of the Arabic text should begin.';
+});
+document.querySelector('.harakat-tools').addEventListener('click',event=>{
+  const button=event.target.closest('[data-harakat]'); if(!button) return;
+  const input=$('boardArabicText'), start=input.selectionStart, end=input.selectionEnd, mark=button.dataset.harakat;
+  input.setRangeText(mark,start,end,'end'); input.focus();
+});
+$('undoBoardBtn').addEventListener('click',()=>{ if(!boardHistory.length) return; boardHistory.pop(); renderWhiteboard(); });
+$('clearBoardBtn').addEventListener('click',()=>{ if(!confirm('Clear all writing from the teacher board?')) return; boardHistory=[]; renderWhiteboard(); });
+$('saveBoardPngBtn').addEventListener('click',()=>{
+  whiteboardCanvas.toBlob(blob=>{
+    if(!blob){ toast('The board image could not be exported'); return; }
+    const url=URL.createObjectURL(blob), link=document.createElement('a');
+    link.href=url; link.download='arabic-teacher-board.png'; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  },'image/png');
+});
+$('boardFullscreenBtn').addEventListener('click',()=>{
+  const board=$('teacherBoard'), fullscreen=board.classList.toggle('fullscreen');
+  $('boardFullscreenBtn').textContent=fullscreen?'⤢ Exit fullscreen':'⛶ Fullscreen';
+  $('boardStatus').textContent=fullscreen?'Fullscreen board ready. Write with a mouse, touch, or stylus.':'Board returned to the recording panel.';
+});
+$('format').addEventListener('change',()=>{
+  if(sourceRecorder){ toast('Stop recording before changing the board shape'); return; }
+  resizeWhiteboard();
+});
+resizeWhiteboard();
 function stopSourceTracks(){
   clearInterval(sourceCanvasTimer); sourceCanvasTimer=null;
+  stopSourceAudioCapture();
   if(sourceCapture){ sourceCapture.getTracks().forEach(track=>track.stop()); sourceCapture=null; }
-  sourceCanvas=null; $('sourcePreview').srcObject=null; hide('sourcePreview');
+  sourceCanvas=null; sourceBoardTrack=null; $('sourcePreview').srcObject=null; hide('sourcePreview');
 }
 async function startSourceRecording(withCamera){
   if(busy || sourceRecorder) return;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
     toast('Direct recording needs a browser with microphone recording support, such as Chrome or Edge.');
+    return;
+  }
+  if(!withCamera && typeof HTMLCanvasElement.prototype.captureStream!=='function'){
+    toast('This browser cannot record the teaching board. Try a current version of Chrome or Edge.');
     return;
   }
   $('recordVoiceBtn').disabled=true; $('recordCameraBtn').disabled=true;
@@ -508,24 +846,22 @@ async function startSourceRecording(withCamera){
     }else{
       const audioStream=await navigator.mediaDevices.getUserMedia({audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true }});
       sourceCapture=audioStream;
-      sourceCanvas=document.createElement('canvas');
-      const [width,height]=FORMATS[$('format').value]||FORMATS['9:16'];
-      sourceCanvas.width=width; sourceCanvas.height=height;
-      const boardCtx=sourceCanvas.getContext('2d');
-      boardCtx.fillStyle='#FBFBF8'; boardCtx.fillRect(0,0,width,height);
+      sourceCanvas=$('whiteboardCanvas');
       let boardStream=sourceCanvas.captureStream(0);
       const boardTrack=boardStream.getVideoTracks()[0];
       if(boardTrack && typeof boardTrack.requestFrame==='function'){
-        boardTrack.requestFrame(); sourceCanvasTimer=setInterval(()=>boardTrack.requestFrame(),200);
+        sourceBoardTrack=boardTrack; boardTrack.requestFrame(); sourceCanvasTimer=setInterval(()=>requestBoardFrame(true),200);
       }else{
         boardStream.getTracks().forEach(track=>track.stop());
+        sourceBoardTrack=null;
         boardStream=sourceCanvas.captureStream(5);
       }
       stream=new MediaStream([...boardStream.getVideoTracks(),...audioStream.getAudioTracks()]);
     }
     sourceCapture=stream;
-    $('sourcePreview').srcObject=stream; show('sourcePreview');
-    $('sourcePreview').play().catch(()=>{});
+    await captureSourceAudio(stream);
+    if(withCamera){ $('sourcePreview').srcObject=stream; show('sourcePreview'); $('sourcePreview').play().catch(()=>{}); }
+    $('recordVoiceBtn').disabled=true; $('recordCameraBtn').disabled=true; $('format').disabled=true;
     const mimeType=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
     sourceRecorder=mimeType ? new MediaRecorder(stream,{mimeType}) : new MediaRecorder(stream);
     sourceChunks=[];
@@ -537,33 +873,36 @@ async function startSourceRecording(withCamera){
     };
     sourceRecorder.onstop=async()=>{
       const recorder=sourceRecorder, parts=sourceChunks;
-      const voiceOnly=sourceRecordingMode==='voice';
+      const voiceOnly=sourceRecordingMode==='voice', teleprompterRecording=sourceRecordingMode==='teleprompter';
+      let recordedAudio, audioError='';
+      try{ recordedAudio=makeSourceAudioBuffer(); }catch(err){ audioError=err && err.message ? err.message : 'Microphone audio could not be captured.'; }
       sourceRecordingMode='';
       sourceRecorder=null; clearInterval(sourceClock); sourceClock=null;
       stopSourceTracks();
       $('recordVoiceBtn').disabled=false; $('recordCameraBtn').disabled=false; $('stopSourceBtn').disabled=true;
+      $('format').disabled=false;
+      if(audioError){ $('recordSourceStatus').textContent=audioError; toast('Recording failed: '+audioError,5000); return; }
       const type=recorder.mimeType||'video/webm';
       const blob=new Blob(parts,{type});
       if(!blob.size){ $('recordSourceStatus').textContent='No recording data was produced. Please try again.'; toast('The recording was empty. Please try again.'); return; }
       const ext=/mp4/i.test(type)?'mp4':'webm';
-      const file=new File([blob],'whiteboard-recording-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext,{type});
+      const file=new File([blob],'direct-recording-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext,{type});
       $('recordSourceStatus').textContent='Preparing your recording for the Whiteboard…';
-      await loadMedia(file);
+      await loadMedia(file,recordedAudio);
       if(media && media.file===file){
         const keepPic=$('keepPic');
         if(keepPic && !keepPic.checked){ keepPic.checked=true; keepPic.dispatchEvent(new Event('change',{bubbles:true})); }
         const board=$('peBoard');
-        let boardMode=board && ['off','some','all'].includes(board.value)?board.value:'some';
-        if(voiceOnly) boardMode='all';
-        else if(boardMode==='off') boardMode='some';
+        let boardMode=voiceOnly ? ($('autoBoardDraw').checked?'all':'off') : teleprompterRecording ? 'off' : (board && ['off','some','all'].includes(board.value)?board.value:'some');
+        if(!voiceOnly && !teleprompterRecording && boardMode==='off') boardMode='some';
         if(board && board.value!==boardMode){ board.value=boardMode; board.dispatchEvent(new Event('change',{bubbles:true})); }
-        $('recordSourceStatus').textContent=voiceOnly?'Voice recording ready. Whiteboard drawings are set for the whole video. Make your video when ready.':'Recording ready. Choose Whiteboard drawings below, then make your video.';
+        $('recordSourceStatus').textContent=voiceOnly?'Manual whiteboard recording ready. Review the Arabic transcript'+($('autoBoardDraw').checked?' and AI illustrations':'')+', then make your video.':'Recording ready. Review the transcript and scenes before making your video.';
       }else{
         $('recordSourceStatus').textContent='The recording could not be prepared. You can try again or choose a saved file.';
       }
     };
     sourceRecorder.start(250);
-    sourceRecordingMode=withCamera?'camera':'voice';
+    sourceRecordingMode=withCamera ? ($('directRecordBox').classList.contains('teleprompter-active')?'teleprompter':'camera') : 'voice';
     sourceStartedAt=Date.now();
     $('stopSourceBtn').disabled=false;
     $('recordSourceStatus').textContent='Recording… 0:00';
@@ -573,7 +912,7 @@ async function startSourceRecording(withCamera){
     },500);
   }catch(err){
     stopSourceTracks(); sourceRecorder=null;
-    sourceRecordingMode=''; $('recordVoiceBtn').disabled=false; $('recordCameraBtn').disabled=false; $('stopSourceBtn').disabled=true;
+    sourceRecordingMode=''; $('recordVoiceBtn').disabled=false; $('recordCameraBtn').disabled=false; $('stopSourceBtn').disabled=true; $('format').disabled=false;
     const message=err && err.message ? err.message : 'Check camera and microphone permissions.';
     $('recordSourceStatus').textContent='Camera/microphone access was not available.';
     toast('Could not start recording: '+message,5000);
@@ -582,7 +921,7 @@ async function startSourceRecording(withCamera){
 $('recordVoiceBtn').addEventListener('click',()=>startSourceRecording(false));
 $('recordCameraBtn').addEventListener('click',()=>startSourceRecording(true));
 $('stopSourceBtn').addEventListener('click',()=>{ if(sourceRecorder && sourceRecorder.state==='recording') sourceRecorder.stop(); });
-async function loadMedia(f){
+async function loadMedia(f,capturedAudio){
   if(!f || busy) return;
   const isV=f.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name);
   const isA=f.type.startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba)$/i.test(f.name);
@@ -590,8 +929,11 @@ async function loadMedia(f){
   if(srcMode!=='media') setSrcMode('media');
   $('mediaInfo').textContent='Reading the sound from '+f.name+'…';
   try{
-    const ac=new AudioContext(); let buf;
-    try{ buf=await ac.decodeAudioData(await f.arrayBuffer()); }finally{ ac.close(); }
+    let buf=capturedAudio;
+    if(!buf){
+      const ac=new AudioContext();
+      try{ buf=await ac.decodeAudioData(await f.arrayBuffer()); }finally{ ac.close(); }
+    }
     if(!buf || buf.duration<1) throw new Error('no sound');
     media={ file:f, name:f.name, kind:isV ? 'video' : 'audio', buf, dur:buf.duration, id:Date.now() };
     transcript=null;
@@ -1129,6 +1471,7 @@ async function prepareScript(){
     scenes=splitOwn(t).map(s=>mk(s,searchFor(s)));
     if(!$('postTitle').value){ $('postTitle').value=(($('topic').value.trim())||scenes[0].text).slice(0,70); show('postBox'); }
   }else await writeWithAI();
+  preparedScriptMode=srcMode;
   renderScenes();
 }
 
@@ -1955,5 +2298,6 @@ $('srtBtn').onclick=()=>{
 $('creditsBtn').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([credits],{ type:'text/plain' })); a.download='video-credits.txt'; document.body.appendChild(a); a.click(); a.remove(); };
 Bridge.take(document.querySelector('aside')).then(f=>{ if(f){ setSrcMode('media'); loadMedia(f); } });
 </script>
+<script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>
