@@ -115,6 +115,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
         <div><div class="label" style="margin:0 0 4px">Voice</div><select id="simpleVoiceEngine"><option value="kokoro">AI voice (fast, built-in)</option><option value="clone">Clone my voice from a sample</option></select></div>
         <div id="simpleCloneBox">
           <label class="pick">🎙️ Upload my voice sample<input type="file" id="simpleVoiceFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac" hidden></label>
+          <select id="simpleVoicePick" style="margin-top:6px"><option value="">— or use a voice saved in Settings —</option></select>
           <div class="ptext" id="simpleVoiceSaved" style="margin:0"></div>
           <textarea id="simpleRefText" rows="2" placeholder="Optional: the exact words you say in the sample (helps cloning)"></textarea>
           <input type="password" id="simpleHFToken" placeholder="Hugging Face token (optional, more free GPU time)" autocomplete="off">
@@ -339,6 +340,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
     <div class="row"><select id="bgSound"><option value="">No background sound</option></select><button class="mini" id="soundPlay" style="flex:none" title="Listen">▶</button><button class="mini" id="soundDel" style="flex:none" title="Remove from my library">🗑</button></div>
   </div>
   <label class="pick">🎵 Add sounds to my library (MP3, you can pick several)<input type="file" id="soundAdd" accept="audio/*" multiple hidden></label>
+  <label class="pick">📁 Add a folder of sounds<input type="file" id="soundFolder" accept="audio/*" webkitdirectory directory multiple hidden></label>
   <label class="slider">Volume under the voice <input type="range" id="musicVol" min="0" max="60" value="16"></label>
   <label class="check"><input type="checkbox" id="duck" checked> Lower the sound while the narrator speaks, louder at the start and end</label>
   <div class="ptext" style="margin:0">Each scene can also get its own extra sound (like rain or night ambience) from the scene cards on the right.</div>
@@ -385,6 +387,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
 
 <script src="forge-script-suggestions.js"></script>
 <script type="module">
+import { ForgeSettings as FS, ForgeLibrary as FL } from './forge-settings.js';
 let Bridge={ dock(){}, setResult(){}, take:async()=>null };
 try{ Bridge=await import('./forge-bridge.js'); }catch(e){ console.warn('Tool bar unavailable',e); }
 Bridge.dock('autovideo');
@@ -483,25 +486,32 @@ PERSIST.forEach(id=>{
   const save=()=>localStorage.setItem(k, el.type==='checkbox' ? (el.checked?'1':'0') : el.value);
   el.addEventListener('change',save); el.addEventListener('input',save);
 });
+[['format','forge:set:format'],['quality','forge:set:quality'],['voice',KEYS.voice],['people',KEYS.people]].forEach(([id,k])=>{
+  if(localStorage.getItem(k)==null){ const pv=FS.getPref(id); if(pv!=null && pv!=='') $(id).value=String(pv); }
+});
+const fsKeys=id=>{ try{ return FS.get(id).join('\n'); }catch{ return ''; } };
 [['pkey','pexels'],['xkey','pixabay'],['gkey','gemini'],['qkey','groq']].forEach(([id,k])=>{
-  $(id).value=localStorage.getItem(KEYS[k])||'';
+  $(id).value=fsKeys(k)||localStorage.getItem(KEYS[k])||'';
   if(k==='pixabay' && $(id).value) STOCK_POOLS.pixabay.keys=$(id).value.split(/[\s,;]+/).filter(Boolean);
 });
 $('provider').value=localStorage.getItem(KEYS.provider)||'gemini';
 $('provider').onchange=()=>localStorage.setItem(KEYS.provider,$('provider').value);
-$('pkey').addEventListener('input',()=>localStorage.setItem(KEYS.pexels,$('pkey').value.trim()));
+$('pkey').addEventListener('input',()=>{ const v=$('pkey').value.trim(); localStorage.setItem(KEYS.pexels,v); try{ FS.set('pexels',v); }catch{} });
 $('xkey').addEventListener('input',()=>{
   const val=$('xkey').value.trim();
   localStorage.setItem(KEYS.pixabay,val);
+  try{ FS.set('pixabay',val); }catch{}
   STOCK_POOLS.pixabay.keys=val.split(/[\s,;]+/).filter(Boolean);
   if($('simplePixabayKey')) $('simplePixabayKey').value=val;
 });
 let gT=0, qT=0;
-$('gkey').addEventListener('input',()=>{ localStorage.setItem(KEYS.gemini,$('gkey').value.trim()); keyStatus('gemini'); clearTimeout(gT); gT=setTimeout(()=>loadGemini().catch(e=>toast('Gemini: '+e.message)),900); });
-$('qkey').addEventListener('input',()=>{ localStorage.setItem(KEYS.groq,$('qkey').value.trim()); keyStatus('groq'); clearTimeout(qT); qT=setTimeout(()=>loadGroq().catch(e=>toast('Groq: '+e.message)),900); });
+$('gkey').addEventListener('input',()=>{ const v=$('gkey').value.trim(); localStorage.setItem(KEYS.gemini,v); try{ FS.set('gemini',v); }catch{} keyStatus('gemini'); clearTimeout(gT); gT=setTimeout(()=>loadGemini().catch(e=>toast('Gemini: '+e.message)),900); });
+$('qkey').addEventListener('input',()=>{ const v=$('qkey').value.trim(); localStorage.setItem(KEYS.groq,v); try{ FS.set('groq',v); }catch{} keyStatus('groq'); clearTimeout(qT); qT=setTimeout(()=>loadGroq().catch(e=>toast('Groq: '+e.message)),900); });
 $('gSave').onclick=async()=>{
   clearTimeout(gT);
-  localStorage.setItem(KEYS.gemini,$('gkey').value.trim());
+  const v=$('gkey').value.trim();
+  localStorage.setItem(KEYS.gemini,v);
+  try{ FS.set('gemini',v); }catch{}
   keyStatus('gemini');
   if(!hasKeys('gemini')) return toast('Paste at least one Gemini key first.');
   try{ await loadGemini(); toast('Gemini keys saved and writers loaded.'); }
@@ -509,7 +519,9 @@ $('gSave').onclick=async()=>{
 };
 $('qSave').onclick=async()=>{
   clearTimeout(qT);
-  localStorage.setItem(KEYS.groq,$('qkey').value.trim());
+  const v=$('qkey').value.trim();
+  localStorage.setItem(KEYS.groq,v);
+  try{ FS.set('groq',v); }catch{}
   keyStatus('groq');
   if(!hasKeys('groq')) return toast('Paste at least one Groq key first.');
   try{ await loadGroq(); toast('Groq keys saved and writers loaded.'); }
@@ -544,7 +556,7 @@ const syncCloneBox=()=>{ $('simpleCloneBox').classList.toggle('on',$('simpleVoic
 $('simpleVoiceEngine').onchange=()=>{ localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); };
 syncCloneBox();
 $('simpleRefText').value=localStorage.getItem(KEYS.cloneRef)||''; $('simpleRefText').oninput=()=>localStorage.setItem(KEYS.cloneRef,$('simpleRefText').value);
-$('simpleHFToken').value=localStorage.getItem(KEYS.hf)||''; $('simpleHFToken').oninput=()=>localStorage.setItem(KEYS.hf,$('simpleHFToken').value.trim());
+$('simpleHFToken').value=fsKeys('huggingface')||localStorage.getItem(KEYS.hf)||''; $('simpleHFToken').oninput=()=>{ const v=$('simpleHFToken').value.trim(); localStorage.setItem(KEYS.hf,v); try{ FS.set('huggingface',v); }catch{} };
 $('simpleVoiceSpace').value=localStorage.getItem(KEYS.vspace)||'mrfakename/E2-F5-TTS'; $('simpleVoiceSpace').oninput=()=>localStorage.setItem(KEYS.vspace,$('simpleVoiceSpace').value.trim());
 $('simpleVoiceFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; voiceCloneFile=f; $('simpleVoiceSaved').textContent='✓ '+f.name; saveVoiceClone(); };
 $('simpleVoiceTest').onclick=testCloneVoice;
@@ -640,14 +652,12 @@ setSrcMode(requestedMode==='whiteboard' ? 'media' : localStorage.getItem(KEYS.sr
 if(requestedMode==='whiteboard' && !localStorage.getItem('forge:set:mlang')) $('mlang').value='arabic';
 document.querySelectorAll('.cp').forEach(b=>b.onclick=async()=>{ const el=$(b.dataset.t); try{ await navigator.clipboard.writeText(el.value); toast('Copied'); }catch{ el.select(); toast('Press Ctrl + C'); } });
 
-/* ---------- saved libraries: my sounds and my backgrounds (in this browser) ---------- */
-let DBP=null;
-const idb=()=>DBP||(DBP=new Promise((res,rej)=>{ const r=indexedDB.open('storyforge',3); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('sounds')) db.createObjectStore('sounds',{ keyPath:'id' }); if(!db.objectStoreNames.contains('bgs')) db.createObjectStore('bgs',{ keyPath:'id' }); if(!db.objectStoreNames.contains('voices')) db.createObjectStore('voices',{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }));
-async function storeAll(st){ const db=await idb(); return new Promise((res,rej)=>{ const q=db.transaction(st).objectStore(st).getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }
-async function storeGet(st,id){ const db=await idb(); return new Promise((res,rej)=>{ const q=db.transaction(st).objectStore(st).get(id); q.onsuccess=()=>res(q.result||null); q.onerror=()=>rej(q.error); }); }
-async function storePut(st,rec){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(st,'readwrite'); t.objectStore(st).put(rec); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); }
-async function storeDel(st,id){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(st,'readwrite'); t.objectStore(st).delete(id); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
-const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* ---------- saved libraries: shared with Settings and the other tools ---------- */
+async function storeAll(st){ return FL ? FL.list(st) : []; }
+async function storeGet(st,id){ return FL ? FL.get(st,id) : null; }
+async function storePut(st,rec){ return FL ? FL.put(st,rec) : null; }
+async function storeDel(st,id){ return FL ? FL.del(st,id) : null; }
+const newId=()=>FL ? FL.newId() : (Date.now().toString(36)+Math.random().toString(36).slice(2,7));
 const bufCache=new Map();
 async function soundBuffer(id){
   if(!id) return null; if(bufCache.has(id)) return bufCache.get(id);
@@ -676,15 +686,17 @@ async function refreshSounds(){
   if(scenes.length) renderScenes();
 }
 $('bgSound').onchange=()=>localStorage.setItem(KEYS.bgSound,$('bgSound').value);
-$('soundAdd').onchange=async e=>{
-  const files=[...e.target.files]; e.target.value=''; let n=0;
+async function addSoundFiles(files){
+  let n=0;
   for(const f of files){
     try{ const ac=new AudioContext(); await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
-      await storePut('sounds',{ id:newId(), name:f.name.replace(/\.[^.]+$/,''), blob:f }); n++; }
-    catch{ toast('Could not read '+f.name+'. Try an MP3.'); }
+      await storePut('sounds',{ id:newId(), name:(f.webkitRelativePath||f.name).replace(/\.[^.]+$/,''), blob:f }); n++; }
+    catch{ toast('Could not read '+(f.webkitRelativePath||f.name)+'. Try an MP3.'); }
   }
   if(n){ await refreshSounds(); if(!$('bgSound').value && soundList.length){ $('bgSound').value=soundList[0].id; localStorage.setItem(KEYS.bgSound,soundList[0].id); } toast(n+' sound(s) added to your library'); }
-};
+}
+$('soundAdd').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addSoundFiles(files); };
+$('soundFolder').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addSoundFiles(files); };
 let preview=null;
 function stopPreview(){ if(preview){ preview.pause(); URL.revokeObjectURL(preview.src); preview=null; } $('soundPlay').textContent='▶'; }
 $('soundPlay').onclick=async()=>{
@@ -702,8 +714,14 @@ $('soundDel').onclick=async()=>{
 };
 refreshSounds();
 async function refreshBgs(){
-  try{ myBgs=await storeAll('bgs'); }catch{ myBgs=[]; }
-  $('myBgList').innerHTML=myBgs.length ? myBgs.map(b=>'<span class="chip" data-id="'+esc(b.id)+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(b.name.slice(0,24))+'<button title="Remove">✕</button></span>').join('') : '<span class="ptext" style="margin:0">No files yet</span>';
+  let bgs=[], brolls=[];
+  try{ bgs=await FL.listBackgrounds(); }catch{ bgs=[]; }
+  try{ brolls=await FL.listBrolls(); }catch{ brolls=[]; }
+  myBgs=[
+    ...bgs.map(b=>({ ...b, store:'bgs' })),
+    ...brolls.map(c=>({ id:c.id, name:c.name, type:c.kind==='video'?'vid':'img', blob:c.blob, store:'brolls' }))
+  ];
+  $('myBgList').innerHTML=myBgs.length ? myBgs.map(b=>'<span class="chip" data-id="'+esc(b.id)+'" data-store="'+esc(b.store||'bgs')+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(b.name.slice(0,24))+'<button title="Remove">✕</button></span>').join('') : '<span class="ptext" style="margin:0">No files yet</span>';
   if(scenes.length) renderScenes();
 }
 async function addBgFiles(files){
@@ -717,7 +735,7 @@ async function addBgFiles(files){
 }
 $('bgAdd').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addBgFiles(files); };
 $('bgFolder').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addBgFiles(files); };
-$('myBgList').addEventListener('click',async e=>{ const chip=e.target.closest('.chip'); if(!chip || e.target.tagName!=='BUTTON') return; await storeDel('bgs',chip.dataset.id); await refreshBgs(); });
+$('myBgList').addEventListener('click',async e=>{ const chip=e.target.closest('.chip'); if(!chip || e.target.tagName!=='BUTTON') return; const store=chip.dataset.store||'bgs'; await storeDel(store,chip.dataset.id); await refreshBgs(); });
 refreshBgs();
 async function saveVoiceClone(){
   if(!voiceCloneFile) return;
@@ -726,11 +744,26 @@ async function saveVoiceClone(){
 }
 async function loadVoiceClone(){
   try{
-    const rec=await storeGet('voices','clone');
+    let rec=await storeGet('voices','clone');
+    if(!rec || !rec.blob){
+      const list=await FL.listVoices().catch(()=>[]);
+      rec=list.length ? await storeGet('voices',list[0].id) : null;
+    }
     if(rec && rec.blob){ voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); $('simpleVoiceSaved').textContent='✓ Saved: '+(rec.name||'voice sample'); }
   }catch{}
 }
-loadVoiceClone();
+async function refreshVoicePick(){
+  const sel=$('simpleVoicePick'); if(!sel) return;
+  const list=await FL.listVoices().catch(()=>[]);
+  sel.innerHTML='<option value="">— or use a voice saved in Settings —</option>'+list.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('');
+}
+$('simpleVoicePick').onchange=async()=>{
+  const id=$('simpleVoicePick').value; if(!id) return;
+  const rec=await storeGet('voices',id); if(!rec || !rec.blob) return toast('Could not load that voice sample');
+  voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' });
+  $('simpleVoiceSaved').textContent='✓ Using: '+(rec.name||'voice sample');
+};
+loadVoiceClone(); refreshVoicePick();
 function srcUI(){ $('stockBox').classList.toggle('hidden',$('vidSrc').value!=='stock'); if(scenes.length) renderScenes(); }
 $('vidSrc').addEventListener('change',srcUI);
 srcUI();

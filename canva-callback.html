@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canva — connecting…</title>
+<link rel="stylesheet" href="forge.css">
+<style>body{display:flex;align-items:center;justify-content:center;min-height:100vh}.box{max-width:420px;text-align:center;padding:24px}</style>
+</head>
+<body>
+<main class="box">
+  <h1 id="title">Connecting to Canva…</h1>
+  <p class="muted" id="msg">Please wait.</p>
+  <p><a class="home-link" href="settings.html">Back to Settings</a></p>
+</main>
+<script type="module">
+import { ForgeCanva } from './forge-canva.js';
+const title=document.getElementById('title'), msg=document.getElementById('msg');
+try{
+  await ForgeCanva.handleCallback();
+  title.textContent='✓ Canva connected';
+  msg.textContent='Your Canva account is linked. Taking you back to Settings…';
+  setTimeout(()=>{ location.replace('settings.html?canva=connected'); },900);
+}catch(e){
+  title.textContent='Could not connect Canva';
+  msg.textContent=e && e.message ? e.message : 'Unknown error';
+}
+</script>
+</body>
+</html>

@@ -604,7 +604,7 @@ $('applyLookPrompt').addEventListener('click',async event=>{
 });
 
 /* ---------- browser storage (the same database the video maker uses) ---------- */
-function openDB(){ return new Promise((res,rej)=>{ const r=indexedDB.open('storyforge',3); r.onupgradeneeded=()=>{ const db=r.result; for(const st of ['sounds','bgs','voices']) if(!db.objectStoreNames.contains(st)) db.createObjectStore(st,{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function openDB(){ return new Promise((res,rej)=>{ const r=indexedDB.open('storyforge',4); r.onupgradeneeded=()=>{ const db=r.result; for(const st of ['sounds','bgs','bgImages','bgVideos','voices','brolls']) if(!db.objectStoreNames.contains(st)) db.createObjectStore(st,{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function idbAll(store){
   const db=await openDB();
   try{ if(!db.objectStoreNames.contains(store)) return []; return await new Promise((res,rej)=>{ const q=db.transaction(store).objectStore(store).getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }
@@ -615,27 +615,18 @@ async function idbPut(store,rec){
   try{ await new Promise((res,rej)=>{ const t=db.transaction(store,'readwrite'); t.objectStore(store).put(rec); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); }
   finally{ db.close(); }
 }
+const FL=window.ForgeLibrary;
 async function idbWriteBgRecords(records,replace){
-  const db=await openDB();
-  try{
-    await new Promise((res,rej)=>{
-      const t=db.transaction('bgs','readwrite'), store=t.objectStore('bgs');
-      if(replace) store.clear();
-      for(const record of records) store.put(record);
-      t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not save background library')); t.onabort=()=>rej(t.error||new Error('background library update aborted'));
-    });
-  }finally{ db.close(); }
+  if(!FL) throw new Error('shared library unavailable');
+  if(replace) await FL.clearBackgrounds();
+  for(const rec of records){
+    const file=rec.blob||rec;
+    await FL.putBackground(file,rec.name,rec.id);
+  }
 }
-async function idbDeleteBg(id){
-  const db=await openDB();
-  try{ await new Promise((res,rej)=>{ const t=db.transaction('bgs','readwrite'); t.objectStore('bgs').delete(id); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not remove background')); t.onabort=()=>rej(t.error||new Error('background removal aborted')); }); }
-  finally{ db.close(); }
-}
-async function idbClearBgs(){
-  const db=await openDB();
-  try{ await new Promise((res,rej)=>{ const t=db.transaction('bgs','readwrite'); t.objectStore('bgs').clear(); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not clear background library')); t.onabort=()=>rej(t.error||new Error('background library clear aborted')); }); }
-  finally{ db.close(); }
-}
+async function idbDeleteBg(id){ if(!FL) throw new Error('shared library unavailable'); await FL.delBackground(id); }
+async function idbClearBgs(){ if(!FL) throw new Error('shared library unavailable'); await FL.clearBackgrounds(); }
+async function idbAllBgs(){ if(!FL) return []; return FL.listBackgrounds(); }
 function openStudioDB(){
   return new Promise((res,rej)=>{
     const r=indexedDB.open('forge-quran-session',1);
@@ -782,7 +773,7 @@ function getKeys(){
   return { gem, groq:[...new Set($('kGroq').value.split(/[\s,]+/).filter(x=>x.length>20))], pix:$('kPix').value.trim() };
 }
 function keyInfo(prefix){ const K=getKeys(); $('kInfo').innerHTML=esc(prefix)+' Gemini: <b>'+K.gem.length+'</b> · Groq: <b>'+K.groq.length+'</b> · Pixabay: <b>'+(K.pix ? '✓' : '✕')+'</b>'; }
-$('kSave').onclick=()=>{ const K=getKeys(); localStorage.setItem('forge:qs:keys',JSON.stringify({ gem:K.gem, groq:K.groq.join('\n'), pix:K.pix })); keyInfo('✓ Saved.'); };
+$('kSave').onclick=()=>{ const K=getKeys(); localStorage.setItem('forge:qs:keys',JSON.stringify({ gem:K.gem, groq:K.groq.join('\n'), pix:K.pix })); const G=window.ForgeSettings; if(G){ try{ if(K.gem.length) G.set('gemini',K.gem.join('\n')); if(K.groq.length) G.set('groq',K.groq.join('\n')); if(K.pix) G.set('pixabay',K.pix); }catch{} } keyInfo('✓ Saved.'); };
 
 /* ---------- my photo for the talking bubble ---------- */
 async function loadPhoto(){
@@ -2139,7 +2130,7 @@ function updateBgControls(){
   renderBgPreview();
 }
 async function fillBgSel(){
-  try{ S.lib=await idbAll('bgs'); }catch(e){ S.lib=[]; console.warn(e); toast('Could not load your saved background library. Refresh the page and try again.'); }
+  try{ S.lib=await idbAllBgs(); }catch(e){ S.lib=[]; console.warn(e); toast('Could not load your saved background library. Refresh the page and try again.'); }
   const key='forge:qs:set:bgSel', cur=localStorage.getItem(key)||'stars';
   const custom=S.lib.length ? '<option value="random">My uploaded background library</option><optgroup label="One uploaded file">'+S.lib.map(b=>'<option value="lib:'+esc(b.id)+'">'+(b.type==='vid' ? '🎬 ' : '🖼️ ')+esc(String(b.name).slice(0,42))+'</option>').join('')+'</optgroup>' : '';
   $('bgSel').innerHTML='<option value="roomblur">My own room, softly blurred</option><option value="stars">Night sky with stars</option><option value="light">Soft golden light</option><option value="waves">Calm teal waves</option>'+custom;

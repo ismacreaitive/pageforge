@@ -204,7 +204,7 @@ function applySettings(s){
   if(s.caps!=null)$('#caps').checked=!!s.caps;
   $('#fmode').value=s.animationVersion===2&&s.fmode==='fast'?'fast':'natural'}
 var tSet=0,tBeats=0;
-function saveSettingsSoon(){clearTimeout(tSet);tSet=setTimeout(function(){dbSet('settings',getSettings()).then(markSaved)},400)}
+function saveSettingsSoon(){clearTimeout(tSet);tSet=setTimeout(function(){var s=getSettings();dbSet('settings',s).then(markSaved);var FS=window.ForgeSettings;if(FS){try{if(s.pix)FS.set('pixabay',s.pix);if(s.hf)FS.set('huggingface',s.hf)}catch(e){}}},400)}
 function serializeBeats(){
   return BEATS.map(function(b){
     var m=b.media;
@@ -941,6 +941,8 @@ window.addEventListener('unhandledrejection',function(e){var m=String((e.reason&
     s={pix:lsGet('ab5:pix'),hf:lsGet('ab6:hf'),vspace:lsGet('ab7:vspace'),space:lsGet('ab7:space'),refText:lsGet('ab7:ref')};
     if(!s.pix&&!s.hf&&!s.vspace&&!s.space&&!s.refText)s=null}
   applySettings(s);
+  var FS=window.ForgeSettings;
+  if(FS){try{if(!$('#pixKey').value&&FS.first('pixabay'))$('#pixKey').value=FS.first('pixabay');if(!$('#hfToken').value&&FS.first('huggingface'))$('#hfToken').value=FS.first('huggingface')}catch(e){}}
   var p=await dbGet('photo');if(p){PHOTO=p;setFileInput($('#photoFile'),p);showPhoto()}
   var v=await dbGet('voice');if(v){VOICE=v;setFileInput($('#voiceFile'),v);showVoice()}
   var bs=await dbGet('beats');if(bs&&bs.length)await restoreBeats(bs);
@@ -955,6 +957,7 @@ window.addEventListener('unhandledrejection',function(e){var m=String((e.reason&
   else{el.textContent='Nothing saved yet at this address. Everything you add from now on is saved automatically.';el.className='status'}})();
 })();
 </script>
+<script type="module">import './forge-settings.js';</script>
 <script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

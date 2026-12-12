@@ -121,7 +121,7 @@ canvas{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;b
         <form id="videoForm">
           <div class="field">
             <label for="accessCode">Private beta access code</label>
-            <input id="accessCode" type="password" autocomplete="off" placeholder="Set by the site owner in Netlify">
+            <input id="accessCode" type="password" autocomplete="off" placeholder="Set by the site owner in Vercel">
             <span class="hint">The code stays in this page only. Do not publish it; share it with trusted testers.</span>
           </div>
           <div class="field">
@@ -195,11 +195,11 @@ canvas{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;b
             <button type="submit" class="button primary" id="generateButton" disabled>Generate one clip</button>
             <button type="button" class="button" id="resumeButton" hidden>Resume last render</button>
           </div>
-          <div id="apiStatus" class="status" role="status" aria-live="polite">To enable generation, configure the two required Netlify environment variables shown below.</div>
+          <div id="apiStatus" class="status" role="status" aria-live="polite">To enable generation, configure the two required Vercel environment variables shown below.</div>
         </form>
         <details class="field">
           <summary class="field-label">Setup and free-credit safeguards</summary>
-          <p class="small">In Netlify, set <code>MAGIC_HOUR_API_KEY</code> to a Magic Hour API key and <code>VIDEO_TOOL_ACCESS_CODE</code> to a long private beta code. Do not put either secret in this repository. Use a Magic Hour Free account, confirm Auto Reload is disabled, then enter the beta code here. The function checks the free tier and balance before each job. Credit grants are account-specific and may be one-time; the provider does not identify whether existing credits were starter or purchased, so use an account with only credits you are willing to spend. The page will not buy credits.</p>
+          <p class="small">In Vercel, set <code>MAGIC_HOUR_API_KEY</code> to a Magic Hour API key and <code>VIDEO_TOOL_ACCESS_CODE</code> to a long private beta code. Do not put either secret in this repository. Use a Magic Hour Free account, confirm Auto Reload is disabled, then enter the beta code here. The function checks the free tier and balance before each job. Credit grants are account-specific and may be one-time; the provider does not identify whether existing credits were starter or purchased, so use an account with only credits you are willing to spend. The page will not buy credits.</p>
         </details>
       </div>
       <div class="card">
@@ -426,7 +426,7 @@ At sunrise, it discovers a garden full of tiny stars.</textarea>
       </article>
       <article class="card">
         <h2>Open models on your own GPU</h2>
-        <p>Open-weight video models can avoid per-generation API charges when run on hardware you control, but they require a capable GPU, storage, electricity, and setup. Netlify's static hosting is not a GPU runtime.</p>
+        <p>Open-weight video models can avoid per-generation API charges when run on hardware you control, but they require a capable GPU, storage, electricity, and setup. Static hosting is not a GPU runtime.</p>
         <a href="https://huggingface.co/models?pipeline_tag=text-to-video" target="_blank" rel="noopener noreferrer">Explore open text-to-video models ↗</a>
       </article>
     </div>
@@ -435,7 +435,8 @@ At sunrise, it discovers a garden full of tiny stars.</textarea>
 <script>
 (() => {
   'use strict';
-  const apiEndpoint = '/.netlify/functions/video-generate';
+  const apiEndpoints = ['/api/video-generate', '/.netlify/functions/video-generate'];
+  let apiEndpointIdx = 0;
   const tabs = [
     {button: document.getElementById('aiTab'), panel: document.getElementById('aiPanel')},
     {button: document.getElementById('studioTab'), panel: document.getElementById('studioPanel')},
@@ -517,20 +518,31 @@ At sunrise, it discovers a garden full of tiny stars.</textarea>
   }
 
   async function apiRequest(payload) {
-    const response = await fetch(apiEndpoint, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({...payload, accessCode: accessCode.value})
-    });
-    let data;
-    try { data = await response.json(); }
-    catch { throw new Error('The video service returned an unreadable response. Confirm the site is deployed on Netlify.'); }
-    if (!response.ok) {
-      const error = new Error(data.error || ('Video service returned HTTP ' + response.status));
-      error.status = response.status;
-      throw error;
+    const body = JSON.stringify({...payload, accessCode: accessCode.value});
+    let lastError = null;
+    for (let i = 0; i < apiEndpoints.length; i++) {
+      const ep = apiEndpoints[(apiEndpointIdx + i) % apiEndpoints.length];
+      let response;
+      try {
+        response = await fetch(ep, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body
+        });
+      } catch (e) { lastError = e; continue; }
+      if (response.status === 404 || response.status === 405) { lastError = new Error('endpoint not found'); continue; }
+      apiEndpointIdx = (apiEndpointIdx + i) % apiEndpoints.length;
+      let data;
+      try { data = await response.json(); }
+      catch { throw new Error('The video service returned an unreadable response. Confirm the site is deployed.'); }
+      if (!response.ok) {
+        const error = new Error(data.error || ('Video service returned HTTP ' + response.status));
+        error.status = response.status;
+        throw error;
+      }
+      return data;
     }
-    return data;
+    throw lastError || new Error('Video service endpoint not found. Deploy the api/video-generate.js function.');
   }
 
   function currentQuoteKey() {

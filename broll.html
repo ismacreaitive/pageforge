@@ -92,6 +92,7 @@
 
 <script type="module">
     import * as Bridge from './forge-bridge.js';
+import { ForgeSettings as FS } from './forge-settings.js';
 Bridge.dock('broll');
 const $=id=>document.getElementById(id);
 const video=$('video'), ov=$('ov');
@@ -116,8 +117,8 @@ async function keepAwake(on){ try{ if(on && 'wakeLock' in navigator) wakeLock=aw
 window.addEventListener('beforeunload',e=>{ if(busy){ e.preventDefault(); e.returnValue=''; } });
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-$('apiKey').value=localStorage.getItem(KEY_STORE)||'';
-$('apiKey').addEventListener('input',()=>localStorage.setItem(KEY_STORE,$('apiKey').value.trim()));
+$('apiKey').value=FS.first('pexels')||localStorage.getItem(KEY_STORE)||'';
+$('apiKey').addEventListener('input',()=>{ const v=$('apiKey').value.trim(); localStorage.setItem(KEY_STORE,v); try{ FS.set('pexels',v); }catch{} });
 $('clipLen').oninput=()=>$('clipLenVal').textContent=$('clipLen').value+'s';
 $('skipStart').oninput=()=>$('skipVal').textContent=$('skipStart').value+'s';
 

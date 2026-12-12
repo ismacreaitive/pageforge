@@ -473,7 +473,7 @@ $('analysisEngine').addEventListener('change', ()=>{
 })();
 $('geminiModelSelect').addEventListener('change', ()=>{ $('geminiModelCustom').classList.toggle('hidden', $('geminiModelSelect').value!=='custom'); });
 $('groqChatModel').addEventListener('change', ()=>{ $('groqChatModelCustom').classList.toggle('hidden', $('groqChatModel').value!=='custom'); });
-$('pexelsKey').addEventListener('change', ()=>{ localStorage.setItem('sf_pexels_key', $('pexelsKey').value.trim()); });
+$('pexelsKey').addEventListener('change', ()=>{ const v=$('pexelsKey').value.trim(); localStorage.setItem('sf_pexels_key', v); const FS=window.ForgeSettings; if(FS) try{ FS.set('pexels',v); }catch{} });
 function getSelectedModel(){
   const sel=$('geminiModelSelect').value;
   const resolved = sel==='custom' ? ($('geminiModelCustom').value.trim()||'gemini-3.8-flash') : sel;
@@ -713,7 +713,8 @@ async function analyzeWithGemini(){
   const model=getSelectedModel();
   if(!apiKey){ toast('Paste your Gemini API key first'); return; }
   if(!videoFile){ toast('Upload a video first'); return; }
-  if($('rememberKey').checked) localStorage.setItem('sf_gemini_key', apiKey); else localStorage.removeItem('sf_gemini_key');
+  const FS=window.ForgeSettings;
+  if($('rememberKey').checked){ localStorage.setItem('sf_gemini_key', apiKey); if(FS) try{ FS.set('gemini',apiKey); }catch{} } else { localStorage.removeItem('sf_gemini_key'); if(FS) try{ FS.clear('gemini'); }catch{} }
 
   const numShorts=+$('numEdits').value;
   const lenText=$('targetLen').value;
@@ -1169,7 +1170,8 @@ async function analyzeWithGroq(){
   const apiKey=$('groqKey').value.trim();
   if(!apiKey){ toast('Paste your Groq API key first'); return; }
   if(!videoFile){ toast('Upload a video first'); return; }
-  if($('rememberGroqKey').checked) localStorage.setItem('sf_groq_key', apiKey); else localStorage.removeItem('sf_groq_key');
+  const FS=window.ForgeSettings;
+  if($('rememberGroqKey').checked){ localStorage.setItem('sf_groq_key', apiKey); if(FS) try{ FS.set('groq',apiKey); }catch{} } else { localStorage.removeItem('sf_groq_key'); if(FS) try{ FS.clear('groq'); }catch{} }
 
   const whisperModel=$('groqWhisperModel').value;
   const chatModel=getSelectedGroqChatModel();
@@ -1421,6 +1423,7 @@ $('saveTake').onclick=()=>{
 };
 $('backTake').onclick=()=>{ $('after').classList.remove('show'); $('takeVid').pause(); };
 </script>
+<script type="module">import './forge-settings.js';</script>
 <script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
 <style>
 body{overflow:auto}
-.setwrap{width:min(980px,100%);margin:0 auto;padding:26px 18px 60px}
+.setwrap{width:min(1100px,100%);margin:0 auto;padding:26px 18px 60px}
 .sethead h1{font-size:28px;margin-bottom:6px}
 .sethead p{color:var(--muted);margin-bottom:22px}
 .card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;margin-bottom:16px}
@@ -22,8 +22,8 @@ body{overflow:auto}
 .keycard .khelp a{color:var(--accent)}
 .kstatus{font-size:12px;color:var(--ok);min-height:16px}
 .kstatus.empty{color:var(--muted)}
-.krow{display:flex;gap:8px}
-.krow>*{flex:1}
+.krow{display:flex;gap:8px;flex-wrap:wrap}
+.krow>*{flex:1;min-width:140px}
 .liblist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:340px;overflow:auto}
 .libitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);padding:8px}
 .libitem .thumb{width:64px;height:40px;object-fit:cover;border-radius:6px;background:#000;flex:none}
@@ -34,6 +34,18 @@ body{overflow:auto}
 .prefgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:10px}
 .danger{border-color:#5a2b2b}
 .danger button{border-color:#7a3b3b;color:#ffb4b4}
+.designgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px;max-height:420px;overflow:auto}
+.design{border:1px solid var(--line);border-radius:10px;background:var(--panel-2);overflow:hidden}
+.design img{width:100%;height:90px;object-fit:cover;display:block;background:#000}
+.design .dname{font-size:12px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.design .drow{display:flex;gap:6px;padding:0 8px 8px}
+.clipgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px;max-height:420px;overflow:auto}
+.clip{border:1px solid var(--line);border-radius:10px;background:var(--panel-2);overflow:hidden}
+.clip img{width:100%;height:90px;object-fit:cover;display:block;background:#000}
+.clip .cname{font-size:12px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip .crow{display:flex;gap:6px;padding:0 8px 8px}
+.pick{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;background:var(--panel-2);font-size:13px}
+.pick:hover{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -44,7 +56,7 @@ body{overflow:auto}
 <main class="setwrap">
   <div class="sethead">
     <h1>⚙️ Settings</h1>
-    <p>Save your keys and defaults once. Every StoryForge tool on this browser uses them — no need to paste them again in each tool. Keys are stored only in this browser and are hidden after saving.</p>
+    <p>Save your keys, voice, media and defaults once. Every StoryForge tool on this browser uses them — no need to paste them again in each tool. Keys are stored only in this browser and are hidden after saving.</p>
   </div>
 
   <section class="card">
@@ -57,20 +69,73 @@ body{overflow:auto}
   </section>
 
   <section class="card">
+    <h2>🎙️ My voice samples</h2>
+    <p class="muted">Saved once and shared with Auto Video's voice cloning and the avatar tools. Upload a clean 10–30 second sample of your voice.</p>
+    <label class="pick">🎙️ Add voice samples<input type="file" id="voiceAdd" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac" multiple hidden></label>
+    <div class="liblist" id="voiceList"><div class="empty-note">No voice samples yet.</div></div>
+  </section>
+
+  <section class="card">
     <h2>🎵 Background sounds</h2>
-    <p class="muted">Shared with Auto Video and the presenter tools. Press ▶ to preview before you choose. Each tool picks what fits the video.</p>
-    <label class="pick">🎵 Add sounds<input type="file" id="soundAdd" accept="audio/*" multiple hidden></label>
+    <p class="muted">Shared with Auto Video and the presenter tools. Press ▶ to preview before you choose. Each tool picks what fits the video. You can add a whole folder — sub-folders are included.</p>
+    <div class="krow">
+      <label class="pick">🎵 Add sound files<input type="file" id="soundAdd" accept="audio/*" multiple hidden></label>
+      <label class="pick">📁 Add a folder of sounds<input type="file" id="soundFolder" accept="audio/*" webkitdirectory multiple hidden></label>
+    </div>
     <div class="liblist" id="soundList"><div class="empty-note">No sounds yet.</div></div>
   </section>
 
   <section class="card">
     <h2>🖼️ Background photos &amp; videos</h2>
-    <p class="muted">Shared with Auto Video and Quran Studio. Used as backups or chosen backdrops. Add a folder to import many at once.</p>
+    <p class="muted">Shared with Auto Video and Quran Studio. Photos and videos are stored separately so they never overwrite each other. Used as backups or chosen backdrops.</p>
     <div class="krow">
       <label class="pick">🖼️ Add files<input type="file" id="bgAdd" accept="image/*,video/*" multiple hidden></label>
       <label class="pick">📁 Add folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
     </div>
     <div class="liblist" id="bgList"><div class="empty-note">No backgrounds yet.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>🎬 B-roll clips</h2>
+    <p class="muted">Download stock footage once and reuse it in Auto Video and other tools. Search Pixabay or Pexels with your saved keys, then save the clips you like. You can also add your own clips.</p>
+    <div class="krow">
+      <input type="text" id="brollQuery" placeholder="Search words, e.g. mosque night, ocean waves, city timelapse">
+      <button class="mini" id="brollPix" type="button">Search Pixabay</button>
+      <button class="mini" id="brollPex" type="button">Search Pexels</button>
+    </div>
+    <div class="krow" style="margin-top:8px">
+      <label class="pick">🎬 Add my own clips<input type="file" id="brollAdd" accept="video/*,image/*" multiple hidden></label>
+      <span class="kstatus" id="brollStatus"></span>
+    </div>
+    <div class="clipgrid" id="brollResults"></div>
+    <h3>Saved clips</h3>
+    <div class="liblist" id="brollList"><div class="empty-note">No saved clips yet.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>🎨 Canva</h2>
+    <p class="muted">Connect your Canva account to import designs as backgrounds and b-roll. Canva requires an app Client ID and Secret. For the safest setup, set <code>CANVA_CLIENT_ID</code> and <code>CANVA_CLIENT_SECRET</code> in Vercel environment variables; otherwise enter them here (they stay in this browser and are sent only to your site's function).</p>
+    <div class="krow">
+      <input type="text" id="canvaClientId" placeholder="Canva Client ID">
+      <input type="password" id="canvaClientSecret" placeholder="Canva Client Secret">
+    </div>
+    <div class="krow" style="margin-top:8px">
+      <button class="mini" id="canvaConnect" type="button">Connect Canva</button>
+      <button class="mini" id="canvaDisconnect" type="button">Disconnect</button>
+      <span class="kstatus" id="canvaStatus"></span>
+    </div>
+    <div id="canvaPanel" class="hidden">
+      <h3>Import designs</h3>
+      <div class="krow">
+        <input type="text" id="canvaQuery" placeholder="Search your Canva designs">
+        <button class="mini" id="canvaSearch" type="button">Search</button>
+      </div>
+      <div class="krow" style="margin-top:8px">
+        <select id="canvaFormat"><option value="mp4">Video (MP4)</option><option value="png">Image (PNG)</option><option value="jpg">Image (JPG)</option></select>
+        <span class="kstatus" id="canvaImportStatus"></span>
+      </div>
+      <div class="designgrid" id="canvaDesigns"></div>
+    </div>
   </section>
 
   <section class="card">
@@ -82,17 +147,19 @@ body{overflow:auto}
 
   <section class="card danger">
     <h2>🧹 Clear saved keys</h2>
-    <p class="muted">Removes every API key saved above from this browser. Your sounds, backgrounds and defaults are kept.</p>
+    <p class="muted">Removes every API key saved above from this browser. Your sounds, backgrounds, voices, clips and defaults are kept.</p>
     <button class="mini" id="clearKeys" type="button">Clear all API keys</button>
   </section>
 </main>
 <div class="toast" id="toast"></div>
-<script src="forge-settings.js"></script>
-<script>
+<script type="module">
+import { ForgeSettings as FS, ForgeLibrary as FL } from './forge-settings.js';
+import { ForgeCanva as FC } from './forge-canva.js';
 const $=id=>document.getElementById(id);
-const FS=window.ForgeSettings, FL=window.ForgeLibrary;
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3600); }
 function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
 
 /* ---------- API keys ---------- */
 function renderKeys(){
@@ -133,11 +200,57 @@ $('keyScan').onclick=()=>{
 $('clearKeys').onclick=()=>{ if(!confirm('Clear every saved API key on this browser?')) return; FS.KEY_DEFS.forEach(d=>FS.clear(d.id)); renderKeys(); toast('All API keys cleared'); };
 renderKeys();
 
+/* ---------- voice samples ---------- */
+let voices=[], voiceUrls=new Map(), voicePreview=null;
+function stopVoice(){ if(voicePreview){ voicePreview.pause(); voicePreview=null; document.querySelectorAll('#voiceList .play').forEach(b=>b.textContent='▶'); } }
+async function refreshVoices(){
+  try{ voices=await FL.listVoices(); }catch(e){ voices=[]; }
+  for(const [id,u] of voiceUrls) URL.revokeObjectURL(u); voiceUrls=new Map();
+  $('voiceList').innerHTML=voices.length ? voices.map(v=>{
+    const url=FL.url(v); voiceUrls.set(v.id,url);
+    return '<div class="libitem"><button class="mini play" data-id="'+esc(v.id)+'" type="button">▶</button><span class="name" title="'+esc(v.name)+'">'+esc(v.name)+'</span><button class="mini" data-del="'+esc(v.id)+'" type="button">🗑</button></div>';
+  }).join('') : '<div class="empty-note">No voice samples yet.</div>';
+}
+$('voiceList').addEventListener('click',async e=>{
+  const play=e.target.closest('.play'), del=e.target.closest('[data-del]');
+  if(play){
+    const id=play.dataset.id, v=voices.find(x=>x.id===id); if(!v) return;
+    if(voicePreview && voicePreview._id===id){ stopVoice(); return; }
+    stopVoice();
+    const url=FL.url(v); voicePreview=new Audio(url); voicePreview._id=id; voicePreview.volume=0.9;
+    voicePreview.onended=stopVoice; voicePreview.play().catch(()=>toast('Could not play that sample')); play.textContent='■';
+    return;
+  }
+  if(del){
+    const id=del.dataset.del, v=voices.find(x=>x.id===id); if(!v) return;
+    if(!confirm('Remove "'+v.name+'" from the shared library?')) return;
+    stopVoice(); await FL.delVoice(id); await refreshVoices(); toast('Removed');
+  }
+});
+$('voiceAdd').onchange=async e=>{
+  const files=[...e.target.files]; e.target.value=''; let n=0;
+  for(const f of files){
+    try{ await FL.putVoice(f); n++; }catch{ toast('Could not save '+f.name+'.'); }
+  }
+  if(n){ await refreshVoices(); toast(n+' voice sample(s) saved for all tools'); }
+};
+refreshVoices();
+
 /* ---------- background sounds ---------- */
 let sounds=[], soundUrls=new Map(), soundPreview=null;
 function stopSound(){ if(soundPreview){ soundPreview.pause(); soundPreview=null; document.querySelectorAll('#soundList .play').forEach(b=>b.textContent='▶'); } }
+function soundName(f){ return (f.webkitRelativePath||f.name).replace(/\.[^.]+$/,''); }
+async function addSounds(files){
+  let n=0;
+  for(const f of files){
+    try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
+      await FL.putSound(f,soundName(f)); n++;
+    }catch{ toast('Could not read '+(f.webkitRelativePath||f.name)+'. Try an MP3.'); }
+  }
+  if(n){ await refreshSounds(); toast(n+' sound(s) added to the shared library'); }
+}
 async function refreshSounds(){
-  try{ sounds=(await FL.list('sounds')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }catch(e){ sounds=[]; }
+  try{ sounds=await FL.listSounds(); }catch(e){ sounds=[]; }
   for(const [id,u] of soundUrls) URL.revokeObjectURL(u); soundUrls=new Map();
   $('soundList').innerHTML=sounds.length ? sounds.map(s=>{
     const url=FL.url(s); soundUrls.set(s.id,url);
@@ -157,25 +270,18 @@ $('soundList').addEventListener('click',async e=>{
   if(del){
     const id=del.dataset.del, s=sounds.find(x=>x.id===id); if(!s) return;
     if(!confirm('Remove "'+s.name+'" from the shared library?')) return;
-    stopSound(); await FL.del('sounds',id); await refreshSounds(); toast('Removed');
+    stopSound(); await FL.delSound(id); await refreshSounds(); toast('Removed');
   }
 });
-$('soundAdd').onchange=async e=>{
-  const files=[...e.target.files]; e.target.value=''; let n=0;
-  for(const f of files){
-    try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
-      await FL.put('sounds',{ id:FL.newId(), name:f.name.replace(/\.[^.]+$/,''), blob:f, type:f.type }); n++;
-    }catch{ toast('Could not read '+f.name+'. Try an MP3.'); }
-  }
-  if(n){ await refreshSounds(); toast(n+' sound(s) added to the shared library'); }
-};
+$('soundAdd').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addSounds(files); };
+$('soundFolder').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addSounds(files); };
 refreshSounds();
 
 /* ---------- background photos & videos ---------- */
 let bgs=[], bgUrls=new Map();
 function bgType(f){ return f.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name) ? 'vid' : f.type.startsWith('image/') ? 'img' : ''; }
 async function refreshBgs(){
-  try{ bgs=(await FL.list('bgs')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }catch(e){ bgs=[]; }
+  try{ bgs=await FL.listBackgrounds(); }catch(e){ bgs=[]; }
   for(const [id,u] of bgUrls) URL.revokeObjectURL(u); bgUrls=new Map();
   $('bgList').innerHTML=bgs.length ? bgs.map(b=>{
     const url=FL.url(b); bgUrls.set(b.id,url);
@@ -187,7 +293,7 @@ async function addBgFiles(files){
   let n=0;
   for(const f of files){
     const type=bgType(f); if(!type){ toast('Skipped '+(f.webkitRelativePath||f.name)+' (not a photo or video)'); continue; }
-    try{ await FL.put('bgs',{ id:FL.newId(), name:f.webkitRelativePath||f.name, type, blob:f }); n++; }catch{ toast('Could not save '+f.name+'. Browser storage may be full.'); }
+    try{ await FL.putBackground(f,f.webkitRelativePath||f.name); n++; }catch{ toast('Could not save '+f.name+'. Browser storage may be full.'); }
   }
   if(n){ await refreshBgs(); toast(n+' background(s) added to the shared library'); }
 }
@@ -197,23 +303,125 @@ $('bgList').addEventListener('click',async e=>{
   const del=e.target.closest('[data-del]'); if(!del) return;
   const id=del.dataset.del, b=bgs.find(x=>x.id===id); if(!b) return;
   if(!confirm('Remove "'+b.name+'" from the shared library?')) return;
-  await FL.del('bgs',id); await refreshBgs(); toast('Removed');
+  await FL.delBackground(id); await refreshBgs(); toast('Removed');
 });
 refreshBgs();
 
+/* ---------- b-roll clips ---------- */
+let brolls=[], brollUrls=new Map();
+function pixabayKey(){ return FS.first('pixabay'); }
+function pexelsKey(){ return FS.first('pexels'); }
+async function searchBrolls(source){
+  const q=$('brollQuery').value.trim(); if(!q) return toast('Type search words first.');
+  $('brollStatus').textContent='Searching '+source+'…';
+  try{
+    let results=[];
+    if(source==='pixabay'){
+      const key=pixabayKey(); if(!key) throw new Error('Add a Pixabay key in API keys first.');
+      const r=await fetch('https://pixabay.com/api/videos/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&per_page=12&safesearch=true');
+      if(!r.ok) throw new Error('Pixabay answered '+r.status);
+      const j=await r.json();
+      results=(j.hits||[]).map(h=>{ const v=(h.videos&& (h.videos.medium||h.videos.small||h.videos.tiny))||{}; return { id:'px'+h.id, name:h.tags||'Pixabay clip', thumb:v.thumbnail||'', url:v.url||'', duration:h.duration||0, source:'Pixabay', tags:h.tags||'' }; }).filter(x=>x.url);
+    }else{
+      const key=pexelsKey(); if(!key) throw new Error('Add a Pexels key in API keys first.');
+      const r=await fetch('https://api.pexels.com/videos/search?query='+encodeURIComponent(q)+'&per_page=12&orientation=portrait',{ headers:{ Authorization:key } });
+      if(!r.ok) throw new Error('Pexels answered '+r.status);
+      const j=await r.json();
+      results=(j.videos||[]).map(v=>{ const f=(v.video_files||[]).find(x=>x.link && x.link.includes('.mp4'))||{}; return { id:'pe'+v.id, name:'Pexels clip', thumb:v.image||'', url:f.link||'', duration:v.duration||0, source:'Pexels', tags:'' }; }).filter(x=>x.url);
+    }
+    $('brollResults').innerHTML=results.length ? results.map((c,i)=>'<div class="clip"><img src="'+esc(c.thumb)+'" alt=""><div class="cname">'+esc(c.source)+' · '+c.duration+'s</div><div class="crow"><button class="mini" data-save="'+i+'" type="button">Save</button></div></div>').join('') : '<div class="empty-note">No clips found.</div>';
+    $('brollResults')._data=results;
+    $('brollStatus').textContent=results.length ? results.length+' result(s)' : '';
+  }catch(e){ $('brollStatus').textContent=e.message||'Search failed'; }
+}
+$('brollPix').onclick=()=>searchBrolls('pixabay');
+$('brollPex').onclick=()=>searchBrolls('pexels');
+$('brollResults').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-save]'); if(!b) return;
+  const results=$('brollResults')._data||[]; const c=results[+b.dataset.save]; if(!c) return;
+  b.disabled=true; b.textContent='Saving…';
+  try{
+    const r=await fetch(c.url); if(!r.ok) throw new Error('download failed '+r.status);
+    const blob=await r.blob();
+    const file=new File([blob],c.name.replace(/[^\w\- ]+/g,'').slice(0,40)||'b-roll',{ type:blob.type||'video/mp4' });
+    await FL.putBroll(file,{ name:c.name, source:c.source, tags:c.tags, query:$('brollQuery').value.trim(), duration:c.duration });
+    await refreshBrolls(); toast('Saved to your b-roll library');
+  }catch(err){ toast('Could not save that clip: '+(err.message||err)); }
+  b.disabled=false; b.textContent='Save';
+});
+$('brollAdd').onchange=async e=>{
+  const files=[...e.target.files]; e.target.value=''; let n=0;
+  for(const f of files){ try{ await FL.putBroll(f,{ name:f.name }); n++; }catch{ toast('Could not save '+f.name+'.'); } }
+  if(n){ await refreshBrolls(); toast(n+' clip(s) added'); }
+};
+async function refreshBrolls(){
+  try{ brolls=await FL.listBrolls(); }catch(e){ brolls=[]; }
+  for(const [id,u] of brollUrls) URL.revokeObjectURL(u); brollUrls=new Map();
+  $('brollList').innerHTML=brolls.length ? brolls.map(c=>{
+    const url=FL.url(c); brollUrls.set(c.id,url);
+    const thumb=c.kind==='video' ? '<video class="thumb" src="'+url+'" muted preload="metadata"></video>' : '<img class="thumb" src="'+url+'" alt="">';
+    return '<div class="libitem">'+thumb+'<span class="name" title="'+esc(c.name)+'">'+(c.kind==='video'?'🎬 ':'🖼️ ')+esc(c.name)+(c.source?' · '+esc(c.source):'')+'</span><button class="mini" data-del="'+esc(c.id)+'" type="button">🗑</button></div>';
+  }).join('') : '<div class="empty-note">No saved clips yet.</div>';
+}
+$('brollList').addEventListener('click',async e=>{
+  const del=e.target.closest('[data-del]'); if(!del) return;
+  const id=del.dataset.del, c=brolls.find(x=>x.id===id); if(!c) return;
+  if(!confirm('Remove "'+c.name+'" from the b-roll library?')) return;
+  await FL.delBroll(id); await refreshBrolls(); toast('Removed');
+});
+refreshBrolls();
+
+/* ---------- Canva ---------- */
+function canvaStatus(){
+  const el=$('canvaStatus');
+  if(FC.connected){ el.textContent='✓ Connected'; el.className='kstatus'; show('canvaPanel'); }
+  else { el.textContent='Not connected'; el.className='kstatus empty'; hide('canvaPanel'); }
+}
+$('canvaClientId').value=FC.clientId; $('canvaClientSecret').value=FC.clientSecret;
+$('canvaClientId').oninput=()=>{ FC.clientId=$('canvaClientId').value; };
+$('canvaClientSecret').oninput=()=>{ FC.clientSecret=$('canvaClientSecret').value; };
+$('canvaConnect').onclick=async()=>{ try{ await FC.connect(); }catch(e){ toast(e.message||'Could not connect Canva'); } };
+$('canvaDisconnect').onclick=()=>{ FC.disconnect(); canvaStatus(); toast('Canva disconnected'); };
+$('canvaSearch').onclick=async()=>{
+  const q=$('canvaQuery').value.trim();
+  $('canvaImportStatus').textContent='Loading designs…';
+  try{
+    const r=await FC.listDesigns({ query:q, limit:30 });
+    const items=r.items||[];
+    $('canvaDesigns').innerHTML=items.length ? items.map(d=>{
+      const thumb=d.thumbnail && d.thumbnail.url ? d.thumbnail.url : '';
+      return '<div class="design"><img src="'+esc(thumb)+'" alt=""><div class="dname" title="'+esc(d.title||'Untitled')+'">'+esc(d.title||'Untitled')+'</div><div class="drow"><button class="mini" data-import="'+esc(d.id)+'" data-name="'+esc(d.title||'canva-design')+'" type="button">Import</button></div></div>';
+    }).join('') : '<div class="empty-note">No designs found.</div>';
+    $('canvaImportStatus').textContent=items.length ? items.length+' design(s)' : '';
+  }catch(e){ $('canvaImportStatus').textContent=e.message||'Could not load designs'; }
+};
+$('canvaDesigns').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-import]'); if(!b) return;
+  const id=b.dataset.import, name=b.dataset.name;
+  const fmt=$('canvaFormat').value;
+  const format=fmt==='mp4' ? { type:'mp4', quality:'horizontal_1080p' } : { type:fmt };
+  const target=fmt==='mp4' ? 'brolls' : 'backgrounds';
+  b.disabled=true; b.textContent='Importing…'; $('canvaImportStatus').textContent='Exporting from Canva…';
+  try{
+    await FC.importDesign(id,format,name,FL,target);
+    $('canvaImportStatus').textContent=target==='brolls' ? '✓ Imported to b-roll clips' : '✓ Imported to backgrounds';
+    await refreshBgs(); await refreshBrolls(); toast('Canva design imported');
+  }catch(err){ $('canvaImportStatus').textContent=err.message||'Import failed'; toast(err.message||'Import failed'); }
+  b.disabled=false; b.textContent='Import';
+});
+if(new URLSearchParams(location.search).get('canva')==='connected'){ toast('✓ Canva connected'); }
+canvaStatus();
+
 /* ---------- defaults ---------- */
 const PREFS=[
-  { id:'format', label:'Video shape', options:[['9:16','Vertical 9:16'],['16:9','Wide 16:9'],['1:1','Square 1:1']], def:'9:16', ls:'forge:set:format' },
-  { id:'quality', label:'Quality', options:[['720','720p (faster)'],['1080','1080p (best)']], def:'1080', ls:'forge:set:quality' },
-  { id:'voice', label:'AI voice', options:[['','Default voice'],['am_michael','Michael: calm US male'],['am_fenrir','Fenrir: deep US male'],['af_heart','Heart: warm US female'],['af_bella','Bella: lively US female'],['af_sarah','Sarah: clear US female'],['bf_emma','Emma: British female']], def:'', ls:'forge:voice' },
-  { id:'people', label:'People in clips', options:[['nowomen','Avoid women'],['islamic','Islamic/Modest'],['none','No people'],['any','Any clips']], def:'nowomen', ls:'forge:people' }
+  { id:'format', label:'Video shape', options:[['9:16','Vertical 9:16'],['16:9','Wide 16:9'],['1:1','Square 1:1']], def:'9:16' },
+  { id:'quality', label:'Quality', options:[['720','720p (faster)'],['1080','1080p (best)']], def:'1080' },
+  { id:'voice', label:'AI voice', options:[['','Default voice'],['am_michael','Michael: calm US male'],['am_fenrir','Fenrir: deep US male'],['af_heart','Heart: warm US female'],['af_bella','Bella: lively US female'],['af_sarah','Sarah: clear US female'],['bf_emma','Emma: British female']], def:'' },
+  { id:'people', label:'People in clips', options:[['nowomen','Avoid women'],['islamic','Islamic/Modest'],['none','No people'],['any','Any clips']], def:'nowomen' }
 ];
 function renderPrefs(){
   $('prefGrid').innerHTML=PREFS.map(p=>'<div><div class="label">'+esc(p.label)+'</div><select id="pref-'+p.id+'">'+p.options.map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join('')+'</select></div>').join('');
-  for(const p of PREFS){
-    const el=$('pref-'+p.id); let v=FS.getPref(p.id); if(v==null) v=localStorage.getItem(p.ls); if(v==null) v=p.def;
-    el.value=String(v);
-  }
+  for(const p of PREFS){ const el=$('pref-'+p.id); let v=FS.getPref(p.id); if(v==null) v=p.def; el.value=String(v); }
 }
 $('defSave').onclick=()=>{ for(const p of PREFS) FS.setPref(p.id,$('pref-'+p.id).value); $('defStatus').textContent='✓ Defaults saved'; toast('Defaults saved for all tools'); };
 renderPrefs();

@@ -165,7 +165,7 @@ ol.hint{margin:0;padding-left:20px}
     <details id="sendBox">
       <summary class="hint" style="cursor:pointer">📲 Send this script to my phone (from the computer)</summary>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-        <div><div class="label">My Netlify site address (only needed once)</div><input type="text" id="site" placeholder="https://your-site.netlify.app"></div>
+        <div><div class="label">My site address (only needed once)</div><input type="text" id="site" placeholder="https://your-site.vercel.app"></div>
         <button class="btn" id="shareBtn">📲 Make the link and QR code</button>
         <div id="qrBox"></div>
         <div id="shareUrl"></div>
@@ -293,7 +293,7 @@ function recUI(){
   $('areaRow').classList.toggle('hidden',au || !(here && IS_PHONE));
   $('widthRow').classList.toggle('hidden',!au && IS_PHONE && here);
   $('hereTip').innerHTML=IS_PHONE
-    ? '📱 Hold the phone <b>upright for Shorts</b> or turn it <b>sideways for YouTube</b>: the page turns with it (Auto-rotate on, or tap the rotate button on the screen). Open this page from your <b>https://</b> Netlify site in <b>Google Chrome</b>.'
+    ? '📱 Hold the phone <b>upright for Shorts</b> or turn it <b>sideways for YouTube</b>: the page turns with it (Auto-rotate on, or tap the rotate button on the screen). Open this page from your <b>https://</b> site in <b>Google Chrome</b>.'
     : '💻 The computer\'s own camera films you. The text sits in a narrow column <b>right under the camera</b> (top-middle). Keep the camera near <b>eye level</b>, sit at a comfortable distance, and use <b>A+</b> until the text is easy to read without leaning toward the screen. For the best picture, use "my phone films me" instead.';
 }
 $('make').addEventListener('change',recUI);
@@ -405,7 +405,7 @@ function siteBase(){
 }
 $('shareBtn').onclick=async()=>{
   if(!saveScript(true)) return toast('Write your script first');
-  const base=siteBase(); if(!base){ toast('Type your Netlify site address first'); $('site').focus(); return; }
+  const base=siteBase(); if(!base){ toast('Type your site address first'); $('site').focus(); return; }
   try{
     const url=base+'#s='+await pack(JSON.stringify({ n:$('scriptName').value.trim(), t:$('script').value }));
     $('shareUrl').textContent=url.length>160 ? url.slice(0,160)+'…' : url; $('shareUrl').dataset.url=url;
@@ -669,7 +669,7 @@ async function openCamera(){
     startLevel(T.stream);
   }catch(e){
     console.warn(e); $('cam').classList.add('hidden');
-    toast(location.protocol!=='https:' && !/^(localhost|127\.)/.test(location.hostname) ? 'The camera only works when this page is opened from https:// (your Netlify site).' : 'Allow the camera and microphone for this page (tap the lock next to the address).',6000);
+    toast(location.protocol!=='https:' && !/^(localhost|127\.)/.test(location.hostname) ? 'The camera only works when this page is opened from https:// (your site).' : 'Allow the camera and microphone for this page (tap the lock next to the address).',6000);
   }
 }
 function closeCamera(){

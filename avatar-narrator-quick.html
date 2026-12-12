@@ -183,10 +183,11 @@ function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show');
 /* ===== remember keys/fields on this device ===== */
 (function(){
   const map={ mhKey:'sf_avatar_mh_key', pexelsKey:'sf_pexels_key', hfToken:'sf_avatar_hf_token', hfSpace:'sf_avatar_hf_space', hfApiName:'sf_avatar_hf_apiname' };
+  const fsId={ mhKey:'magichour', pexelsKey:'pexels', hfToken:'huggingface' };
   Object.entries(map).forEach(([id,key])=>{
     const saved=localStorage.getItem(key);
     if(saved) $(id).value=saved;
-    $(id).addEventListener('input', ()=>localStorage.setItem(key, $(id).value));
+    $(id).addEventListener('input', ()=>{ localStorage.setItem(key, $(id).value); const FS=window.ForgeSettings, fid=fsId[id]; if(FS && fid) try{ FS.set(fid,$(id).value); }catch{} });
   });
 })();
 /* ===== provider + mode selection ===== */
@@ -704,6 +705,7 @@ $('downloadFinal').onclick=()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(window._avatarFinalBlob); a.download=fileBase()+(/mp4/i.test(window._avatarFinalBlob.type)?'.mp4':'.webm'); a.click();
 };
 </script>
+<script type="module">import './forge-settings.js';</script>
 <script src="forge-ai-assistant.js" defer></script>
 </body>
 </html>

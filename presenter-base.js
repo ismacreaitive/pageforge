@@ -6,6 +6,8 @@
 // v12: face finder keeps text off your face, smart zoom towards your face, light wrap, brightness matching.
 // v11: channel profiles + logo, clean voice, sound effects, smart zoom, progress bar, hook headline, nature ambience.
 // Used by autovideo.html (Video / audio mode). Must sit in the same folder as autovideo.html.
+// NOTE: this file is fetched as text and imported via a blob URL by presenter-explainer.js,
+// so it must NOT use static imports — read the shared library from window.ForgeLibrary instead.
 
 const THEMES={
   classic:{ bg:'#F3F0EA', card:'#FBFAF6', ink:'#1E1E1E', muted:'#6B6B6B', a1:'#0B5752', a2:'#EE6338', a2Text:'#FFFFFF', dark:'#1F1F1F', darkText:'#FFFFFF', band:'#0B5752', onBand:'#FFFFFF', chev:'#F3F0EA', chevText:'#1E1E1E', chevNum:'#0B5752' },
@@ -84,8 +86,15 @@ function loadFont(){
   return fontP;
 }
 
-/* ---------- browser storage (the same database autovideo.html uses) ---------- */
+/* ---------- browser storage (the shared library used by Settings and the other tools) ---------- */
 async function idbAll(store){
+  const FL=window.ForgeLibrary;
+  if(FL){
+    if(store==='sounds') return FL.listSounds();
+    if(store==='bgs') return FL.listBackgrounds();
+    if(store==='voices') return FL.listVoices();
+    if(store==='brolls') return FL.listBrolls();
+  }
   const db=await new Promise((res,rej)=>{ const r=indexedDB.open('storyforge'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
   try{
     if(!db.objectStoreNames.contains(store)) return [];

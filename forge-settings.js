@@ -1,11 +1,11 @@
-/* forge-settings.js — shared StoryForge settings: API keys, defaults, and the media library.
-   Loaded as a classic script (sets window.ForgeSettings / window.ForgeLibrary). Module pages may
-   `import './forge-settings.js'` for side effects and then use the same globals. */
-(function(){
-'use strict';
-const LS='forge:settings';
+/* forge-settings.js — shared keys, defaults and media library for every PageForge tool.
+   Loaded as a module by the tools that need it. Everything is kept in this browser only. */
+
+const SETTINGS_KEY='forge:settings:v1';
+const DEFAULTS={ format:'9:16', quality:'1080', voice:'', people:'nowomen', bgSound:'', srcMode:'ai' };
+
 const KEY_DEFS=[
-  { id:'gemini', label:'Gemini API keys', multi:true, help:'Google AI Studio', url:'https://aistudio.google.com/apikey',
+  { id:'gemini', label:'Gemini API keys', multi:true, help:'Google AI Studio', url:'https://aistudio.google.com/app/apikey',
     legacy:['forge:geminiKey','sf_gemini_key','forge:cv:gemkey'], single:['sf_gemini_key','forge:cv:gemkey'] },
   { id:'groq', label:'Groq API keys', multi:true, help:'Groq Console', url:'https://console.groq.com/keys',
     legacy:['forge:groqKey','sf_groq_key'], single:['sf_groq_key'] },
@@ -15,56 +15,43 @@ const KEY_DEFS=[
     legacy:['forge:pexelsKey','sf_pexels_key'] },
   { id:'huggingface', label:'Hugging Face token', multi:false, help:'Hugging Face tokens', url:'https://huggingface.co/settings/tokens',
     legacy:['forge:hfToken','sf_avatar_hf_token','ab6:hf'] },
-  { id:'magichour', label:'Magic Hour API key', multi:false, help:'Magic Hour developer', url:'https://magichour.ai/developer?tab=api-keys',
+  { id:'magichour', label:'Magic Hour API key', multi:false, help:'Magic Hour developer', url:'https://www.magichour.ai/developers',
     legacy:['sf_avatar_mh_key'] }
 ];
-const PREF_MAP={ format:'forge:set:format', quality:'forge:set:quality', voice:'forge:voice', people:'forge:people' };
-const listeners=new Set();
-function load(){ try{ const s=JSON.parse(localStorage.getItem(LS)||'null'); return s && typeof s==='object' ? { keys:s.keys||{}, prefs:s.prefs||{} } : { keys:{}, prefs:{} }; }catch{ return { keys:{}, prefs:{} }; } }
-function persist(s){ try{ localStorage.setItem(LS,JSON.stringify(s)); }catch(e){ console.warn('Could not save settings',e); } mirror(s); listeners.forEach(fn=>{ try{ fn(s); }catch(e){ console.warn(e); } }); }
-function firstToken(v){ return String(v||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean)[0]||''; }
-function mirror(s){
+
+function load(){ try{ const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); return s && typeof s==='object' ? s : { keys:{}, defaults:{...DEFAULTS} }; }catch{ return { keys:{}, defaults:{...DEFAULTS} }; } }
+function persist(s){ try{ localStorage.setItem(SETTINGS_KEY,JSON.stringify(s)); }catch{} }
+function tokens(s,id){ return String((s.keys&&s.keys[id])||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean); }
+function mirror(id,single){
+  const def=KEY_DEFS.find(d=>d.id===id); if(!def) return;
+  const vals=tokens(load(),id);
+  for(const k of def.legacy||[]) localStorage.setItem(k, vals.length ? (single && single.includes(k) ? vals[0] : vals.join('\n')) : '');
+}
+function migrateLegacy(){
+  const s=load(); let changed=false;
   for(const d of KEY_DEFS){
-    const v=String(s.keys[d.id]||'').trim();
-    for(const k of d.legacy){
-      const val=d.single && d.single.includes(k) ? firstToken(v) : v;
-      if(val) localStorage.setItem(k,val); else localStorage.removeItem(k);
-    }
+    const found=[];
+    for(const k of d.legacy||[]){ try{ const v=localStorage.getItem(k); if(v) found.push(...v.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean)); }catch{} }
+    if(found.length && !tokens(s,d.id).length){ s.keys[d.id]=[...new Set(found)].join('\n'); changed=true; }
   }
-  for(const id in PREF_MAP){ const v=s.prefs[id]; const k=PREF_MAP[id]; if(v==null || v==='') localStorage.removeItem(k); else localStorage.setItem(k,String(v)); }
+  if(changed) persist(s);
+  for(const d of KEY_DEFS) mirror(d.id,d.single||[]);
 }
-function normalize(id,value){
-  const d=KEY_DEFS.find(x=>x.id===id); if(!d) return String(value||'').trim();
-  if(!d.multi) return String(value||'').trim();
-  return [...new Set(String(value||'').split(/[\s,;]+/).map(x=>x.trim()).filter(x=>x.length>5))].join('\n');
-}
-const ForgeSettings={
-  KEY_DEFS,
-  get(id){ return String(load().keys[id]||''); },
-  set(id,value){ const s=load(); s.keys[id]=normalize(id,value); persist(s); },
-  clear(id){ const s=load(); delete s.keys[id]; persist(s); },
-  has(id){ return !!String(load().keys[id]||'').trim(); },
-  all(){ return load(); },
-  getPref(id){ return load().prefs[id]; },
-  setPref(id,value){ const s=load(); if(value==null || value==='') delete s.prefs[id]; else s.prefs[id]=value; persist(s); },
-  onChange(fn){ listeners.add(fn); return ()=>listeners.delete(fn); },
-  mask(v){ v=String(v||'').trim(); if(!v) return ''; const t=firstToken(v); return '••••'+t.slice(-4); },
-  status(id){ const v=this.get(id); if(!v) return 'Not saved'; const n=v.split(/\s+/).filter(Boolean).length; return 'Saved · '+n+' key'+(n>1?'s':'')+' · ends …'+firstToken(v).slice(-4); },
-  importText(text){
-    const found={ gemini:[], groq:[], pixabay:[], huggingface:[] };
-    const gem=String(text||'').match(/AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,}/g)||[];
-    const groq=String(text||'').match(/gsk_[0-9A-Za-z]{20,}/g)||[];
-    const pix=String(text||'').match(/\b\d{4,12}-[0-9a-f]{20,40}\b/gi)||[];
-    const hf=String(text||'').match(/hf_[0-9A-Za-z]{20,}/g)||[];
-    found.gemini=[...new Set(gem)]; found.groq=[...new Set(groq)]; found.pixabay=[...new Set(pix.map(x=>x.toLowerCase()))]; found.huggingface=[...new Set(hf)];
-    const s=load(); let added=0;
-    for(const id in found){ if(!found[id].length) continue; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); found[id].forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].join('\n'); }
-    if(added) persist(s);
-    return { added, found };
-  },
+
+export const ForgeSettings={
+  defs:KEY_DEFS,
+  get(id){ return tokens(load(),id); },
+  first(id){ return tokens(load(),id)[0]||''; },
+  set(id,value){ const s=load(); s.keys=s.keys||{}; s.keys[id]=String(value||'').trim(); persist(s); mirror(id,(KEY_DEFS.find(d=>d.id===id)||{}).single||[]); },
+  clear(id){ const s=load(); if(s.keys) delete s.keys[id]; persist(s); mirror(id,(KEY_DEFS.find(d=>d.id===id)||{}).single||[]); },
+  has(id){ return tokens(load(),id).length>0; },
+  defaults(){ const s=load(); return {...DEFAULTS,...(s.defaults||{})}; },
+  setDefault(k,v){ const s=load(); s.defaults={...DEFAULTS,...(s.defaults||{}),[k]:v}; persist(s); },
+  exportJSON(){ return JSON.stringify(load(),null,2); },
+  importJSON(text){ try{ const s=JSON.parse(text); if(!s || typeof s!=='object') return false; s.defaults={...DEFAULTS,...(s.defaults||{})}; s.keys=s.keys||{}; persist(s); for(const d of KEY_DEFS) mirror(d.id,d.single||[]); return true; }catch{ return false; } },
   scanBrowser(){
     const s=load(); let added=0;
-    const add=(id,tokens)=>{ tokens=[...new Set((tokens||[]).map(x=>String(x||'').trim()).filter(Boolean))]; if(!tokens.length) return; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); tokens.forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].join('\n'); };
+    const add=(id,toks)=>{ toks=[...new Set((toks||[]).map(x=>String(x||'').trim()).filter(Boolean))]; if(!toks.length) return; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); toks.forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].join('\n'); };
     const patterns={ gemini:/AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,}/g, groq:/gsk_[0-9A-Za-z]{20,}/g, pixabay:/\b\d{4,12}-[0-9a-f]{20,40}\b/gi, huggingface:/hf_[0-9A-Za-z]{20,}/g };
     const found={ gemini:[], groq:[], pixabay:[], huggingface:[] };
     try{
@@ -76,22 +63,133 @@ const ForgeSettings={
     }catch{}
     for(const id in found){ if(id==='pixabay') found[id]=found[id].map(x=>x.toLowerCase()); add(id,found[id]); }
     for(const d of KEY_DEFS){ if(d.multi) continue; const vals=[]; for(const k of d.legacy){ try{ const v=localStorage.getItem(k); if(v) vals.push(v); }catch{} } add(d.id,vals); }
-    if(added) persist(s);
+    if(added){ persist(s); for(const d of KEY_DEFS) mirror(d.id,d.single||[]); }
     return { added };
+  },
+  importText(text){
+    const s=load(); let added=0;
+    const add=(id,toks)=>{ toks=[...new Set((toks||[]).map(x=>String(x||'').trim()).filter(Boolean))]; if(!toks.length) return; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); toks.forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].join('\n'); };
+    const patterns={ gemini:/AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,}/g, groq:/gsk_[0-9A-Za-z]{20,}/g, pixabay:/\b\d{4,12}-[0-9a-f]{20,40}\b/gi, huggingface:/hf_[0-9A-Za-z]{20,}/g };
+    const found={ gemini:[], groq:[], pixabay:[], huggingface:[] };
+    const t=String(text||'');
+    for(const id in patterns){ const m=t.match(patterns[id])||[]; found[id].push(...m); }
+    for(const id in found){ if(id==='pixabay') found[id]=found[id].map(x=>x.toLowerCase()); add(id,found[id]); }
+    for(const d of KEY_DEFS){ if(d.multi) continue; const vals=[]; for(const k of d.legacy){ try{ const v=localStorage.getItem(k); if(v) vals.push(v); }catch{} } add(d.id,vals); }
+    if(added){ persist(s); for(const d of KEY_DEFS) mirror(d.id,d.single||[]); }
+    return { added };
+  },
+  status(id){ const n=tokens(load(),id).length; return n ? (n+' key'+(n>1?'s':'')+' saved') : 'not set'; },
+  getPref(k){ return this.defaults()[k]; },
+  setPref(k,v){ this.setDefault(k,v); }
+};
+ForgeSettings.KEY_DEFS=KEY_DEFS;
+migrateLegacy();
+
+/* ---------- shared media library (IndexedDB "storyforge") ---------- */
+const DB_NAME='storyforge', DB_VERSION=4;
+let DBP=null, MIGP=null;
+function idb(){ return DBP||(DBP=new Promise((res,rej)=>{ const r=indexedDB.open(DB_NAME,DB_VERSION); r.onupgradeneeded=()=>{ const db=r.result; for(const st of ['sounds','bgs','bgImages','bgVideos','voices','brolls']) if(!db.objectStoreNames.contains(st)) db.createObjectStore(st,{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
+function req(p){ return new Promise((res,rej)=>{ p.onsuccess=()=>res(p.result); p.onerror=()=>rej(p.error); }); }
+async function all(store){ const db=await idb(); return req(db.transaction(store).objectStore(store).getAll()); }
+async function get(store,id){ const db=await idb(); return req(db.transaction(store).objectStore(store).get(id)); }
+async function put(store,rec){ const db=await idb(); await new Promise((res,rej)=>{ const t=db.transaction(store,'readwrite'); t.objectStore(store).put(rec); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); }
+async function del(store,id){ const db=await idb(); await new Promise((res,rej)=>{ const t=db.transaction(store,'readwrite'); t.objectStore(store).delete(id); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); }
+async function clear(store){ const db=await idb(); await new Promise((res,rej)=>{ const t=db.transaction(store,'readwrite'); t.objectStore(store).clear(); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); }
+
+function newId(){ return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9); }
+function kindOf(fileOrType){
+  const f=(fileOrType && typeof fileOrType==='object') ? fileOrType : null;
+  const t=(typeof fileOrType==='string' ? fileOrType : (f && f.type) || '') + ' ' + ((f && f.name) || '');
+  if(t.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v)\b/i.test(t)) return 'video';
+  if(t.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)\b/i.test(t)) return 'image';
+  if(t.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac|flac)\b/i.test(t)) return 'audio';
+  return '';
+}
+function bgKind(rec){ return rec && (rec.kind==='video' || rec.type==='vid' || rec.type==='video') ? 'video' : 'image'; }
+
+async function migrate(){
+  if(MIGP) return MIGP;
+  MIGP=(async()=>{
+    if(localStorage.getItem('forge:libMigrated:v1')) return;
+    try{
+      const db=await idb();
+      if(db.objectStoreNames.contains('bgs')){
+        const old=await all('bgs');
+        for(const r of old){
+          const kind=bgKind(r)==='video' ? 'video' : 'image';
+          const store=kind==='video' ? 'bgVideos' : 'bgImages';
+          await put(store,{ id:r.id||newId(), name:r.name||'background', kind, blob:r.blob });
+        }
+        await clear('bgs');
+      }
+      localStorage.setItem('forge:libMigrated:v1','1');
+    }catch(e){ console.warn('media library migration skipped',e); }
+  })();
+  return MIGP;
+}
+
+export const ForgeLibrary={
+  newId, kindOf,
+  async listSounds(){ await migrate(); return (await all('sounds')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); },
+  async putSound(file,name,id){ await migrate(); const rec={ id:id||newId(), name:name||file.name||'sound', blob:file }; await put('sounds',rec); return rec; },
+  async delSound(id){ await migrate(); await del('sounds',id); },
+  async getSound(id){ await migrate(); return get('sounds',id); },
+  async clearSounds(){ await migrate(); await clear('sounds'); },
+
+  async listBgImages(){ await migrate(); return (await all('bgImages')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); },
+  async listBgVideos(){ await migrate(); return (await all('bgVideos')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); },
+  async listBackgrounds(){ await migrate(); const [i,v]=await Promise.all([all('bgImages'),all('bgVideos')]); return [...i.map(r=>({...r,kind:'image',type:'img'})),...v.map(r=>({...r,kind:'video',type:'vid'}))].sort((a,b)=>String(a.name).localeCompare(String(b.name))); },
+  async putBackground(file,name,id){ await migrate(); const kind=kindOf(file); if(kind!=='image' && kind!=='video') throw new Error('not an image or video'); const store=kind==='video' ? 'bgVideos' : 'bgImages'; const rec={ id:id||newId(), name:name||file.name||'background', kind, blob:file }; await put(store,rec); return rec; },
+  async delBackground(id){ await migrate(); await del('bgImages',id); await del('bgVideos',id); },
+  async clearBackgrounds(){ await migrate(); await clear('bgImages'); await clear('bgVideos'); },
+
+  async listVoices(){ await migrate(); return (await all('voices')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); },
+  async putVoice(file,name,id){ await migrate(); const rec={ id:id||newId(), name:name||file.name||'voice sample', type:file.type||'audio/wav', blob:file }; await put('voices',rec); return rec; },
+  async delVoice(id){ await migrate(); await del('voices',id); },
+  async getVoice(id){ await migrate(); return get('voices',id); },
+  async clearVoices(){ await migrate(); await clear('voices'); },
+
+  async listBrolls(){ await migrate(); return (await all('brolls')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); },
+  async putBroll(file,meta,id){ await migrate(); const kind=kindOf(file); if(kind!=='image' && kind!=='video') throw new Error('not an image or video'); const rec={ id:id||(meta&&meta.id)||newId(), name:(meta&&meta.name)||file.name||'b-roll', kind, blob:file, tags:(meta&&meta.tags)||'', source:(meta&&meta.source)||'', query:(meta&&meta.query)||'', duration:(meta&&meta.duration)||0 }; await put('brolls',rec); return rec; },
+  async delBroll(id){ await migrate(); await del('brolls',id); },
+  async clearBrolls(){ await migrate(); await clear('brolls'); },
+
+  url(rec){ return rec && rec.blob ? URL.createObjectURL(rec.blob) : ''; },
+  async get(store,id){
+    if(store==='sounds') return this.getSound(id);
+    if(store==='voices') return this.getVoice(id);
+    if(store==='bgs') return get('bgImages',id).then(r=>r||get('bgVideos',id));
+    if(store==='bgImages') return get('bgImages',id);
+    if(store==='bgVideos') return get('bgVideos',id);
+    if(store==='brolls') return get('brolls',id);
+    return null;
+  },
+  async list(store){
+    if(store==='bgs') return this.listBackgrounds();
+    if(store==='sounds') return this.listSounds();
+    if(store==='voices') return this.listVoices();
+    if(store==='brolls') return this.listBrolls();
+    if(store==='bgImages') return this.listBgImages();
+    if(store==='bgVideos') return this.listBgVideos();
+    return [];
+  },
+  async put(store,rec){
+    if(store==='bgs'){ const kind=rec.type==='vid'||rec.type==='video'||rec.kind==='video' ? 'video' : 'image'; const file=rec.blob||rec; const name=rec.name; const out=await this.putBackground(file,name,rec.id); return {...out,type:kind==='video'?'vid':'img'}; }
+    if(store==='sounds') return this.putSound(rec.blob||rec,rec.name,rec.id);
+    if(store==='voices') return this.putVoice(rec.blob||rec,rec.name,rec.id);
+    if(store==='brolls') return this.putBroll(rec.blob||rec,rec,rec.id);
+    if(store==='bgImages'){ const file=rec.blob||rec; const out=await this.putBackground(file,rec.name,rec.id); return out; }
+    if(store==='bgVideos'){ const file=rec.blob||rec; const out=await this.putBackground(file,rec.name,rec.id); return out; }
+    throw new Error('unknown store '+store);
+  },
+  async del(store,id){
+    if(store==='bgs') return this.delBackground(id);
+    if(store==='sounds') return this.delSound(id);
+    if(store==='voices') return this.delVoice(id);
+    if(store==='brolls') return this.delBroll(id);
+    if(store==='bgImages') return del('bgImages',id);
+    if(store==='bgVideos') return del('bgVideos',id);
   }
 };
 
-/* ---------- shared media library (the same 'storyforge' database the tools use) ---------- */
-let DBP=null;
-function idb(){ return DBP||(DBP=new Promise((res,rej)=>{ const r=indexedDB.open('storyforge',3); r.onupgradeneeded=()=>{ const db=r.result; for(const st of ['sounds','bgs','voices']) if(!db.objectStoreNames.contains(st)) db.createObjectStore(st,{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
-const ForgeLibrary={
-  async list(store){ const db=await idb(); return new Promise((res,rej)=>{ const q=db.transaction(store).objectStore(store).getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); },
-  async get(store,id){ const db=await idb(); return new Promise((res,rej)=>{ const q=db.transaction(store).objectStore(store).get(id); q.onsuccess=()=>res(q.result||null); q.onerror=()=>rej(q.error); }); },
-  async put(store,rec){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(store,'readwrite'); t.objectStore(store).put(rec); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); },
-  async del(store,id){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(store,'readwrite'); t.objectStore(store).delete(id); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('storage full')); }); },
-  newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); },
-  url(rec){ return rec && rec.blob ? URL.createObjectURL(rec.blob) : ''; }
-};
-window.ForgeSettings=ForgeSettings;
-window.ForgeLibrary=ForgeLibrary;
-})();
+if(typeof window!=='undefined'){ window.ForgeSettings=ForgeSettings; window.ForgeLibrary=ForgeLibrary; }

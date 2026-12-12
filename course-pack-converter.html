@@ -196,6 +196,7 @@ $('keySave').onclick=()=>{
   if(!v) return toast('Paste your Gemini key in the box first');
   if(!KEY_RE.test(v)) return toast('This does not look like a Gemini key. New keys start with AQ. and old keys start with AIza. Copy the whole key again.',7000);
   localStorage.setItem('forge:cv:gemkey',v); BAD_KEYS.delete(v);
+  const FS=window.ForgeSettings; if(FS) try{ FS.set('gemini',v); }catch{}
   $('gemKey').value=''; keyUI(); toast('✓ Key saved on this computer');
 };
 $('gemKey').addEventListener('keydown',e=>{ if(e.key==='Enter') $('keySave').click(); });
@@ -1259,5 +1260,6 @@ $('copyBtn').onclick=async()=>{ try{ await navigator.clipboard.writeText($('out'
 
 modeUI(); renderFiles(); keyUI();
 </script>
+<script type="module">import './forge-settings.js';</script>
 </body>
 </html>
