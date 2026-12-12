@@ -6,7 +6,7 @@ const LS={ clientId:'forge:canvaClientId', clientSecret:'forge:canvaClientSecret
 const SS={ verifier:'forge:canvaVerifier', state:'forge:canvaState' };
 const ENDPOINTS=['/api/canva','/.netlify/functions/canva'];
 let endpointIdx=0;
-const SCOPES='design:meta:read design:content:read folder:read asset:read';
+const SCOPES='design:meta:read design:content:read profile:read';
 const REDIRECT='canva-callback.html';
 
 function b64url(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
