@@ -97,11 +97,12 @@ body{overflow:auto}
 
   <section class="card">
     <h2>🎬 B-roll clips</h2>
-    <p class="muted">Download stock footage once and reuse it in Auto Video and other tools. Search Pixabay or Pexels with your saved keys (<a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">get a Pixabay key</a> · <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">get a Pexels key</a> — both free), then save the clips you like. You can also add your own clips.</p>
+    <p class="muted">Download stock footage and animated clips once and reuse them in Auto Video and other tools. Search Pixabay or Pexels for real footage, or Giphy for stickers, GIFs and motion graphics (<a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">Pixabay key</a> · <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">Pexels key</a> · <a href="https://developers.giphy.com/dashboard/" target="_blank" rel="noopener">Giphy key</a> — all free), then save the clips you like. You can also add your own clips.</p>
     <div class="krow">
       <input type="text" id="brollQuery" placeholder="Search words, e.g. mosque night, ocean waves, city timelapse">
       <button class="mini" id="brollPix" type="button">Search Pixabay</button>
       <button class="mini" id="brollPex" type="button">Search Pexels</button>
+      <button class="mini" id="brollGiphy" type="button">Search Giphy</button>
     </div>
     <div class="krow" style="margin-top:8px">
       <label class="pick">🎬 Add my own clips<input type="file" id="brollAdd" accept="video/*,image/*" multiple hidden></label>
@@ -319,6 +320,7 @@ refreshBgs();
 let brolls=[], brollUrls=new Map();
 function pixabayKey(){ return FS.first('pixabay'); }
 function pexelsKey(){ return FS.first('pexels'); }
+function giphyKey(){ return FS.first('giphy'); }
 async function searchBrolls(source){
   const q=$('brollQuery').value.trim(); if(!q) return toast('Type search words first.');
   $('brollStatus').textContent='Searching '+source+'…';
@@ -330,6 +332,12 @@ async function searchBrolls(source){
       if(!r.ok) throw new Error('Pixabay answered '+r.status);
       const j=await r.json();
       results=(j.hits||[]).map(h=>{ const v=(h.videos&& (h.videos.medium||h.videos.small||h.videos.tiny))||{}; return { id:'px'+h.id, name:h.tags||'Pixabay clip', thumb:v.thumbnail||'', url:v.url||'', duration:h.duration||0, source:'Pixabay', tags:h.tags||'' }; }).filter(x=>x.url);
+    }else if(source==='giphy'){
+      const key=giphyKey(); if(!key) throw new Error('Add a Giphy key in API keys first.');
+      const r=await fetch('https://api.giphy.com/v1/gifs/search?api_key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&limit=12&rating=pg-13&lang=en');
+      if(!r.ok) throw new Error('Giphy answered '+r.status);
+      const j=await r.json();
+      results=(j.data||[]).map(g=>{ const im=g.images||{}; const mp4=(im.fixed_width_mp4&&im.fixed_width_mp4.mp4)||''; const thumb=(im.fixed_width_webp&&im.fixed_width_webp.url)||(im.fixed_width&&im.fixed_width.url)||''; return { id:'gp'+g.id, name:g.title||'Giphy clip', thumb, url:mp4, duration:0, source:'Giphy', tags:g.username?'@'+g.username:'' }; }).filter(x=>x.url);
     }else{
       const key=pexelsKey(); if(!key) throw new Error('Add a Pexels key in API keys first.');
       const r=await fetch('https://api.pexels.com/videos/search?query='+encodeURIComponent(q)+'&per_page=12&orientation=portrait',{ headers:{ Authorization:key } });
@@ -344,6 +352,7 @@ async function searchBrolls(source){
 }
 $('brollPix').onclick=()=>searchBrolls('pixabay');
 $('brollPex').onclick=()=>searchBrolls('pexels');
+$('brollGiphy').onclick=()=>searchBrolls('giphy');
 $('brollResults').addEventListener('click',async e=>{
   const b=e.target.closest('[data-save]'); if(!b) return;
   const results=$('brollResults')._data||[]; const c=results[+b.dataset.save]; if(!c) return;
