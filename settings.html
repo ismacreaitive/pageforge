@@ -124,6 +124,7 @@ body{overflow:auto}
       <button class="mini" id="canvaDisconnect" type="button">Disconnect</button>
       <span class="kstatus" id="canvaStatus"></span>
     </div>
+    <p class="muted" style="margin-top:8px">Redirect URL to paste into your Canva app (must match exactly):<br><code id="canvaRedirect" style="word-break:break-all"></code> <button class="mini" id="canvaCopyRedirect" type="button">Copy</button></p>
     <div id="canvaPanel" class="hidden">
       <h3>Import designs</h3>
       <div class="krow">
@@ -135,6 +136,13 @@ body{overflow:auto}
         <span class="kstatus" id="canvaImportStatus"></span>
       </div>
       <div class="designgrid" id="canvaDesigns"></div>
+      <h3>My uploads</h3>
+      <p class="muted">Images, videos and audio you uploaded to Canva. Images go to backgrounds, videos to b-roll, audio to sounds.</p>
+      <div class="krow">
+        <button class="mini" id="canvaAssets" type="button">Load my uploads</button>
+        <span class="kstatus" id="canvaAssetStatus"></span>
+      </div>
+      <div class="designgrid" id="canvaAssetGrid"></div>
     </div>
   </section>
 
@@ -380,6 +388,8 @@ function canvaStatus(){
 $('canvaClientId').value=FC.clientId; $('canvaClientSecret').value=FC.clientSecret;
 $('canvaClientId').oninput=()=>{ FC.clientId=$('canvaClientId').value; };
 $('canvaClientSecret').oninput=()=>{ FC.clientSecret=$('canvaClientSecret').value; };
+$('canvaRedirect').textContent=FC.redirectUri();
+$('canvaCopyRedirect').onclick=()=>{ navigator.clipboard.writeText(FC.redirectUri()).then(()=>toast('Redirect URL copied')).catch(()=>toast('Could not copy')); };
 $('canvaConnect').onclick=async()=>{ try{ await FC.connect(); }catch(e){ toast(e.message||'Could not connect Canva'); } };
 $('canvaDisconnect').onclick=()=>{ FC.disconnect(); canvaStatus(); toast('Canva disconnected'); };
 $('canvaSearch').onclick=async()=>{
@@ -395,6 +405,30 @@ $('canvaSearch').onclick=async()=>{
     $('canvaImportStatus').textContent=items.length ? items.length+' design(s)' : '';
   }catch(e){ $('canvaImportStatus').textContent=e.message||'Could not load designs'; }
 };
+let canvaAssets=[];
+$('canvaAssets').onclick=async()=>{
+  $('canvaAssetStatus').textContent='Loading uploads…';
+  try{
+    const r=await FC.listAssets({ limit:50 });
+    canvaAssets=(r.items||[]).filter(a=>a.url || (a.urls&&a.urls.download));
+    $('canvaAssetGrid').innerHTML=canvaAssets.length ? canvaAssets.map((a,i)=>{
+      const thumb=a.thumbnail && a.thumbnail.url ? a.thumbnail.url : '';
+      const badge=a.type==='video'?'🎬':a.type==='audio'?'🎵':'🖼️';
+      return '<div class="design"><img src="'+esc(thumb)+'" alt=""><div class="dname" title="'+esc(a.name||'upload')+'">'+badge+' '+esc(a.name||'upload')+'</div><div class="drow"><button class="mini" data-ai="'+i+'" type="button">Import</button></div></div>';
+    }).join('') : '<div class="empty-note">No uploads found in Canva.</div>';
+    $('canvaAssetStatus').textContent=canvaAssets.length ? canvaAssets.length+' upload(s)' : '';
+  }catch(e){ $('canvaAssetStatus').textContent=e.message||'Could not load uploads'; }
+};
+$('canvaAssetGrid').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-ai]'); if(!b) return;
+  const asset=canvaAssets[+b.dataset.ai]; if(!asset) return;
+  b.disabled=true; b.textContent='Importing…'; $('canvaAssetStatus').textContent='Downloading…';
+  try{
+    await FC.importAsset(asset,asset.name,FL);
+    $('canvaAssetStatus').textContent='✓ Imported';
+    toast('✓ Imported to your library');
+  }catch(err){ $('canvaAssetStatus').textContent=err.message||'Import failed'; b.disabled=false; b.textContent='Import'; }
+});
 $('canvaDesigns').addEventListener('click',async e=>{
   const b=e.target.closest('[data-import]'); if(!b) return;
   const id=b.dataset.import, name=b.dataset.name;

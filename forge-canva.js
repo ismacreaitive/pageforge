@@ -6,7 +6,7 @@ const LS={ clientId:'forge:canvaClientId', clientSecret:'forge:canvaClientSecret
 const SS={ verifier:'forge:canvaVerifier', state:'forge:canvaState' };
 const ENDPOINTS=['/api/canva','/.netlify/functions/canva'];
 let endpointIdx=0;
-const SCOPES='design:meta:read design:content:read profile:read';
+const SCOPES='design:meta:read design:content:read profile:read asset:read';
 const REDIRECT='canva-callback.html';
 
 function b64url(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
@@ -127,6 +127,27 @@ export const ForgeCanva={
     const res=await fetch(url);
     if(!res.ok) throw new Error('Could not download the exported file ('+res.status+')');
     return res.blob();
+  },
+
+  async listAssets({ continuation='', limit=50 }={}){
+    const params=new URLSearchParams();
+    if(continuation) params.set('continuation',continuation);
+    params.set('limit',String(limit));
+    return this.api('/v1/assets?'+params.toString());
+  },
+
+  async importAsset(asset,name,ForgeLibrary){
+    const url=asset.url || (asset.urls && asset.urls.download);
+    if(!url) throw new Error('Canva did not return a download link for that asset');
+    const res=await fetch(url);
+    if(!res.ok) throw new Error('Could not download the asset ('+res.status+')');
+    const blob=await res.blob();
+    const type=(asset.type||'').toLowerCase();
+    const mime=blob.type || (type==='video' ? 'video/mp4' : type==='audio' ? 'audio/mpeg' : type==='image' ? 'image/png' : 'application/octet-stream');
+    const file=new File([blob],(name||asset.name||'canva-asset').replace(/[^\w\- ]+/g,'').slice(0,60)||'canva-asset',{ type:mime });
+    if(type==='video') return ForgeLibrary.putBroll(file,{ name:file.name, source:'Canva', tags:'canva asset' });
+    if(type==='audio') return ForgeLibrary.putSound(file,file.name);
+    return ForgeLibrary.putBackground(file,file.name);
   },
 
   async importDesign(designId,format,name,ForgeLibrary,target){
