@@ -82,7 +82,24 @@ body{overflow:auto}
       <label class="pick">🎵 Add sound files<input type="file" id="soundAdd" accept="audio/*" multiple hidden></label>
       <label class="pick">📁 Add a folder of sounds<input type="file" id="soundFolder" accept="audio/*" webkitdirectory multiple hidden></label>
     </div>
+    <div class="krow" style="margin-top:8px">
+      <input type="text" id="soundQuery" placeholder="Search free sounds, e.g. rain, birds, whoosh, crowd">
+      <button class="mini" id="soundFreesound" type="button">Search Freesound</button>
+      <span class="kstatus" id="soundSearchStatus"></span>
+    </div>
+    <div class="clipgrid" id="soundResults"></div>
     <div class="liblist" id="soundList"><div class="empty-note">No sounds yet.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>🎶 Music</h2>
+    <p class="muted">Search Jamendo's free music catalog with your key (<a href="https://devportal.jamendo.com/" target="_blank" rel="noopener">get a free Client ID</a>) and save tracks to the shared sounds library.</p>
+    <div class="krow">
+      <input type="text" id="musicQuery" placeholder="Search music, e.g. calm piano, nasheed, cinematic, lo-fi">
+      <button class="mini" id="musicJamendo" type="button">Search Jamendo</button>
+      <span class="kstatus" id="musicStatus"></span>
+    </div>
+    <div class="clipgrid" id="musicResults"></div>
   </section>
 
   <section class="card">
@@ -92,6 +109,13 @@ body{overflow:auto}
       <label class="pick">🖼️ Add files<input type="file" id="bgAdd" accept="image/*,video/*" multiple hidden></label>
       <label class="pick">📁 Add folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
     </div>
+    <div class="krow" style="margin-top:8px">
+      <input type="text" id="bgQuery" placeholder="Search free images, e.g. desert dunes, night sky, forest">
+      <button class="mini" id="bgPixabay" type="button">Pixabay photos</button>
+      <button class="mini" id="bgOpenverse" type="button">Openverse</button>
+      <span class="kstatus" id="bgSearchStatus"></span>
+    </div>
+    <div class="clipgrid" id="bgResults"></div>
     <div class="liblist" id="bgList"><div class="empty-note">No backgrounds yet.</div></div>
   </section>
 
@@ -428,6 +452,74 @@ $('brollList').addEventListener('click',async e=>{
   await FL.delBroll(id); await refreshBrolls(); toast('Removed');
 });
 refreshBrolls();
+
+/* ---------- sounds / music / background image search ---------- */
+function freesoundKey(){ return FS.first('freesound'); }
+function jamendoKey(){ return FS.first('jamendo'); }
+async function fetchMediaSource(source,q){
+  if(source==='freesound'){
+    const key=freesoundKey(); if(!key) throw new Error('Add a Freesound token in API keys first.');
+    const r=await fetch('https://freesound.org/apiv2/search/text/?query='+encodeURIComponent(q)+'&token='+encodeURIComponent(key)+'&fields=name,previews,duration,username&page_size=12');
+    if(!r.ok) throw new Error('Freesound answered '+r.status);
+    const j=await r.json();
+    return (j.results||[]).map(s=>{ const p=s.previews||{}; return { id:'fs'+s.id, name:s.name||'sound', thumb:'', url:p['preview-hq-mp3']||p['preview-lq-mp3']||'', duration:Math.round(s.duration||0), source:'Freesound', tags:s.username?'@'+s.username:'', kind:'audio' }; }).filter(x=>x.url);
+  }
+  if(source==='jamendo'){
+    const key=jamendoKey(); if(!key) throw new Error('Add a Jamendo Client ID in API keys first.');
+    const r=await fetch('https://api.jamendo.com/v1/tracks/?client_id='+encodeURIComponent(key)+'&format=json&limit=12&search='+encodeURIComponent(q));
+    if(!r.ok) throw new Error('Jamendo answered '+r.status);
+    const j=await r.json();
+    return (j.results||[]).map(t=>({ id:'jm'+t.id, name:(t.name||'track')+(t.artist_name?' — '+t.artist_name:''), thumb:t.image||'', url:t.audio||'', duration:Math.round(t.duration||0), source:'Jamendo', tags:t.album_name||'', kind:'audio' })).filter(x=>x.url);
+  }
+  if(source==='pixabayimg'){
+    const key=pixabayKey(); if(!key) throw new Error('Add a Pixabay key in API keys first.');
+    const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&image_type=photo&per_page=12&safesearch=true');
+    if(!r.ok) throw new Error('Pixabay answered '+r.status);
+    const j=await r.json();
+    return (j.hits||[]).map(h=>({ id:'pi'+h.id, name:h.tags||'Pixabay photo', thumb:h.previewURL||'', url:h.webformatURL||'', duration:0, source:'Pixabay', tags:h.user?'by '+h.user:'', kind:'image' })).filter(x=>x.url);
+  }
+  if(source==='openverse'){
+    const r=await fetch('https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&page_size=12');
+    if(!r.ok) throw new Error('Openverse answered '+r.status);
+    const j=await r.json();
+    return (j.results||[]).map(v=>({ id:'ov'+(v.id||Math.random()), name:v.title||'Openverse image', thumb:v.thumbnail||v.url||'', url:v.url||'', duration:0, source:'Openverse', tags:v.creator?'by '+v.creator:'', kind:'image' })).filter(x=>x.url);
+  }
+  return [];
+}
+async function mediaSearch(queryId,statusId,gridId,source,refreshFn){
+  const q=$(queryId).value.trim(); if(!q) return toast('Type search words first.');
+  $(statusId).textContent='Searching '+source+'…';
+  try{
+    const results=await fetchMediaSource(source,q);
+    $(gridId)._data=results;
+    $(gridId).innerHTML=results.length ? results.map((c,i)=>'<div class="clip"><img src="'+esc(c.thumb)+'" alt=""><div class="cname">'+esc(c.source)+(c.duration?' · '+c.duration+'s':'')+'</div><div class="crow"><button class="mini" data-save="'+i+'" type="button">Save</button></div></div>').join('') : '<div class="empty-note">No results found.</div>';
+    $(statusId).textContent=results.length ? results.length+' result(s)' : 'No results found';
+  }catch(e){ $(statusId).textContent=e.message||'Search failed'; }
+}
+function bindMediaSave(gridId,refreshFn){
+  $(gridId).addEventListener('click',async e=>{
+    const b=e.target.closest('[data-save]'); if(!b) return;
+    const results=$(gridId)._data||[]; const c=results[+b.dataset.save]; if(!c) return;
+    b.disabled=true; b.textContent='Saving…';
+    try{
+      const r=await fetch(c.url); if(!r.ok) throw new Error('download failed '+r.status);
+      const blob=await r.blob();
+      const mime=c.kind==='image' ? (blob.type||'image/jpeg') : (blob.type||'audio/mpeg');
+      const file=new File([blob],(c.name||'media').replace(/[^\w\- ]+/g,'').slice(0,50)||'media',{ type:mime });
+      if(c.kind==='image') await FL.putBackground(file,c.name);
+      else await FL.putSound(file,c.name);
+      await refreshFn(); toast('Saved to your library');
+    }catch(err){ toast('Could not save: '+(err.message||err)); }
+    b.disabled=false; b.textContent='Save';
+  });
+}
+$('soundFreesound').onclick=()=>mediaSearch('soundQuery','soundSearchStatus','soundResults','freesound',refreshSounds);
+bindMediaSave('soundResults',refreshSounds);
+$('musicJamendo').onclick=()=>mediaSearch('musicQuery','musicStatus','musicResults','jamendo',refreshSounds);
+bindMediaSave('musicResults',refreshSounds);
+$('bgPixabay').onclick=()=>mediaSearch('bgQuery','bgSearchStatus','bgResults','pixabayimg',refreshBgs);
+$('bgOpenverse').onclick=()=>mediaSearch('bgQuery','bgSearchStatus','bgResults','openverse',refreshBgs);
+bindMediaSave('bgResults',refreshBgs);
 
 /* ---------- Canva ---------- */
 function canvaStatus(){

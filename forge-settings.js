@@ -17,6 +17,10 @@ const KEY_DEFS=[
     legacy:['forge:hfToken','sf_avatar_hf_token','ab6:hf'] },
   { id:'giphy', label:'Giphy API key', multi:false, help:'Giphy Developer', url:'https://developers.giphy.com/dashboard/',
     legacy:['forge:giphyKey'] },
+  { id:'freesound', label:'Freesound token', multi:false, help:'Freesound API', url:'https://freesound.org/apiv2/apply/',
+    legacy:['forge:freesoundKey'] },
+  { id:'jamendo', label:'Jamendo Client ID', multi:false, help:'Jamendo Dev Portal', url:'https://devportal.jamendo.com/',
+    legacy:['forge:jamendoKey'] },
   { id:'magichour', label:'Magic Hour API key', multi:false, help:'Magic Hour API keys', url:'https://magichour.ai/developer?tab=api-keys',
     legacy:['sf_avatar_mh_key'] }
 ];
