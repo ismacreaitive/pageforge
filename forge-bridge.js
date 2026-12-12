@@ -8,7 +8,8 @@ export const TOOLS=[
   { id:'broll',    page:'broll.html',    icon:'🎬', label:'B-roll',           takesVideo:true },
   { id:'captions', page:'captions.html', icon:'🎙️', label:'Captions',         takesVideo:true },
   { id:'thumbs',   page:'thumbs.html',   icon:'🖼️', label:'Thumbnail & SEO',  takesVideo:true },
-  { id:'maker',    page:'maker.html',    icon:'🎞️', label:'Photos → video',   takesVideo:false }
+  { id:'maker',    page:'maker.html',    icon:'🎞️', label:'Photos → video',   takesVideo:false },
+  { id:'settings', page:'settings.html', icon:'⚙️', label:'Settings',         takesVideo:false }
 ];
 const nameOf=id=>{ const t=TOOLS.find(t=>t.id===id); return t ? t.icon+' '+t.label : id; };
 let steps=[], result=null, here='', bar=null;
