@@ -322,6 +322,7 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
+import './forge-settings.js';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -603,7 +604,7 @@ $('applyLookPrompt').addEventListener('click',async event=>{
 });
 
 /* ---------- browser storage (the same database the video maker uses) ---------- */
-function openDB(){ return new Promise((res,rej)=>{ const r=indexedDB.open('storyforge',2); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('sounds')) db.createObjectStore('sounds',{ keyPath:'id' }); if(!db.objectStoreNames.contains('bgs')) db.createObjectStore('bgs',{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function openDB(){ return new Promise((res,rej)=>{ const r=indexedDB.open('storyforge',3); r.onupgradeneeded=()=>{ const db=r.result; for(const st of ['sounds','bgs','voices']) if(!db.objectStoreNames.contains(st)) db.createObjectStore(st,{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function idbAll(store){
   const db=await openDB();
   try{ if(!db.objectStoreNames.contains(store)) return []; return await new Promise((res,rej)=>{ const q=db.transaction(store).objectStore(store).getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }
@@ -767,10 +768,14 @@ function scanKeys(){
 function initKeys(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('forge:qs:keys')||'null'); }catch{}
   const found=scanKeys();
-  $('kGem').value=(saved && saved.gem ? saved.gem : [...found.gem]).join('\n');
-  $('kGroq').value=saved && saved.groq!=null ? saved.groq : ([...found.groq][0]||'');
-  $('kPix').value=saved && saved.pix!=null ? saved.pix : ([...found.pix][0]||'');
-  keyInfo(saved ? 'Using the keys you saved here.' : 'Found automatically in your studio.');
+  const G=window.ForgeSettings;
+  const gemG=G?String(G.get('gemini')||'').split(/[\s,;]+/).filter(x=>x.length>20):[];
+  const groqG=G?String(G.get('groq')||'').split(/[\s,;]+/).filter(x=>x.length>20):[];
+  const pixG=G?String(G.get('pixabay')||'').split(/[\s,;]+/).filter(Boolean):[];
+  $('kGem').value=gemG.length?gemG.join('\n'):(saved && saved.gem ? saved.gem : [...found.gem]).join('\n');
+  $('kGroq').value=groqG.length?groqG.join('\n'):(saved && saved.groq!=null ? saved.groq : ([...found.groq][0]||''));
+  $('kPix').value=pixG.length?pixG[0]:(saved && saved.pix!=null ? saved.pix : ([...found.pix][0]||''));
+  keyInfo(G && (gemG.length||groqG.length||pixG.length) ? 'Using your global Settings keys.' : (saved ? 'Using the keys you saved here.' : 'Found automatically in your studio.'));
 }
 function getKeys(){
   const gem=[...new Set($('kGem').value.split(/[\s,]+/).map(x=>x.trim()).filter(x=>x.length>20))];

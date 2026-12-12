@@ -336,6 +336,7 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
+import './forge-settings.js';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -729,10 +730,14 @@ function scanKeys(){
 function initKeys(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('mj:keys')||'null'); }catch{}
   const found=scanKeys();
-  $('kGem').value=(saved && saved.gem ? saved.gem : [...found.gem]).join('\n');
-  $('kGroq').value=saved && saved.groq!=null ? saved.groq : ([...found.groq][0]||'');
-  $('kPix').value=saved && saved.pix!=null ? saved.pix : ([...found.pix][0]||'');
-  keyInfo(saved ? 'Using the keys you saved here.' : 'Found automatically from keys saved in this browser.');
+  const G=window.ForgeSettings;
+  const gemG=G?String(G.get('gemini')||'').split(/[\s,;]+/).filter(x=>x.length>20):[];
+  const groqG=G?String(G.get('groq')||'').split(/[\s,;]+/).filter(x=>x.length>20):[];
+  const pixG=G?String(G.get('pixabay')||'').split(/[\s,;]+/).filter(Boolean):[];
+  $('kGem').value=gemG.length?gemG.join('\n'):(saved && saved.gem ? saved.gem : [...found.gem]).join('\n');
+  $('kGroq').value=groqG.length?groqG.join('\n'):(saved && saved.groq!=null ? saved.groq : ([...found.groq][0]||''));
+  $('kPix').value=pixG.length?pixG[0]:(saved && saved.pix!=null ? saved.pix : ([...found.pix][0]||''));
+  keyInfo(G && (gemG.length||groqG.length||pixG.length) ? 'Using your global Settings keys.' : (saved ? 'Using the keys you saved here.' : 'Found automatically from keys saved in this browser.'));
 }
 function getKeys(){
   const gem=[...new Set($('kGem').value.split(/[\s,]+/).map(x=>x.trim()).filter(x=>x.length>20))];

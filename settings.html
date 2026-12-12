@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoryForge — Settings</title>
+<link rel="stylesheet" href="forge.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+body{overflow:auto}
+.setwrap{width:min(980px,100%);margin:0 auto;padding:26px 18px 60px}
+.sethead h1{font-size:28px;margin-bottom:6px}
+.sethead p{color:var(--muted);margin-bottom:22px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;margin-bottom:16px}
+.card h2{font-size:17px;margin-bottom:4px}
+.card h3{font-size:14px;margin:14px 0 8px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.keygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}
+.keycard{border:1px solid var(--line);border-radius:12px;background:var(--panel-2);padding:12px;display:flex;flex-direction:column;gap:8px}
+.keycard .klabel{font-weight:700;font-size:14px}
+.keycard .khelp{font-size:12px;color:var(--muted)}
+.keycard .khelp a{color:var(--accent)}
+.kstatus{font-size:12px;color:var(--ok);min-height:16px}
+.kstatus.empty{color:var(--muted)}
+.krow{display:flex;gap:8px}
+.krow>*{flex:1}
+.liblist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:340px;overflow:auto}
+.libitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);padding:8px}
+.libitem .thumb{width:64px;height:40px;object-fit:cover;border-radius:6px;background:#000;flex:none}
+.libitem .play{width:34px;height:34px;flex:none;padding:0;font-size:14px}
+.libitem .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.libitem .mini{flex:none}
+.empty-note{color:var(--muted);font-size:13px;padding:8px 0}
+.prefgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:10px}
+.danger{border-color:#5a2b2b}
+.danger button{border-color:#7a3b3b;color:#ffb4b4}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><div class="logo">⚙️</div>StoryForge <small>Settings · save once, use everywhere</small></a>
+  <a class="home-link" href="index.html">← All tools</a>
+</header>
+<main class="setwrap">
+  <div class="sethead">
+    <h1>⚙️ Settings</h1>
+    <p>Save your keys and defaults once. Every StoryForge tool on this browser uses them — no need to paste them again in each tool. Keys are stored only in this browser and are hidden after saving.</p>
+  </div>
+
+  <section class="card">
+    <h2>🔑 API keys</h2>
+    <p class="muted">Tools that scan this browser (Quran Studio, Mujawwad, Course Pack) find these automatically. Tools with key boxes are filled on refresh. Saving replaces that provider's saved set.</p>
+    <div class="keygrid" id="keyCards"></div>
+    <h3>Paste all keys at once</h3>
+    <textarea id="keyDump" rows="4" placeholder="Paste a block of keys here. Gemini, Groq, Pixabay and Hugging Face keys are found automatically."></textarea>
+    <div class="krow" style="margin-top:8px"><button class="mini" id="keyImport" type="button">Find &amp; save keys</button><button class="mini" id="keyScan" type="button">Find keys already saved in tools</button><span class="kstatus" id="importStatus"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>🎵 Background sounds</h2>
+    <p class="muted">Shared with Auto Video and the presenter tools. Press ▶ to preview before you choose. Each tool picks what fits the video.</p>
+    <label class="pick">🎵 Add sounds<input type="file" id="soundAdd" accept="audio/*" multiple hidden></label>
+    <div class="liblist" id="soundList"><div class="empty-note">No sounds yet.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>🖼️ Background photos &amp; videos</h2>
+    <p class="muted">Shared with Auto Video and Quran Studio. Used as backups or chosen backdrops. Add a folder to import many at once.</p>
+    <div class="krow">
+      <label class="pick">🖼️ Add files<input type="file" id="bgAdd" accept="image/*,video/*" multiple hidden></label>
+      <label class="pick">📁 Add folder<input type="file" id="bgFolder" accept="image/*,video/*" webkitdirectory multiple hidden></label>
+    </div>
+    <div class="liblist" id="bgList"><div class="empty-note">No backgrounds yet.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>🎛️ Defaults</h2>
+    <p class="muted">Applied to tools that support them. You can still change them inside any tool.</p>
+    <div class="prefgrid" id="prefGrid"></div>
+    <div class="krow" style="margin-top:12px"><button class="mini" id="defSave" type="button">Save defaults</button><span class="kstatus" id="defStatus"></span></div>
+  </section>
+
+  <section class="card danger">
+    <h2>🧹 Clear saved keys</h2>
+    <p class="muted">Removes every API key saved above from this browser. Your sounds, backgrounds and defaults are kept.</p>
+    <button class="mini" id="clearKeys" type="button">Clear all API keys</button>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="forge-settings.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const FS=window.ForgeSettings, FL=window.ForgeLibrary;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3600); }
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- API keys ---------- */
+function renderKeys(){
+  $('keyCards').innerHTML=FS.KEY_DEFS.map(d=>{
+    const multi=d.multi;
+    const input=multi
+      ? '<textarea id="in-'+d.id+'" rows="3" placeholder="Paste keys, one per line" autocomplete="off" spellcheck="false"></textarea>'
+      : '<input type="password" id="in-'+d.id+'" placeholder="Paste key" autocomplete="off" spellcheck="false">';
+    return '<div class="keycard" data-id="'+d.id+'">'
+      +'<div class="klabel">'+esc(d.label)+'</div>'
+      +'<div class="khelp"><a href="'+d.url+'" target="_blank" rel="noopener">'+esc(d.help)+'</a> · free</div>'
+      +input
+      +'<div class="kstatus'+(FS.has(d.id)?'':' empty')+'" id="st-'+d.id+'">'+esc(FS.status(d.id))+'</div>'
+      +'<div class="krow"><button class="mini" data-save="'+d.id+'" type="button">Save</button><button class="mini" data-clear="'+d.id+'" type="button">Clear</button></div>'
+      +'</div>';
+  }).join('');
+  document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.save, v=$('in-'+id).value;
+    if(!v.trim()) return toast('Paste a key first.');
+    FS.set(id,v); $('in-'+id).value=''; renderKeys(); toast('✓ '+id+' key(s) saved for all tools');
+  });
+  document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.clear; FS.clear(id); renderKeys(); toast(id+' key cleared');
+  });
+}
+$('keyImport').onclick=()=>{
+  const t=$('keyDump').value; if(!t.trim()) return toast('Paste some keys first.');
+  const r=FS.importText(t);
+  $('keyDump').value='';
+  $('importStatus').textContent=r.added ? ('✓ Found and saved '+r.added+' new key(s).') : 'No new keys found in that text.';
+  renderKeys();
+};
+$('keyScan').onclick=()=>{
+  const r=FS.scanBrowser();
+  $('importStatus').textContent=r.added ? ('✓ Pulled '+r.added+' key(s) from your tools into Settings.') : 'No new keys found in this browser.';
+  renderKeys();
+};
+$('clearKeys').onclick=()=>{ if(!confirm('Clear every saved API key on this browser?')) return; FS.KEY_DEFS.forEach(d=>FS.clear(d.id)); renderKeys(); toast('All API keys cleared'); };
+renderKeys();
+
+/* ---------- background sounds ---------- */
+let sounds=[], soundUrls=new Map(), soundPreview=null;
+function stopSound(){ if(soundPreview){ soundPreview.pause(); soundPreview=null; document.querySelectorAll('#soundList .play').forEach(b=>b.textContent='▶'); } }
+async function refreshSounds(){
+  try{ sounds=(await FL.list('sounds')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }catch(e){ sounds=[]; }
+  for(const [id,u] of soundUrls) URL.revokeObjectURL(u); soundUrls=new Map();
+  $('soundList').innerHTML=sounds.length ? sounds.map(s=>{
+    const url=FL.url(s); soundUrls.set(s.id,url);
+    return '<div class="libitem"><button class="mini play" data-id="'+esc(s.id)+'" type="button">▶</button><span class="name" title="'+esc(s.name)+'">'+esc(s.name)+'</span><button class="mini" data-del="'+esc(s.id)+'" type="button">🗑</button></div>';
+  }).join('') : '<div class="empty-note">No sounds yet.</div>';
+}
+$('soundList').addEventListener('click',async e=>{
+  const play=e.target.closest('.play'), del=e.target.closest('[data-del]');
+  if(play){
+    const id=play.dataset.id, s=sounds.find(x=>x.id===id); if(!s) return;
+    if(soundPreview && soundPreview._id===id){ stopSound(); return; }
+    stopSound();
+    const url=FL.url(s); soundPreview=new Audio(url); soundPreview._id=id; soundPreview.volume=0.8;
+    soundPreview.onended=stopSound; soundPreview.play().catch(()=>toast('Could not play that sound')); play.textContent='■';
+    return;
+  }
+  if(del){
+    const id=del.dataset.del, s=sounds.find(x=>x.id===id); if(!s) return;
+    if(!confirm('Remove "'+s.name+'" from the shared library?')) return;
+    stopSound(); await FL.del('sounds',id); await refreshSounds(); toast('Removed');
+  }
+});
+$('soundAdd').onchange=async e=>{
+  const files=[...e.target.files]; e.target.value=''; let n=0;
+  for(const f of files){
+    try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
+      await FL.put('sounds',{ id:FL.newId(), name:f.name.replace(/\.[^.]+$/,''), blob:f, type:f.type }); n++;
+    }catch{ toast('Could not read '+f.name+'. Try an MP3.'); }
+  }
+  if(n){ await refreshSounds(); toast(n+' sound(s) added to the shared library'); }
+};
+refreshSounds();
+
+/* ---------- background photos & videos ---------- */
+let bgs=[], bgUrls=new Map();
+function bgType(f){ return f.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name) ? 'vid' : f.type.startsWith('image/') ? 'img' : ''; }
+async function refreshBgs(){
+  try{ bgs=(await FL.list('bgs')).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }catch(e){ bgs=[]; }
+  for(const [id,u] of bgUrls) URL.revokeObjectURL(u); bgUrls=new Map();
+  $('bgList').innerHTML=bgs.length ? bgs.map(b=>{
+    const url=FL.url(b); bgUrls.set(b.id,url);
+    const thumb=b.type==='vid' ? '<video class="thumb" src="'+url+'" muted preload="metadata"></video>' : '<img class="thumb" src="'+url+'" alt="">';
+    return '<div class="libitem">'+thumb+'<span class="name" title="'+esc(b.name)+'">'+(b.type==='vid'?'🎬 ':'🖼️ ')+esc(b.name)+'</span><button class="mini" data-del="'+esc(b.id)+'" type="button">🗑</button></div>';
+  }).join('') : '<div class="empty-note">No backgrounds yet.</div>';
+}
+async function addBgFiles(files){
+  let n=0;
+  for(const f of files){
+    const type=bgType(f); if(!type){ toast('Skipped '+(f.webkitRelativePath||f.name)+' (not a photo or video)'); continue; }
+    try{ await FL.put('bgs',{ id:FL.newId(), name:f.webkitRelativePath||f.name, type, blob:f }); n++; }catch{ toast('Could not save '+f.name+'. Browser storage may be full.'); }
+  }
+  if(n){ await refreshBgs(); toast(n+' background(s) added to the shared library'); }
+}
+$('bgAdd').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addBgFiles(files); };
+$('bgFolder').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addBgFiles(files); };
+$('bgList').addEventListener('click',async e=>{
+  const del=e.target.closest('[data-del]'); if(!del) return;
+  const id=del.dataset.del, b=bgs.find(x=>x.id===id); if(!b) return;
+  if(!confirm('Remove "'+b.name+'" from the shared library?')) return;
+  await FL.del('bgs',id); await refreshBgs(); toast('Removed');
+});
+refreshBgs();
+
+/* ---------- defaults ---------- */
+const PREFS=[
+  { id:'format', label:'Video shape', options:[['9:16','Vertical 9:16'],['16:9','Wide 16:9'],['1:1','Square 1:1']], def:'9:16', ls:'forge:set:format' },
+  { id:'quality', label:'Quality', options:[['720','720p (faster)'],['1080','1080p (best)']], def:'1080', ls:'forge:set:quality' },
+  { id:'voice', label:'AI voice', options:[['','Default voice'],['am_michael','Michael: calm US male'],['am_fenrir','Fenrir: deep US male'],['af_heart','Heart: warm US female'],['af_bella','Bella: lively US female'],['af_sarah','Sarah: clear US female'],['bf_emma','Emma: British female']], def:'', ls:'forge:voice' },
+  { id:'people', label:'People in clips', options:[['nowomen','Avoid women'],['islamic','Islamic/Modest'],['none','No people'],['any','Any clips']], def:'nowomen', ls:'forge:people' }
+];
+function renderPrefs(){
+  $('prefGrid').innerHTML=PREFS.map(p=>'<div><div class="label">'+esc(p.label)+'</div><select id="pref-'+p.id+'">'+p.options.map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join('')+'</select></div>').join('');
+  for(const p of PREFS){
+    const el=$('pref-'+p.id); let v=FS.getPref(p.id); if(v==null) v=localStorage.getItem(p.ls); if(v==null) v=p.def;
+    el.value=String(v);
+  }
+}
+$('defSave').onclick=()=>{ for(const p of PREFS) FS.setPref(p.id,$('pref-'+p.id).value); $('defStatus').textContent='✓ Defaults saved'; toast('Defaults saved for all tools'); };
+renderPrefs();
+</script>
+</body>
+</html>
