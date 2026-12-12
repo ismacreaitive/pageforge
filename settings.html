@@ -97,12 +97,15 @@ body{overflow:auto}
 
   <section class="card">
     <h2>🎬 B-roll clips</h2>
-    <p class="muted">Download stock footage and animated clips once and reuse them in Auto Video and other tools. Search Pixabay or Pexels for real footage, or Giphy for stickers, GIFs and motion graphics (<a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">Pixabay key</a> · <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">Pexels key</a> · <a href="https://developers.giphy.com/dashboard/" target="_blank" rel="noopener">Giphy key</a> — all free), then save the clips you like. You can also add your own clips.</p>
+    <p class="muted">Search five free sources at once or one at a time, save the clips you like, and reuse them in Auto Video and other tools. Pixabay, Pexels and Giphy need free keys (<a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">Pixabay</a> · <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">Pexels</a> · <a href="https://developers.giphy.com/dashboard/" target="_blank" rel="noopener">Giphy</a>). Coverr and Archive.org need no key at all. You can also add your own clips.</p>
     <div class="krow">
       <input type="text" id="brollQuery" placeholder="Search words, e.g. mosque night, ocean waves, city timelapse">
-      <button class="mini" id="brollPix" type="button">Search Pixabay</button>
-      <button class="mini" id="brollPex" type="button">Search Pexels</button>
-      <button class="mini" id="brollGiphy" type="button">Search Giphy</button>
+      <button class="mini" id="brollAll" type="button">⚡ Search all</button>
+      <button class="mini" id="brollPix" type="button">Pixabay</button>
+      <button class="mini" id="brollPex" type="button">Pexels</button>
+      <button class="mini" id="brollGiphy" type="button">Giphy</button>
+      <button class="mini" id="brollCoverr" type="button">Coverr</button>
+      <button class="mini" id="brollArchive" type="button">Archive.org</button>
     </div>
     <div class="krow" style="margin-top:8px">
       <label class="pick">🎬 Add my own clips<input type="file" id="brollAdd" accept="video/*,image/*" multiple hidden></label>
@@ -321,38 +324,76 @@ let brolls=[], brollUrls=new Map();
 function pixabayKey(){ return FS.first('pixabay'); }
 function pexelsKey(){ return FS.first('pexels'); }
 function giphyKey(){ return FS.first('giphy'); }
+function durSec(d){ if(typeof d==='number') return d; if(typeof d==='string'){ const p=d.split(':').map(Number); if(p.length===2 && p.every(n=>!isNaN(n))) return p[0]*60+p[1]; } return 0; }
+async function fetchBrollSource(source,q,soft){
+  if(source==='pixabay'){
+    const key=pixabayKey(); if(!key){ if(soft) return []; throw new Error('Add a Pixabay key in API keys first.'); }
+    const r=await fetch('https://pixabay.com/api/videos/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&per_page=12&safesearch=true');
+    if(!r.ok) throw new Error('Pixabay answered '+r.status);
+    const j=await r.json();
+    return (j.hits||[]).map(h=>{ const v=(h.videos&& (h.videos.medium||h.videos.small||h.videos.tiny))||{}; return { id:'px'+h.id, name:h.tags||'Pixabay clip', thumb:v.thumbnail||'', url:v.url||'', duration:h.duration||0, source:'Pixabay', tags:h.tags||'' }; }).filter(x=>x.url);
+  }
+  if(source==='pexels'){
+    const key=pexelsKey(); if(!key){ if(soft) return []; throw new Error('Add a Pexels key in API keys first.'); }
+    const r=await fetch('https://api.pexels.com/videos/search?query='+encodeURIComponent(q)+'&per_page=12&orientation=portrait',{ headers:{ Authorization:key } });
+    if(!r.ok) throw new Error('Pexels answered '+r.status);
+    const j=await r.json();
+    return (j.videos||[]).map(v=>{ const f=(v.video_files||[]).find(x=>x.link && x.link.includes('.mp4'))||{}; return { id:'pe'+v.id, name:'Pexels clip', thumb:v.image||'', url:f.link||'', duration:v.duration||0, source:'Pexels', tags:'' }; }).filter(x=>x.url);
+  }
+  if(source==='giphy'){
+    const key=giphyKey(); if(!key){ if(soft) return []; throw new Error('Add a Giphy key in API keys first.'); }
+    const r=await fetch('https://api.giphy.com/v1/gifs/search?api_key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&limit=12&rating=pg-13&lang=en');
+    if(!r.ok) throw new Error('Giphy answered '+r.status);
+    const j=await r.json();
+    return (j.data||[]).map(g=>{ const im=g.images||{}; const mp4=(im.fixed_width_mp4&&im.fixed_width_mp4.mp4)||''; const thumb=(im.fixed_width_webp&&im.fixed_width_webp.url)||(im.fixed_width&&im.fixed_width.url)||''; return { id:'gp'+g.id, name:g.title||'Giphy clip', thumb, url:mp4, duration:0, source:'Giphy', tags:g.username?'@'+g.username:'' }; }).filter(x=>x.url);
+  }
+  if(source==='coverr'){
+    const r=await fetch('https://api.coverr.co/videos?query='+encodeURIComponent(q)+'&page_size=12&urls=true');
+    if(!r.ok) throw new Error('Coverr answered '+r.status);
+    const j=await r.json();
+    const list=j.data||j.videos||[];
+    return list.map(v=>{ const u=v.urls||{}; return { id:'cv'+v.id, name:v.title||'Coverr clip', thumb:u.preview||v.preview||v.thumbnail||'', url:u.mp4_download||u.download||v.mp4_download||'', duration:durSec(v.duration), source:'Coverr', tags:(v.tags||[]).join(', ') }; }).filter(x=>x.url);
+  }
+  if(source==='archive'){
+    const r=await fetch('https://archive.org/advancedsearch.php?q='+encodeURIComponent('mediatype:movies AND ('+q+')')+'&fl[]=identifier&fl[]=title&rows=8&output=json');
+    if(!r.ok) throw new Error('Archive.org answered '+r.status);
+    const j=await r.json();
+    const docs=(j.response&&j.response.docs)||[];
+    const metas=await Promise.all(docs.map(async d=>{
+      try{
+        const m=await (await fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier))).json();
+        const files=(m.files||[]).filter(f=>/\.mp4$/i.test(f.name||''));
+        if(!files.length) return null;
+        files.sort((a,b)=>(+a.size||0)-(+b.size||0));
+        const f=files.find(x=>/h\.264|512|640/i.test(x.name))||files[0];
+        return { id:'ia'+d.identifier, name:(m.metadata&&m.metadata.title)||d.title||'Archive.org clip', thumb:'https://archive.org/services/img/'+encodeURIComponent(d.identifier), url:'https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(f.name), duration:0, source:'Archive.org', tags:'' };
+      }catch{ return null; }
+    }));
+    return metas.filter(Boolean);
+  }
+  return [];
+}
+const BROLL_SOURCES=['pixabay','pexels','giphy','coverr','archive'];
 async function searchBrolls(source){
   const q=$('brollQuery').value.trim(); if(!q) return toast('Type search words first.');
-  $('brollStatus').textContent='Searching '+source+'…';
+  const wanted=source==='all' ? BROLL_SOURCES : [source];
+  $('brollStatus').textContent='Searching '+(source==='all'?'all sources':source)+'…';
   try{
-    let results=[];
-    if(source==='pixabay'){
-      const key=pixabayKey(); if(!key) throw new Error('Add a Pixabay key in API keys first.');
-      const r=await fetch('https://pixabay.com/api/videos/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&per_page=12&safesearch=true');
-      if(!r.ok) throw new Error('Pixabay answered '+r.status);
-      const j=await r.json();
-      results=(j.hits||[]).map(h=>{ const v=(h.videos&& (h.videos.medium||h.videos.small||h.videos.tiny))||{}; return { id:'px'+h.id, name:h.tags||'Pixabay clip', thumb:v.thumbnail||'', url:v.url||'', duration:h.duration||0, source:'Pixabay', tags:h.tags||'' }; }).filter(x=>x.url);
-    }else if(source==='giphy'){
-      const key=giphyKey(); if(!key) throw new Error('Add a Giphy key in API keys first.');
-      const r=await fetch('https://api.giphy.com/v1/gifs/search?api_key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&limit=12&rating=pg-13&lang=en');
-      if(!r.ok) throw new Error('Giphy answered '+r.status);
-      const j=await r.json();
-      results=(j.data||[]).map(g=>{ const im=g.images||{}; const mp4=(im.fixed_width_mp4&&im.fixed_width_mp4.mp4)||''; const thumb=(im.fixed_width_webp&&im.fixed_width_webp.url)||(im.fixed_width&&im.fixed_width.url)||''; return { id:'gp'+g.id, name:g.title||'Giphy clip', thumb, url:mp4, duration:0, source:'Giphy', tags:g.username?'@'+g.username:'' }; }).filter(x=>x.url);
-    }else{
-      const key=pexelsKey(); if(!key) throw new Error('Add a Pexels key in API keys first.');
-      const r=await fetch('https://api.pexels.com/videos/search?query='+encodeURIComponent(q)+'&per_page=12&orientation=portrait',{ headers:{ Authorization:key } });
-      if(!r.ok) throw new Error('Pexels answered '+r.status);
-      const j=await r.json();
-      results=(j.videos||[]).map(v=>{ const f=(v.video_files||[]).find(x=>x.link && x.link.includes('.mp4'))||{}; return { id:'pe'+v.id, name:'Pexels clip', thumb:v.image||'', url:f.link||'', duration:v.duration||0, source:'Pexels', tags:'' }; }).filter(x=>x.url);
-    }
+    const settled=await Promise.allSettled(wanted.map(s=>fetchBrollSource(s,q,source==='all')));
+    let results=[]; const errs=[];
+    settled.forEach((r,i)=>{ if(r.status==='fulfilled') results=results.concat(r.value); else errs.push(wanted[i]+': '+(r.reason&&r.reason.message||r.reason)); });
+    if(!results.length && errs.length && wanted.length===1) throw new Error(errs[0]);
     $('brollResults').innerHTML=results.length ? results.map((c,i)=>'<div class="clip"><img src="'+esc(c.thumb)+'" alt=""><div class="cname">'+esc(c.source)+' · '+c.duration+'s</div><div class="crow"><button class="mini" data-save="'+i+'" type="button">Save</button></div></div>').join('') : '<div class="empty-note">No clips found.</div>';
     $('brollResults')._data=results;
-    $('brollStatus').textContent=results.length ? results.length+' result(s)' : '';
+    $('brollStatus').textContent=results.length ? results.length+' result(s)'+(errs.length?' · '+errs.length+' source(s) failed':'') : (errs.length?errs.join(' · '):'No clips found');
   }catch(e){ $('brollStatus').textContent=e.message||'Search failed'; }
 }
+$('brollAll').onclick=()=>searchBrolls('all');
 $('brollPix').onclick=()=>searchBrolls('pixabay');
 $('brollPex').onclick=()=>searchBrolls('pexels');
 $('brollGiphy').onclick=()=>searchBrolls('giphy');
+$('brollCoverr').onclick=()=>searchBrolls('coverr');
+$('brollArchive').onclick=()=>searchBrolls('archive');
 $('brollResults').addEventListener('click',async e=>{
   const b=e.target.closest('[data-save]'); if(!b) return;
   const results=$('brollResults')._data||[]; const c=results[+b.dataset.save]; if(!c) return;
