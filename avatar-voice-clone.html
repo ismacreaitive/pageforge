@@ -94,7 +94,7 @@ video,canvas{max-width:100%;border-radius:12px;background:#000}
    <button class="btn" id="split" type="button">Split into beats and find b-roll</button>
   </div>
   <p class="mut" style="margin-top:6px">The test script is short to keep the first animation run manageable. Natural movement can still take 10–25 minutes per clip.</p>
-  <label for="pixKey">Pixabay key (used to find the b-roll videos)</label>
+  <label for="pixKey">Pixabay key (used to find the b-roll videos) · <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">get one free</a></label>
   <input type="password" id="pixKey" autocomplete="off" placeholder="Paste your Pixabay key">
   <div class="status" id="bstatus"></div>
   <div id="beats"></div>
@@ -116,7 +116,7 @@ video,canvas{max-width:100%;border-radius:12px;background:#000}
   <div class="row"><button class="btn" id="chk">Check face Space</button></div>
   <div class="status" id="chkOut"></div>
   <div class="mut" style="margin-top:6px">Natural mode uses the selected face Space for head and eye movement. Fast mode uses Wav2Lip first for quicker lip-sync, then falls back to the selected Space.</div>
-  <label for="hfToken">Hugging Face token (optional, but it gives you more free GPU time)</label>
+  <label for="hfToken">Hugging Face token (optional, but it gives you more free GPU time) · <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">get a free token</a></label>
   <input type="password" id="hfToken" autocomplete="off" placeholder="hf_...">
   <label for="shape">Output shape (square matches these talking faces best)</label>
   <select id="shape"><option value="square">Square 1:1</option><option value="tall">Tall 9:16 (dark bands above and below the face)</option><option value="wide">Wide 16:9 (dark bands left and right)</option></select>

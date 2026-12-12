@@ -61,7 +61,7 @@ body{overflow:auto}
 
   <section class="card">
     <h2>🔑 API keys</h2>
-    <p class="muted">Tools that scan this browser (Quran Studio, Mujawwad, Course Pack) find these automatically. Tools with key boxes are filled on refresh. Saving replaces that provider's saved set.</p>
+    <p class="muted">Tools that scan this browser (Quran Studio, Mujawwad, Course Pack) find these automatically. Tools with key boxes are filled on refresh. Saving replaces that provider's saved set. Don't have a key yet? Each card links to the page where you can create a free one.</p>
     <div class="keygrid" id="keyCards"></div>
     <h3>Paste all keys at once</h3>
     <textarea id="keyDump" rows="4" placeholder="Paste a block of keys here. Gemini, Groq, Pixabay and Hugging Face keys are found automatically."></textarea>
@@ -97,7 +97,7 @@ body{overflow:auto}
 
   <section class="card">
     <h2>🎬 B-roll clips</h2>
-    <p class="muted">Download stock footage once and reuse it in Auto Video and other tools. Search Pixabay or Pexels with your saved keys, then save the clips you like. You can also add your own clips.</p>
+    <p class="muted">Download stock footage once and reuse it in Auto Video and other tools. Search Pixabay or Pexels with your saved keys (<a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">get a Pixabay key</a> · <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">get a Pexels key</a> — both free), then save the clips you like. You can also add your own clips.</p>
     <div class="krow">
       <input type="text" id="brollQuery" placeholder="Search words, e.g. mosque night, ocean waves, city timelapse">
       <button class="mini" id="brollPix" type="button">Search Pixabay</button>
@@ -114,7 +114,7 @@ body{overflow:auto}
 
   <section class="card">
     <h2>🎨 Canva</h2>
-    <p class="muted">Connect your Canva account to import designs as backgrounds and b-roll. Canva requires an app Client ID and Secret. For the safest setup, set <code>CANVA_CLIENT_ID</code> and <code>CANVA_CLIENT_SECRET</code> in Vercel environment variables; otherwise enter them here (they stay in this browser and are sent only to your site's function).</p>
+    <p class="muted">Connect your Canva account to import designs as backgrounds and b-roll. Canva requires an app Client ID and Secret — <a href="https://www.canva.dev/" target="_blank" rel="noopener">create a free app on the Canva developer portal</a>, add <code>https://YOUR-SITE/canva-callback.html</code> as its redirect URL, then paste the ID and Secret below. For the safest setup, set <code>CANVA_CLIENT_ID</code> and <code>CANVA_CLIENT_SECRET</code> in Vercel environment variables; otherwise enter them here (they stay in this browser and are sent only to your site's function).</p>
     <div class="krow">
       <input type="text" id="canvaClientId" placeholder="Canva Client ID">
       <input type="password" id="canvaClientSecret" placeholder="Canva Client Secret">

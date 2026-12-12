@@ -119,7 +119,7 @@ input[type=file]{width:100%;color:var(--muted);font-size:12px}
     </select>
 
     <div id="geminiFields">
-      <small>Uses your own Gemini API key. It watches/listens to the video directly — no separate transcript needed.</small>
+      <small>Uses your own <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini API key</a> (free). It watches/listens to the video directly — no separate transcript needed.</small>
       <div class="row" style="margin-top:8px">
         <input type="password" id="geminiKey" placeholder="Gemini API key">
       </div>
@@ -137,7 +137,7 @@ input[type=file]{width:100%;color:var(--muted);font-size:12px}
     </div>
 
     <div id="groqFields" class="hidden">
-      <small>Uses your own Groq API key. Groq has no video-understanding model, so this transcribes the audio with Whisper first, then has a fast Groq text model pick the clips from the transcript — the same approach as the manual "paste into AI chat" flow below, just automatic. It can't notice a purely visual moment with no distinctive speech, since it never sees the picture.</small>
+      <small>Uses your own <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq API key</a> (free). Groq has no video-understanding model, so this transcribes the audio with Whisper first, then has a fast Groq text model pick the clips from the transcript — the same approach as the manual "paste into AI chat" flow below, just automatic. It can't notice a purely visual moment with no distinctive speech, since it never sees the picture.</small>
       <div class="row" style="margin-top:8px">
         <input type="password" id="groqKey" placeholder="Groq API key">
       </div>
@@ -211,6 +211,7 @@ input[type=file]{width:100%;color:var(--muted);font-size:12px}
     <small>Order here = final playback order. Untick to drop a clip. Each clip can carry a real stock photo as b-roll.</small>
     <div class="row" style="margin-top:8px">
       <input type="password" id="pexelsKey" placeholder="Pexels API key (free — pexels.com/api)">
+      <a class="btn" href="https://www.pexels.com/api/" target="_blank" rel="noopener" style="flex:none">Get a free key</a>
       <button class="btn" id="autoFindAllBtn" type="button">🖼️ Auto-find b-roll for all</button>
     </div>
     <small style="display:block;margin-top:4px">Real stock photography, not AI-generated. If a key is entered here, Build will also auto-fetch any missing b-roll by itself — this button is only for previewing it before you build.</small>

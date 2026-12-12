@@ -88,7 +88,7 @@ input[type=file]{width:100%;color:var(--muted);font-size:12px}
 
     <div id="magicHourFields" class="hidden" style="margin-top:10px">
       <input type="password" id="mhKey" placeholder="Magic Hour API key">
-      <small style="display:block;margin-top:6px">Get one free at magichour.ai → Developer Hub.</small>
+      <small style="display:block;margin-top:6px">Get one free at <a href="https://magichour.ai/developer?tab=api-keys" target="_blank" rel="noopener">magichour.ai → Developer Hub</a>.</small>
 
       <div style="margin-top:10px">
         <small><b>Narration</b> — pick one, no default:</small>
@@ -129,6 +129,7 @@ input[type=file]{width:100%;color:var(--muted);font-size:12px}
       <small style="display:block;margin-top:6px">Default is one working example found during research. If it's down or rejects the files, swap in another SadTalker/talking-photo Space's "owner/space-name" from huggingface.co/spaces — no new code needed.</small>
       <input type="text" id="hfApiName" placeholder="API endpoint name (default /predict)" value="/predict" style="margin-top:6px">
       <input type="password" id="hfToken" placeholder="Optional: free HF account token (higher queue priority)" style="margin-top:6px">
+      <small style="display:block;margin-top:4px">Get a free token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">huggingface.co/settings/tokens</a> — optional, only for higher queue priority.</small>
       <input type="file" id="hfVoiceFile" accept="audio/*" style="margin-top:6px">
       <small style="display:block;margin-top:6px">Own voice recording only here — or paste a hosted audio URL:</small>
       <input type="text" id="hfVoiceUrl" placeholder="https://... (optional)" style="margin-top:6px">
@@ -155,6 +156,7 @@ But the Qur'an shows us something deeper..."></textarea>
     <small style="display:block;margin-top:6px">⚠️ Finish editing the script before filling in b-roll below — re-splitting discards any b-roll already set. Timing is estimated from each beat's share of word count, not exact speech alignment.</small>
     <div class="row">
       <input type="password" id="pexelsKey" placeholder="Pexels API key (free — pexels.com/api) for b-roll">
+      <a href="https://www.pexels.com/api/" target="_blank" rel="noopener" style="font-size:12px">Get a free Pexels key →</a>
     </div>
     <div id="beatList"></div>
     <div class="checkrow"><input type="checkbox" id="showBeatText"><label for="showBeatText">Show each beat's text on screen while it plays (approximate timing)</label></div>
