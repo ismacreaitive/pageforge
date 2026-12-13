@@ -1655,9 +1655,14 @@ async function prepareMedia(){
   if(quran) $('postDesc').value=($('postDesc').value+'\n\nTranslation: Saheeh International.').trim();
 }
 const STOP=new Set('a about after all also am an and any are as at be because been but by can could did do does for from get got had has have he her here him his how i if in into is it its just like make many me more most my no not now of on one only or our out over really so some such than that the their them then there these they this those to too up us very was we were what when where which who why will with would you your youre lets let thats dont cant wont every each made way things thing people time day know want need going'.split(' '));
+const ANIMAL_RE=/fox|dog|cat|bird|horse|lion|tiger|elephant|monkey|rabbit|bear|wolf|deer|cow|sheep|goat|chicken|duck|goose|owl|eagle|hawk|shark|whale|dolphin|snake|frog|butterfly|bee|mouse|rat|pig|camel|giraffe|zebra|kangaroo|panda|koala|squirrel|otter|penguin|parrot|turtle|crab|lobster|octopus|snail|spider|lizard|crocodile|hippo|rhino|gorilla|chimp|leopard|cheetah|jaguar|puma|lynx|badger|raccoon|beaver|hamster|gerbil|alpaca|llama|donkey|buffalo|bison|moose|elk|antelope|gazelle|bat|mole|platypus|wombat|dingo|hyena|coyote/gi;
+const animalCanon=w=>String(w).toLowerCase().replace(/(es|s)$/,'');
+function animalsIn(t){ const out=new Set(), s=String(t).toLowerCase(); ANIMAL_RE.lastIndex=0; let m; while((m=ANIMAL_RE.exec(s))) out.add(animalCanon(m[0])); return out; }
 function searchFor(t){
-  const w=t.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(x=>x.length>3 && !STOP.has(x));
-  return [...new Set(w)].sort((a,b)=>b.length-a.length).slice(0,2).join(' ') || ($('topic').value.trim().split(/\s+/).slice(0,2).join(' ')||'nature');
+  const topic=(($('topic').value||'')+' '+($('postTitle').value||'')).toLowerCase();
+  const w=t.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(x=>x.length>2 && !STOP.has(x));
+  const score=x=>(topic.includes(x)?5:0)+(animalsIn(x).size?4:0)+Math.min(x.length,10)/20;
+  return [...new Set(w)].sort((a,b)=>score(b)-score(a)).slice(0,3).join(' ') || (topic.split(/\s+/).filter(x=>x.length>2&&!STOP.has(x)).slice(0,2).join(' ')||'nature');
 }
 function splitOwn(text){
   const sents=text.replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/).filter(Boolean), outp=[]; let cur='';
@@ -1704,6 +1709,8 @@ function clipScore(v,sc){
   const tags=String(v.tags||'').toLowerCase(), hay=(tags+' '+String(v.url||'')+' '+String(v.user||'')).toLowerCase();
   let s=0;
   for(const w of q){ if(tags.includes(w)) s+=2; }
+  const want=[...animalsIn(String(sc.text||'')+' '+String(sc.search||''))], got=[...animalsIn(hay)];
+  if(want.length){ if(got.some(g=>want.includes(g))) s+=5; else if(got.length) s-=9; else s-=1; }
   const style=$('vstyle').value;
   if(style!=='auto' && style!=='cinematic' && STYLE_FILTER[style]) s+=STYLE_FILTER[style].test(hay) ? 3 : (/(people|human|man|woman|boy|girl)/.test(hay) ? -2 : 0);
   if(v.duration>=5) s+=1;
