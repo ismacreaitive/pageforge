@@ -202,7 +202,7 @@ function renderKeys(){
   $('keyCards').innerHTML=FS.KEY_DEFS.map(d=>{
     const multi=d.multi;
     const input=multi
-      ? '<textarea id="in-'+d.id+'" rows="3" placeholder="Paste up to 4 keys, one per line" autocomplete="off" spellcheck="false"></textarea>'
+      ? '<textarea id="in-'+d.id+'" rows="3" placeholder="Paste keys, one per line" autocomplete="off" spellcheck="false"></textarea>'
       : '<input type="password" id="in-'+d.id+'" placeholder="Paste key" autocomplete="off" spellcheck="false">';
     return '<div class="keycard" data-id="'+d.id+'">'
       +'<div class="klabel">'+esc(d.label)+'</div>'

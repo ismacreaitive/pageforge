@@ -122,7 +122,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
           <textarea id="simpleRefText" rows="2" placeholder="Optional: the exact words you say in the sample (helps cloning)"></textarea>
           <textarea id="simpleHFToken" rows="2" placeholder="Hugging Face tokens" autocomplete="off" spellcheck="false" hidden></textarea>
           <input type="text" id="simpleVoiceSpace" value="mrfakename/E2-F5-TTS" placeholder="Voice Space owner/name" autocomplete="off" spellcheck="false">
-          <div class="ptext" style="margin:0">Up to 3 samples are blended into one cleaner 10-second reference. The first clone run wakes the free Space; after that it is much faster.</div>
+          <div class="ptext" style="margin:0">Up to 3 samples are blended into one cleaner 10-second reference. Add an ElevenLabs key in Settings to bypass the free Hugging Face GPU quota; otherwise it uses the free voice Spaces and falls back to a clear AI voice if they are exhausted.</div>
           <div class="row"><button class="mini" id="simpleVoiceTest" type="button">▶ Test my cloned voice</button></div>
         </div>
         <label class="pick">📁 Add a backup folder of my photos/videos<input type="file" id="bgFolder" webkitdirectory directory multiple hidden></label>
@@ -502,16 +502,16 @@ PERSIST.forEach(id=>{
 const fsKeys=id=>{ try{ return FS.get(id).join('\n'); }catch{ return ''; } };
 [['pkey','pexels'],['xkey','pixabay'],['gkey','gemini'],['qkey','groq']].forEach(([id,k])=>{
   $(id).value=fsKeys(k)||localStorage.getItem(KEYS[k])||'';
-  if(STOCK_POOLS[k]) STOCK_POOLS[k].keys=$(id).value.split(/[\s,;]+/).filter(Boolean).slice(0,4);
+  if(STOCK_POOLS[k]) STOCK_POOLS[k].keys=$(id).value.split(/[\s,;]+/).filter(Boolean).slice(0,25);
 });
 $('provider').value=localStorage.getItem(KEYS.provider)||'gemini';
 $('provider').onchange=()=>localStorage.setItem(KEYS.provider,$('provider').value);
-$('pkey').addEventListener('input',()=>{ const v=$('pkey').value.trim(); localStorage.setItem(KEYS.pexels,v); try{ FS.set('pexels',v); }catch{} STOCK_POOLS.pexels.keys=v.split(/[\s,;]+/).filter(Boolean).slice(0,4); });
+$('pkey').addEventListener('input',()=>{ const v=$('pkey').value.trim(); localStorage.setItem(KEYS.pexels,v); try{ FS.set('pexels',v); }catch{} STOCK_POOLS.pexels.keys=v.split(/[\s,;]+/).filter(Boolean).slice(0,25); });
 $('xkey').addEventListener('input',()=>{
   const val=$('xkey').value.trim();
   localStorage.setItem(KEYS.pixabay,val);
   try{ FS.set('pixabay',val); }catch{}
-  STOCK_POOLS.pixabay.keys=val.split(/[\s,;]+/).filter(Boolean).slice(0,4);
+  STOCK_POOLS.pixabay.keys=val.split(/[\s,;]+/).filter(Boolean).slice(0,25);
   if($('simplePixabayKey')) $('simplePixabayKey').value=val;
 });
 let gT=0, qT=0;
@@ -1405,9 +1405,9 @@ async function quranScenes(){
     let t=ar.ayahs[k-1].text; const e=en.ayahs[k-1].text;
     if(k===1 && s!==1 && s!==9){
       const ws=t.split(' ');
-      if(/^بِسْمِ/.test(ws[0]) && ws.length>4){ t=ws.slice(4).join(' '); if(bism) units.push({ ar:ws.slice(0,4).join(' '), en:BISM_EN, num:0, label:'Bismillah' }); }
+      if(/^بِسْمِ/.test(ws[0]) && ws.length>4){ t=ws.slice(4).join(' '); if(bism) units.push({ ar:ws.slice(0,25).join(' '), en:BISM_EN, num:0, label:'Bismillah' }); }
     }else if(k===a && bism && s!==1 && s!==9){
-      const b0=ar.ayahs[0].text.split(' ').slice(0,4).join(' ');
+      const b0=ar.ayahs[0].text.split(' ').slice(0,25).join(' ');
       units.push({ ar:b0, en:BISM_EN, num:0, label:'Bismillah' });
     }
     units.push({ ar:t, en:e, num:k, label:'Ayah '+k });
@@ -1426,8 +1426,8 @@ quranUI();
 
 /* ---------- key rotation (many keys per AI, limits tracked per writer) ---------- */
 const POOLS={
-  gemini:{ name:'Gemini', el:'gkey', stat:'gstat', max:4 },
-  groq:{ name:'Groq', el:'qkey', stat:'qstat', max:4 }
+  gemini:{ name:'Gemini', el:'gkey', stat:'gstat', max:25 },
+  groq:{ name:'Groq', el:'qkey', stat:'qstat', max:25 }
 };
 const tag=k=>k.slice(-6);
 for(const p in POOLS){ const P=POOLS[p]; P.next=+localStorage.getItem('forge:'+p+'Next')||0; try{ P.rest=JSON.parse(localStorage.getItem('forge:'+p+'Rest')||'{}'); }catch{ P.rest={}; } }
@@ -2219,6 +2219,28 @@ async function cloneApiGenerate(space,text,voice){
   if(b.size<2000 && !/^audio\//i.test(b.type)) throw new Error(space+' returned no audio');
   return blobToAudioData(b);
 }
+function elKeys(){ try{ return FS.get('elevenlabs').filter(k=>String(k).trim().length>10); }catch{ return []; } }
+function cloneSampleKey(voice){ return (voice.name||'')+'|'+voice.size+'|'+(voice.lastModified||'')+'|'+$('simpleRefText').value.trim(); }
+async function elevenlabsClone(text,voice,key){
+  const sampleKey=cloneSampleKey(voice), storeKey='forge:elVoices', tag=String(key).slice(-8);
+  const map=JSON.parse(localStorage.getItem(storeKey)||'{}'), rec=map[tag];
+  let vid=rec && rec.sampleKey===sampleKey ? rec.voiceId : '';
+  if(!vid){
+    const fd=new FormData(); fd.append('name','PageForge Clone'); fd.append('files',voice,'voice-sample.wav'); fd.append('description','Auto Video cloned voice');
+    const r=await fetch('https://api.elevenlabs.io/v1/voices/add',{ method:'POST', headers:{ 'xi-api-key':key }, body:fd });
+    if(!r.ok){ const t=(await r.text().catch(()=>'')).replace(/\s+/g,' ').slice(0,120); throw new Error('ElevenLabs voice create '+r.status+(t?' '+t:'')); }
+    const j=await r.json(); vid=j.voice_id; if(!vid) throw new Error('ElevenLabs did not return a voice id');
+    map[tag]={ voiceId:vid, sampleKey }; localStorage.setItem(storeKey,JSON.stringify(map));
+  }
+  let lastErr=null;
+  for(const model of ['eleven_multilingual_v2','eleven_monolingual_v1']){
+    const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(vid)+'?output_format=mp3_44100_128',{ method:'POST', headers:{ 'xi-api-key':key, 'Content-Type':'application/json' }, body:JSON.stringify({ text:String(text||''), model_id:model }) });
+    if(r.ok) return blobToAudioData(await r.blob());
+    const t=(await r.text().catch(()=>'')).replace(/\s+/g,' ').slice(0,120); lastErr='ElevenLabs speech '+r.status+(t?' '+t:'');
+    if(r.status!==400 && r.status!==403) break;
+  }
+  throw new Error(lastErr||'ElevenLabs speech failed');
+}
 async function cloneGenerateOn(c,text,voice){
   const g=c.g;
   const payload=cloneBuildPayload(c.ep,{ voice:g.handle_file(voice), text:String(text||''), refText:$('simpleRefText').value.trim() });
@@ -2234,13 +2256,19 @@ async function cloneGenerateOn(c,text,voice){
 }
 async function cloneGenerate(text){
   const voice=await prepVoiceCloneFile(voiceCloneFile), spaces=cloneSpaces(), errs=[];
-  for(let i=0;i<spaces.length;i++){
-    const space=spaces[i], fast=i>0;
+  const attempts=elKeys().map(key=>({ type:'el', key })).concat(spaces.map(space=>({ type:'hf', space })));
+  for(let i=0;i<attempts.length;i++){
+    const a=attempts[i], fast=i>0;
     try{
-      if(CLONE_API_SPACES.includes(space)) return await cloneApiGenerate(space,text,voice);
-      const c=await cloneConnect(space,fast);
+      if(a.type==='el') return await elevenlabsClone(text,voice,a.key);
+      if(CLONE_API_SPACES.includes(a.space)) return await cloneApiGenerate(a.space,text,voice);
+      const c=await cloneConnect(a.space,fast);
       return await cloneGenerateOn(c,text,voice);
-    }catch(e){ errs.push(space+': '+cloneHfErr(e)); }
+    }catch(e){
+      const raw=String(e&&e.message||e);
+      errs.push((a.type==='el'?'ElevenLabs …'+String(a.key).slice(-4):a.space)+': '+cloneHfErr(e));
+      if(a.type==='hf' && /quota|gpu|zerogpu|exceeded|too many|429/i.test(raw)) break;
+    }
   }
   throw new Error('voice cloning failed on every backup service ('+errs.join(' | ')+')');
 }
