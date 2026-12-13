@@ -112,14 +112,14 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
     <details>
       <summary class="ptext" style="cursor:pointer;margin:0">Optional setup (Pixabay key, my voice clone, folder backup)</summary>
       <div class="stack" style="gap:8px;margin-top:8px">
-        <div><div class="label" style="margin:0 0 4px">Pixabay API key · for online footage</div><input type="password" id="simplePixabayKey" placeholder="Saved once in Settings — paste here only to override" autocomplete="off" spellcheck="false"><div class="ptext" style="margin:2px 0 0">Keys are shared by all tools via <a href="settings.html">Settings</a>.</div></div>
+        <div class="hidden"><div class="label" style="margin:0 0 4px">Pixabay API key · for online footage</div><input type="password" id="simplePixabayKey" placeholder="Saved once in Settings" autocomplete="off" spellcheck="false"></div>
         <div><div class="label" style="margin:0 0 4px">Voice</div><select id="simpleVoiceEngine"><option value="kokoro">AI voice (fast, built-in)</option><option value="clone">Clone my voice (up to 3 samples)</option></select></div>
         <div id="simpleCloneBox">
           <label class="pick">🎙️ Upload up to 3 voice samples<input type="file" id="simpleVoiceFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac" multiple hidden></label>
           <select id="simpleVoicePick" multiple size="3" style="margin-top:6px" title="Ctrl+click to choose up to 3 saved samples"><option value="">— or use voices saved in Settings (Ctrl+click up to 3) —</option></select>
           <div class="ptext" id="simpleVoiceSaved" style="margin:0"></div>
           <textarea id="simpleRefText" rows="2" placeholder="Optional: the exact words you say in the sample (helps cloning)"></textarea>
-          <input type="password" id="simpleHFToken" placeholder="Hugging Face token (optional, more free GPU time)" autocomplete="off">
+          <input type="password" id="simpleHFToken" placeholder="Hugging Face token" autocomplete="off" hidden>
           <input type="text" id="simpleVoiceSpace" value="mrfakename/E2-F5-TTS" placeholder="Voice Space owner/name" autocomplete="off" spellcheck="false">
           <div class="ptext" style="margin:0">Up to 3 samples are blended into one cleaner reference. Cloning uses a free Hugging Face Space and can take a few minutes per scene.</div>
           <div class="row"><button class="mini" id="simpleVoiceTest" type="button">▶ Test my cloned voice</button></div>
@@ -225,26 +225,26 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   <div class="box" id="aiBox">
     <div class="ptext hidden" id="aiNote" style="margin:0">With your own sound, the AI only picks footage words and writes the title, description, hashtags and tags. Without a key, simple versions are made automatically.</div>
     <div><div class="label">Use first</div><select id="provider"><option value="gemini">Google Gemini</option><option value="groq">Groq (very fast)</option></select></div>
-    <details><summary class="ptext" style="cursor:pointer;margin:0">📥 Paste all my keys at once</summary>
+    <details class="hidden"><summary class="ptext" style="cursor:pointer;margin:0">📥 Paste all my keys at once</summary>
       <textarea id="keyDump" rows="3" placeholder="Paste your keys text here. Gemini, Groq and Pixabay keys are found automatically."></textarea>
       <button class="mini" id="keyImport">Fill in my keys</button>
     </details>
-    <div class="stack keyrow" style="gap:6px">
-      <div class="label">Gemini keys · one per line, up to 8 · <a class="ptext" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">get one free</a></div>
-      <textarea id="gkey" class="keys" rows="3" placeholder="AQ...&#10;AQ...&#10;AQ..." autocomplete="off" spellcheck="false"></textarea>
+    <div class="stack keyrow hidden" style="gap:6px">
+      <div class="label">Gemini keys · managed in Settings</div>
+      <textarea id="gkey" class="keys" rows="3" placeholder="AQ...&#10;AQ...&#10;AQ..." autocomplete="off" spellcheck="false" hidden></textarea>
       <button class="mini" id="gSave" type="button">Save Gemini keys</button>
       <div class="keystat" id="gstat"></div>
       <div class="row"><select id="gmodel"><option value="">Paste a key to load writers</option></select><button class="mini" id="gRefresh" style="flex:none" title="Reload writers and wake all keys">↻</button></div>
     </div>
-    <div class="stack keyrow" style="gap:6px">
-      <div class="label">Groq keys · one per line, up to 5 · <a class="ptext" href="https://console.groq.com/keys" target="_blank" rel="noopener">get one free</a></div>
-      <textarea id="qkey" class="keys" rows="3" placeholder="gsk_...&#10;gsk_...&#10;gsk_..." autocomplete="off" spellcheck="false"></textarea>
+    <div class="stack keyrow hidden" style="gap:6px">
+      <div class="label">Groq keys · managed in Settings</div>
+      <textarea id="qkey" class="keys" rows="3" placeholder="gsk_...&#10;gsk_...&#10;gsk_..." autocomplete="off" spellcheck="false" hidden></textarea>
       <button class="mini" id="qSave" type="button">Save Groq keys</button>
       <div class="keystat" id="qstat"></div>
       <div class="row"><select id="qmodel"><option value="">Paste a key to load writers</option></select><button class="mini" id="qRefresh" style="flex:none" title="Reload writers and wake all keys">↻</button></div>
     </div>
     <label class="check"><input type="checkbox" id="fallback" checked> When every key of one AI is used up, switch to the other AI automatically</label>
-    <div class="ptext" style="margin:0">Keys are saved only in this browser, never in your website files. Use a normal (not incognito) window so they stay saved.</div>
+    <div class="ptext" style="margin:0">API keys are managed once in <a href="settings.html">Settings</a> and shared by every tool.</div>
   </div>
   <div class="hidden" id="ownBox">
     <textarea id="ownScript" rows="7" placeholder="Paste or type your script. Every sentence or two becomes a scene."></textarea>
@@ -261,8 +261,12 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
 
   <div class="sec">3 · Voice</div>
   <div class="stack" id="voiceBox" style="gap:12px">
-    <div class="row"><select id="voice"></select><button class="mini" id="voiceTest" style="flex:none">▶ Listen</button></div>
-    <label class="slider">Speed <input type="range" id="speed" min="0.8" max="1.25" step="0.05" value="1"><b id="speedVal">1.00×</b></label>
+    <div class="row"><select id="voiceMode" style="flex:1"><option value="kokoro">AI voice</option><option value="clone">Clone my voice (Settings samples)</option></select><button class="mini" id="voiceTest" style="flex:none">▶ Listen</button></div>
+    <div class="stack" id="aiVoiceRow" style="gap:12px">
+      <div class="row"><select id="voice"></select></div>
+      <label class="slider">Speed <input type="range" id="speed" min="0.8" max="1.25" step="0.05" value="1"><b id="speedVal">1.00×</b></label>
+    </div>
+    <div class="ptext hidden" id="cloneVoiceHint" style="margin:0">Using up to 3 voice samples saved in Settings. Manage or replace them there.</div>
   </div>
   <div class="ptext hidden" id="voiceNote" style="margin:0">🎙️ The voice from your file is used. You can polish it in the voice studio below.</div>
   <div class="box" id="fxBox">
@@ -296,8 +300,8 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   <div class="sec">4 · Visuals &amp; captions</div>
   <div><div class="label">Background visuals</div><select id="vidSrc"><option value="stock">Stock footage (Pixabay/Pexels/Coverr), with backups</option><option value="broll">My saved free clips</option><option value="own">My own photos and videos</option><option value="builtin">Built-in moving backgrounds only</option></select></div>
   <div class="stack" id="stockBox" style="gap:10px">
-    <details><summary class="ptext" style="cursor:pointer;margin:0">Already have a Pexels key? (optional · <a class="ptext" href="https://www.pexels.com/api/" target="_blank" rel="noopener">get one free</a>)</summary>
-      <input type="text" id="pkey" placeholder="Pexels API key" autocomplete="off" spellcheck="false">
+    <details class="hidden"><summary class="ptext" style="cursor:pointer;margin:0">Pexels key · managed in Settings</summary>
+      <input type="text" id="pkey" placeholder="Pexels API key" autocomplete="off" spellcheck="false" hidden>
     </details>
     <div><div class="label">People in clips</div><select id="people">
       <option value="nowomen">Avoid women</option>
@@ -306,9 +310,11 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
       <option value="any">Any clips</option>
     </select></div>
     <div><div class="label">Visual Style</div><select id="vstyle">
+      <option value="auto" selected>Auto — best match for the script</option>
       <option value="cinematic">Realistic Cinematic</option>
       <option value="cartoon">Cartoon / Animation</option>
       <option value="stickman">Stick Figure / Doodle</option>
+      <option value="animals">Animals / Wildlife</option>
       <option value="3d">3D Rendered</option>
       <option value="flat">Flat Illustration</option>
     </select></div>
@@ -319,17 +325,16 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   </div>
   <div class="box">
     <div class="label" style="margin:0">My background library</div>
-    <div class="stack keyrow" style="gap:6px">
-      <div class="label">Pixabay API keys · one per line · <a class="ptext" href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">get one free</a></div>
-      <textarea id="xkey" class="keys" rows="3" placeholder="Paste your Pixabay API keys here, one per line" autocomplete="off" spellcheck="false"></textarea>
-      <div class="ptext" style="margin:0">Keys are rotated automatically to avoid daily limits. Saved in this browser.</div>
+    <div class="stack keyrow hidden" style="gap:6px">
+      <div class="label">Pixabay API keys · managed in Settings</div>
+      <textarea id="xkey" class="keys" rows="3" placeholder="Pixabay API keys" autocomplete="off" spellcheck="false" hidden></textarea>
     </div>
     <label class="pick">🖼️ Add my photos or videos<input type="file" id="bgAdd" accept="image/*,video/*" multiple hidden></label>
     <div class="chips" id="myBgList"></div>
     <div class="ptext" style="margin:0">Used for "My own photos and videos", and as the first backup when stock footage is missing. Saved in this browser.</div>
   </div>
   <div class="row">
-    <div><div class="label">Captions</div><select id="capStyle"><option value="pop">Bold pop</option><option value="karaoke">Karaoke highlight</option><option value="neon">Neon glow</option><option value="pill">Pill box</option><option value="box">White on dark box</option><option value="outline">White with outline</option><option value="minimal">Minimal</option><option value="none">No captions</option></select></div>
+    <div><div class="label">Captions</div><select id="capStyle"><option value="pop">Bold pop</option><option value="karaoke">Karaoke highlight</option><option value="glow">Soft glow</option><option value="neon">Neon glow</option><option value="pill">Pill box</option><option value="box">White on dark box</option><option value="outline">White with outline</option><option value="minimal">Minimal</option><option value="none">No captions</option></select></div>
     <div><div class="label">Words at a time</div><select id="wpc"><option value="3">3 words</option><option value="5" selected>5 words</option><option value="0">Full sentence</option></select></div>
   </div>
   <div><div class="label">Emojis in captions</div><select id="emojiMode"><option value="pop">Pop up above the words</option><option value="inline">Next to the words</option><option value="none">No emojis</option></select></div>
@@ -379,7 +384,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
     <div class="row"><input type="text" id="postTags" placeholder="Tags (YouTube)"><button class="mini cp" data-t="postTags">📋</button></div>
   </div>
   <div class="result hidden" id="doneBox"><button class="primary big" id="downloadBtn">⬇ Download video</button><button id="srtBtn" style="width:100%;margin-top:8px">⬇ Captions (.srt)</button><button id="creditsBtn" style="width:100%;margin-top:8px">⬇ Clip credits (.txt)</button></div>
-  <div class="credit">Stock videos by <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a> and <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a> · AI voice by Kokoro · AI listener by Whisper · Quran text by alquran.cloud</div>
+  <div class="credit">Stock videos by <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a>, <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a> and <a href="https://coverr.co" target="_blank" rel="noopener">Coverr</a> · AI voice by Kokoro · AI listener by Whisper · Quran text by alquran.cloud</div>
 </aside>
 <section class="out">
   <div class="out-head"><span id="hint">Type your idea on the left, or upload your own video or audio, then click "Make my video"</span></div>
@@ -557,8 +562,16 @@ $('simplePixabayKey').value=$('xkey').value||'';
 $('simplePixabayKey').oninput=()=>{ $('xkey').value=$('simplePixabayKey').value.trim(); $('xkey').dispatchEvent(new Event('input')); };
 $('simpleVoiceEngine').value=localStorage.getItem('forge:set:simpleVoiceEngine')||'kokoro';
 const syncCloneBox=()=>{ $('simpleCloneBox').classList.toggle('on',$('simpleVoiceEngine').value==='clone'); };
-$('simpleVoiceEngine').onchange=()=>{ localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); };
-syncCloneBox();
+function syncVoiceMode(){
+  const clone=$('simpleVoiceEngine').value==='clone';
+  if($('voiceMode')) $('voiceMode').value=clone?'clone':'kokoro';
+  $('aiVoiceRow').classList.toggle('hidden',clone);
+  $('cloneVoiceHint').classList.toggle('hidden',!clone);
+  $('voice').disabled=clone; $('speed').disabled=clone;
+}
+$('simpleVoiceEngine').onchange=()=>{ localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); syncVoiceMode(); };
+if($('voiceMode')) $('voiceMode').onchange=()=>{ $('simpleVoiceEngine').value=$('voiceMode').value; localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); syncVoiceMode(); };
+syncCloneBox(); syncVoiceMode();
 $('simpleRefText').value=localStorage.getItem(KEYS.cloneRef)||''; $('simpleRefText').oninput=()=>localStorage.setItem(KEYS.cloneRef,$('simpleRefText').value);
 $('simpleHFToken').value=fsKeys('huggingface')||localStorage.getItem(KEYS.hf)||''; $('simpleHFToken').oninput=()=>{ const v=$('simpleHFToken').value.trim(); localStorage.setItem(KEYS.hf,v); try{ FS.set('huggingface',v); }catch{} };
 $('simpleVoiceSpace').value=localStorage.getItem(KEYS.vspace)||'mrfakename/E2-F5-TTS'; $('simpleVoiceSpace').oninput=()=>localStorage.setItem(KEYS.vspace,$('simpleVoiceSpace').value.trim());
@@ -684,8 +697,8 @@ function pickAutoSound(){
 }
 function resolveBgSound(){ const v=$('bgSound').value; return v==='auto' ? pickAutoSound() : v; }
 function accentSoundId(){
-  const re=/whoosh|swoosh|pop|impact|hit|ding|chime|riser|sparkle|magic|transition|click|woosh|swoop/i;
-  const hit=soundList.find(s=>re.test(String(s.name||'')));
+  const whoosh=/whoosh|swoosh|woosh|swoop|riser|transition|wind|sweep/i, pop=/pop|impact|hit|ding|chime|sparkle|magic|click/i;
+  const hit=soundList.find(s=>whoosh.test(String(s.name||''))) || soundList.find(s=>pop.test(String(s.name||'')));
   return hit ? hit.id : '';
 }
 function emphasisTimes(md){
@@ -791,7 +804,8 @@ async function loadVoiceClone(){
 async function refreshVoicePick(){
   const sel=$('simpleVoicePick'); if(!sel) return;
   const list=await FL.listVoices().catch(()=>[]);
-  sel.innerHTML='<option value="">— or use a voice saved in Settings —</option>'+list.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('');
+  if(list.length && localStorage.getItem('forge:set:simpleVoiceEngine')===null){ $('simpleVoiceEngine').value='clone'; localStorage.setItem('forge:set:simpleVoiceEngine','clone'); syncCloneBox(); syncVoiceMode(); }
+  sel.innerHTML='<option value="">— or use voices saved in Settings (Ctrl+click up to 3) —</option>'+list.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('');
 }
 $('simpleVoicePick').onchange=async()=>{
   const ids=[...$('simpleVoicePick').selectedOptions].map(o=>o.value).filter(Boolean).slice(0,3); if(!ids.length) return;
@@ -1684,9 +1698,11 @@ function peopleOk(v){
 }
 function clipScore(v,sc){
   const q=String(sc.search||'').toLowerCase().split(/\s+/).filter(w=>w.length>2);
-  const tags=String(v.tags||'').toLowerCase();
+  const tags=String(v.tags||'').toLowerCase(), hay=(tags+' '+String(v.url||'')+' '+String(v.user||'')).toLowerCase();
   let s=0;
   for(const w of q){ if(tags.includes(w)) s+=2; }
+  const style=$('vstyle').value;
+  if(style!=='auto' && style!=='cinematic' && STYLE_FILTER[style]) s+=STYLE_FILTER[style].test(hay) ? 3 : (/(people|human|man|woman|boy|girl)/.test(hay) ? -2 : 0);
   if(v.duration>=5) s+=1;
   if(v.src==='Pixabay') s+=0.5;
   return s;
@@ -1742,12 +1758,26 @@ async function pexelsVideos(query){
 function stockQuery(query){
   const style=$('vstyle').value;
   let suffix='';
-  if(style==='cartoon') suffix=' cartoon animation 2d';
-  if(style==='stickman') suffix=' stickman doodle whiteboard drawing';
-  if(style==='3d') suffix=' 3d render CGI';
-  if(style==='flat') suffix=' flat illustration vector';
+  if(style==='cartoon') suffix=' cartoon animation 2d animated';
+  if(style==='stickman') suffix=' stick figure doodle animation whiteboard';
+  if(style==='animals') suffix=' animal wildlife close up';
+  if(style==='3d') suffix=' 3d animation render cgi';
+  if(style==='flat') suffix=' flat vector motion graphics animation';
   const modest=$('people').value==='islamic' ? ' hijab modest muslim' : '';
   return query+suffix+modest;
+}
+const STYLE_FILTER={
+  cartoon:/cartoon|animation|animated|anime|2d|motion graphic/i,
+  stickman:/stick|doodle|whiteboard|sketch|hand.?drawn|drawn|powtoon|simple animation/i,
+  animals:/animal|wildlife|dog|cat|bird|horse|lion|elephant|monkey|giraffe|zebra|bear|rabbit|fox|deer|cow|sheep|goat|chicken|duck|fish|butterfly|bee|insect|reptile|snake|turtle|frog/i,
+  '3d':/3d|cgi|render|blender|unreal|octane/i,
+  flat:/flat|vector|motion graphic|minimal|illustration/i
+};
+function styleOk(v){
+  const style=$('vstyle').value;
+  if(style==='auto' || style==='cinematic' || !STYLE_FILTER[style]) return true;
+  const hay=(String(v.tags||'')+' '+String(v.src||'')+' '+String(v.user||'')+' '+String(v.url||'')).toLowerCase();
+  return STYLE_FILTER[style].test(hay);
 }
 function mergeClips(a,b){
   const seen=new Set(a.map(v=>v.id)), out=a.slice();
@@ -1794,6 +1824,8 @@ async function footageSearch(query){
     try{ r=mergeClips(r,await coverrVideos(short)); }catch(e){ errs.push(e); }
   }
   if(!r.length && errs.length) throw errs[0];
+  const style=$('vstyle').value;
+  if(style!=='auto' && style!=='cinematic') r=r.filter(styleOk);
   return r;
 }
 async function searchScene(sc,autoPick){
@@ -2346,6 +2378,7 @@ function punchAmount(cap,t){
 const CAP_STYLES={
   pop:{fs:.075,base:'#ffd60a',active:'#ffffff',upper:true},
   karaoke:{fs:.062,base:'#ffffff',active:'#ffd60a',upper:false},
+  glow:{fs:.064,base:'#ffffff',active:'#ffe9a8',upper:false},
   neon:{fs:.066,base:'#8ef7ff',active:'#ff5c8a',upper:false},
   pill:{fs:.058,base:'#ffffff',active:'#ffd60a',upper:false},
   box:{fs:.055,base:'#ffffff',active:'#ffd60a',upper:false},
@@ -2367,7 +2400,7 @@ function drawCaption(ctx,W,H,cap,t,style,hl,emode){
   }
   if(line.length) lines.push({ ws:line, w:lw });
   const lh=fs*(rtl ? 1.6 : 1.25), top=(W<H ? H*0.72 : H*0.86)-lines.length*lh/2;
-  const boxy=style==='box'||style==='pill'||style==='neon', stroke=!boxy;
+  const boxy=style==='box'||style==='pill'||style==='neon', stroke=!boxy && style!=='glow';
   lines.forEach((L,i)=>{
     const y=top+i*lh+lh/2, left=W/2-L.w/2; let x=rtl ? W/2+L.w/2 : left;
     if(boxy){
@@ -2377,14 +2410,19 @@ function drawCaption(ctx,W,H,cap,t,style,hl,emode){
       if(style==='neon'){ ctx.strokeStyle='rgba(142,247,255,.42)'; ctx.lineWidth=Math.max(1.5,fs*.045); ctx.stroke(); }
     }
     for(const w of L.ws){
-      const on=hl && t>=w.s && t<w.e, emph=!!w.emph;
+      const on=hl && t>=w.s && t<w.e, emph=!!w.emph, spoken=t>=w.s && t<w.e;
+      let k=1; if(emph && spoken){ const age=t-w.s; k=age<0.12 ? 0.8+age/0.12*0.45 : age<0.9 ? 1.25-(age-0.12)/0.78*0.18 : 1.07; }
+      const cx=rtl ? x-w.w/2 : x+w.w/2, cy=y;
+      if(k!==1){ ctx.save(); ctx.translate(cx,cy); ctx.scale(k,k); ctx.translate(-cx,-cy); }
       if(stroke){ ctx.lineWidth=Math.max(4,fs*0.2); ctx.strokeStyle=style==='pop' ? 'rgba(60,30,0,.85)' : '#000'; ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=fs*0.15; ctx.strokeText(w.d,x,y); }
       ctx.fillStyle=emph ? '#ff5c8a' : (on ? st.active : st.base);
       if(style==='neon'){ ctx.shadowColor=emph ? '#ff2fb3' : '#35e0ff'; ctx.shadowBlur=fs*(emph ? .55 : .35); }
+      else if(style==='glow'){ ctx.shadowColor=emph ? 'rgba(255,92,138,.95)' : (on ? 'rgba(255,238,190,.98)' : 'rgba(255,246,224,.9)'); ctx.shadowBlur=fs*(emph ? .7 : on ? .55 : .4); }
       else { ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=boxy ? 0 : fs*.12; }
       ctx.fillText(w.d,x,y);
       if(emph){ const ux=rtl ? x-w.w : x, uy=y+fs*.42; ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.fillStyle='rgba(255,92,138,.95)'; ctx.fillRect(ux,uy,w.w,Math.max(3,fs*.07)); }
       if(w.ew && t>=w.s){ ctx.save(); ctx.font=EF; ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.fillText(w.emo, rtl ? x-w.w-space*0.5 : x+w.w+space*0.5, y); ctx.restore(); }
+      if(k!==1) ctx.restore();
       x+=rtl ? -(w.w+w.ew+space) : w.w+w.ew+space;
     }
   });
@@ -2398,7 +2436,7 @@ function drawCaption(ctx,W,H,cap,t,style,hl,emode){
   }
   ctx.restore();
 }
-const CAP_STYLE_DEFS=[['pop','Bold pop'],['karaoke','Karaoke'],['neon','Neon'],['pill','Pill'],['box','Dark box'],['outline','Outline'],['minimal','Minimal'],['none','No captions']];
+const CAP_STYLE_DEFS=[['pop','Bold pop'],['karaoke','Karaoke'],['glow','Soft glow'],['neon','Neon'],['pill','Pill'],['box','Dark box'],['outline','Outline'],['minimal','Minimal'],['none','No captions']];
 function sampleCap(){
   const words='This is the most important part of your video'.split(' ');
   return { start:0, end:10, words:words.map((t,i)=>({ t, s:i*1.2, e:(i+1)*1.2, emo:emojiFor(t), emph:isEmphasisWord(t) })) };
@@ -2589,8 +2627,8 @@ async function render(){
     let ab=null; const aid=accentSoundId();
     if(aid) ab=await soundBuffer(aid).catch(()=>null);
     if(!ab){
-      ab=off.createBuffer(1,Math.floor(SR*0.22),SR); const d=ab.getChannelData(0);
-      for(let i=0;i<d.length;i++){ const t=i/SR; d[i]=Math.sin(2*Math.PI*(540+t*1500)*t)*Math.exp(-t*24)*0.55; }
+      const dur=0.55; ab=off.createBuffer(1,Math.floor(SR*dur),SR); const d=ab.getChannelData(0); let y=0;
+      for(let i=0;i<d.length;i++){ const u=i/d.length, x=Math.random()*2-1, cut=0.03+0.34*u; y+=cut*(x-y); const env=u<0.18 ? u/0.18 : Math.exp(-(u-0.18)*4.2); d[i]=y*env*0.9; }
     }
     for(const t of emphasisTimes(md)){
       const end=Math.min(ab.duration,total-t-0.04,0.6); if(end<=0.06) continue;
