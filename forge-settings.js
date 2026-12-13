@@ -11,23 +11,23 @@ const KEY_DEFS=[
     legacy:['forge:groqKey','sf_groq_key'], single:['sf_groq_key'] },
   { id:'pixabay', label:'Pixabay API keys', multi:true, help:'Pixabay API docs', url:'https://pixabay.com/api/docs/',
     legacy:['forge:pixabayKey','ab5:pix'], single:['ab5:pix'] },
-  { id:'pexels', label:'Pexels API key', multi:false, help:'Pexels API', url:'https://www.pexels.com/api/',
+  { id:'pexels', label:'Pexels API keys', multi:true, help:'Pexels API', url:'https://www.pexels.com/api/',
     legacy:['forge:pexelsKey','sf_pexels_key'] },
-  { id:'huggingface', label:'Hugging Face token', multi:false, help:'Hugging Face tokens', url:'https://huggingface.co/settings/tokens',
+  { id:'huggingface', label:'Hugging Face tokens', multi:true, help:'Hugging Face tokens', url:'https://huggingface.co/settings/tokens',
     legacy:['forge:hfToken','sf_avatar_hf_token','ab6:hf'] },
-  { id:'giphy', label:'Giphy API key', multi:false, help:'Giphy Developer', url:'https://developers.giphy.com/dashboard/',
+  { id:'giphy', label:'Giphy API keys', multi:true, help:'Giphy Developer', url:'https://developers.giphy.com/dashboard/',
     legacy:['forge:giphyKey'] },
-  { id:'freesound', label:'Freesound token', multi:false, help:'Freesound API', url:'https://freesound.org/apiv2/apply/',
+  { id:'freesound', label:'Freesound tokens', multi:true, help:'Freesound API', url:'https://freesound.org/apiv2/apply/',
     legacy:['forge:freesoundKey'] },
-  { id:'jamendo', label:'Jamendo Client ID', multi:false, help:'Jamendo Dev Portal', url:'https://devportal.jamendo.com/',
+  { id:'jamendo', label:'Jamendo Client IDs', multi:true, help:'Jamendo Dev Portal', url:'https://devportal.jamendo.com/',
     legacy:['forge:jamendoKey'] },
-  { id:'magichour', label:'Magic Hour API key', multi:false, help:'Magic Hour API keys', url:'https://magichour.ai/developer?tab=api-keys',
+  { id:'magichour', label:'Magic Hour API keys', multi:true, help:'Magic Hour API keys', url:'https://magichour.ai/developer?tab=api-keys',
     legacy:['sf_avatar_mh_key'] }
 ];
 
 function load(){ try{ const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); return s && typeof s==='object' ? s : { keys:{}, defaults:{...DEFAULTS} }; }catch{ return { keys:{}, defaults:{...DEFAULTS} }; } }
 function persist(s){ try{ localStorage.setItem(SETTINGS_KEY,JSON.stringify(s)); }catch{} }
-function tokens(s,id){ return String((s.keys&&s.keys[id])||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean); }
+function tokens(s,id){ return String((s.keys&&s.keys[id])||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean).slice(0,4); }
 function mirror(id,single){
   const def=KEY_DEFS.find(d=>d.id===id); if(!def) return;
   const vals=tokens(load(),id);
@@ -38,7 +38,7 @@ function migrateLegacy(){
   for(const d of KEY_DEFS){
     const found=[];
     for(const k of d.legacy||[]){ try{ const v=localStorage.getItem(k); if(v) found.push(...v.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean)); }catch{} }
-    if(found.length && !tokens(s,d.id).length){ s.keys[d.id]=[...new Set(found)].join('\n'); changed=true; }
+    if(found.length && !tokens(s,d.id).length){ s.keys[d.id]=[...new Set(found)].slice(0,4).join('\n'); changed=true; }
   }
   if(changed) persist(s);
   for(const d of KEY_DEFS) mirror(d.id,d.single||[]);
@@ -48,7 +48,7 @@ export const ForgeSettings={
   defs:KEY_DEFS,
   get(id){ return tokens(load(),id); },
   first(id){ return tokens(load(),id)[0]||''; },
-  set(id,value){ const s=load(); s.keys=s.keys||{}; s.keys[id]=String(value||'').trim(); persist(s); mirror(id,(KEY_DEFS.find(d=>d.id===id)||{}).single||[]); },
+  set(id,value){ const s=load(); s.keys=s.keys||{}; s.keys[id]=String(value||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean).slice(0,4).join('\n'); persist(s); mirror(id,(KEY_DEFS.find(d=>d.id===id)||{}).single||[]); },
   clear(id){ const s=load(); if(s.keys) delete s.keys[id]; persist(s); mirror(id,(KEY_DEFS.find(d=>d.id===id)||{}).single||[]); },
   has(id){ return tokens(load(),id).length>0; },
   defaults(){ const s=load(); return {...DEFAULTS,...(s.defaults||{})}; },
@@ -57,7 +57,7 @@ export const ForgeSettings={
   importJSON(text){ try{ const s=JSON.parse(text); if(!s || typeof s!=='object') return false; s.defaults={...DEFAULTS,...(s.defaults||{})}; s.keys=s.keys||{}; persist(s); for(const d of KEY_DEFS) mirror(d.id,d.single||[]); return true; }catch{ return false; } },
   scanBrowser(){
     const s=load(); let added=0;
-    const add=(id,toks)=>{ toks=[...new Set((toks||[]).map(x=>String(x||'').trim()).filter(Boolean))]; if(!toks.length) return; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); toks.forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].join('\n'); };
+    const add=(id,toks)=>{ toks=[...new Set((toks||[]).map(x=>String(x||'').trim()).filter(Boolean))]; if(!toks.length) return; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); toks=toks.slice(0,Math.max(0,4-cur.size)); if(!toks.length) return; toks.forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].slice(0,4).join('\n'); };
     const patterns={ gemini:/AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,}/g, groq:/gsk_[0-9A-Za-z]{20,}/g, pixabay:/\b\d{4,12}-[0-9a-f]{20,40}\b/gi, huggingface:/hf_[0-9A-Za-z]{20,}/g };
     const found={ gemini:[], groq:[], pixabay:[], huggingface:[] };
     try{
@@ -74,7 +74,7 @@ export const ForgeSettings={
   },
   importText(text){
     const s=load(); let added=0;
-    const add=(id,toks)=>{ toks=[...new Set((toks||[]).map(x=>String(x||'').trim()).filter(Boolean))]; if(!toks.length) return; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); toks.forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].join('\n'); };
+    const add=(id,toks)=>{ toks=[...new Set((toks||[]).map(x=>String(x||'').trim()).filter(Boolean))]; if(!toks.length) return; const cur=new Set(String(s.keys[id]||'').split(/[\s,;]+/).filter(Boolean)); toks=toks.slice(0,Math.max(0,4-cur.size)); if(!toks.length) return; toks.forEach(k=>{ if(!cur.has(k)){ cur.add(k); added++; } }); s.keys[id]=[...cur].slice(0,4).join('\n'); };
     const patterns={ gemini:/AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{20,}/g, groq:/gsk_[0-9A-Za-z]{20,}/g, pixabay:/\b\d{4,12}-[0-9a-f]{20,40}\b/gi, huggingface:/hf_[0-9A-Za-z]{20,}/g };
     const found={ gemini:[], groq:[], pixabay:[], huggingface:[] };
     const t=String(text||'');

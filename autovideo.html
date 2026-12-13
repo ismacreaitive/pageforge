@@ -120,7 +120,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
           <div class="ptext" id="simpleVoiceSaved" style="margin:0"></div>
           <input type="text" id="cloneVoiceName" placeholder="Name this cloned voice, e.g. Ismail" autocomplete="off" spellcheck="false">
           <textarea id="simpleRefText" rows="2" placeholder="Optional: the exact words you say in the sample (helps cloning)"></textarea>
-          <input type="password" id="simpleHFToken" placeholder="Hugging Face token" autocomplete="off" hidden>
+          <textarea id="simpleHFToken" rows="2" placeholder="Hugging Face tokens" autocomplete="off" spellcheck="false" hidden></textarea>
           <input type="text" id="simpleVoiceSpace" value="mrfakename/E2-F5-TTS" placeholder="Voice Space owner/name" autocomplete="off" spellcheck="false">
           <div class="ptext" style="margin:0">Up to 3 samples are blended into one cleaner 10-second reference. The first clone run wakes the free Space; after that it is much faster.</div>
           <div class="row"><button class="mini" id="simpleVoiceTest" type="button">▶ Test my cloned voice</button></div>
@@ -302,7 +302,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   <div><div class="label">Background visuals</div><select id="vidSrc"><option value="stock">Stock footage (Pixabay/Pexels/Coverr), with backups</option><option value="broll">My saved free clips</option><option value="own">My own photos and videos</option><option value="builtin">Built-in moving backgrounds only</option></select></div>
   <div class="stack" id="stockBox" style="gap:10px">
     <details class="hidden"><summary class="ptext" style="cursor:pointer;margin:0">Pexels key · managed in Settings</summary>
-      <input type="text" id="pkey" placeholder="Pexels API key" autocomplete="off" spellcheck="false" hidden>
+      <textarea id="pkey" rows="3" placeholder="Pexels API keys" autocomplete="off" spellcheck="false" hidden></textarea>
     </details>
     <div><div class="label">People in clips</div><select id="people">
       <option value="nowomen">Avoid women</option>
@@ -410,7 +410,7 @@ const loadKokoro=()=>KP||(KP=import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.
 const loadTF=()=>TFP||(TFP=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3'));
 const loadST=()=>STP||(STP=import('https://cdn.jsdelivr.net/npm/soundtouchjs/+esm').catch(()=>import('https://esm.sh/soundtouchjs')));
 const KEYS={ pexels:'forge:pexelsKey', pixabay:'forge:pixabayKey', gemini:'forge:geminiKey', gmodel:'forge:geminiModel', groq:'forge:groqKey', qmodel:'forge:groqModel', provider:'forge:aiProvider', voice:'forge:voice', people:'forge:people', bgSound:'forge:bgSound', photo:'forge:presenterPhoto', srcMode:'forge:set:srcMode', hf:'forge:hfToken', vspace:'forge:voiceSpace', cloneRef:'forge:cloneRefText', uimode:'forge:uimode' };
-const STOCK_POOLS={ pixabay:{ keys:[], idx:0, rest:{} } };
+const STOCK_POOLS={ pixabay:{ keys:[], idx:0, rest:{} }, pexels:{ keys:[], idx:0, rest:{} } };
 const GBASE='https://generativelanguage.googleapis.com/v1beta/', QBASE='https://api.groq.com/openai/v1/';
 const FORMATS={ '9:16':[1080,1920], '16:9':[1920,1080], '1:1':[1080,1080] };
 const VOICES=[['am_michael','Michael: calm US male'],['am_fenrir','Fenrir: deep US male'],['am_puck','Puck: upbeat US male'],['bm_george','George: British male'],['bm_fable','Fable: British storyteller (male)'],['af_heart','Heart: warm US female'],['af_bella','Bella: lively US female'],['af_nicole','Nicole: soft US female'],['af_sarah','Sarah: clear US female'],['bf_emma','Emma: British female'],['bf_isabella','Isabella: British female']];
@@ -502,16 +502,16 @@ PERSIST.forEach(id=>{
 const fsKeys=id=>{ try{ return FS.get(id).join('\n'); }catch{ return ''; } };
 [['pkey','pexels'],['xkey','pixabay'],['gkey','gemini'],['qkey','groq']].forEach(([id,k])=>{
   $(id).value=fsKeys(k)||localStorage.getItem(KEYS[k])||'';
-  if(k==='pixabay' && $(id).value) STOCK_POOLS.pixabay.keys=$(id).value.split(/[\s,;]+/).filter(Boolean);
+  if(STOCK_POOLS[k]) STOCK_POOLS[k].keys=$(id).value.split(/[\s,;]+/).filter(Boolean).slice(0,4);
 });
 $('provider').value=localStorage.getItem(KEYS.provider)||'gemini';
 $('provider').onchange=()=>localStorage.setItem(KEYS.provider,$('provider').value);
-$('pkey').addEventListener('input',()=>{ const v=$('pkey').value.trim(); localStorage.setItem(KEYS.pexels,v); try{ FS.set('pexels',v); }catch{} });
+$('pkey').addEventListener('input',()=>{ const v=$('pkey').value.trim(); localStorage.setItem(KEYS.pexels,v); try{ FS.set('pexels',v); }catch{} STOCK_POOLS.pexels.keys=v.split(/[\s,;]+/).filter(Boolean).slice(0,4); });
 $('xkey').addEventListener('input',()=>{
   const val=$('xkey').value.trim();
   localStorage.setItem(KEYS.pixabay,val);
   try{ FS.set('pixabay',val); }catch{}
-  STOCK_POOLS.pixabay.keys=val.split(/[\s,;]+/).filter(Boolean);
+  STOCK_POOLS.pixabay.keys=val.split(/[\s,;]+/).filter(Boolean).slice(0,4);
   if($('simplePixabayKey')) $('simplePixabayKey').value=val;
 });
 let gT=0, qT=0;
@@ -1426,8 +1426,8 @@ quranUI();
 
 /* ---------- key rotation (many keys per AI, limits tracked per writer) ---------- */
 const POOLS={
-  gemini:{ name:'Gemini', el:'gkey', stat:'gstat', max:8 },
-  groq:{ name:'Groq', el:'qkey', stat:'qstat', max:5 }
+  gemini:{ name:'Gemini', el:'gkey', stat:'gstat', max:4 },
+  groq:{ name:'Groq', el:'qkey', stat:'qstat', max:4 }
 };
 const tag=k=>k.slice(-6);
 for(const p in POOLS){ const P=POOLS[p]; P.next=+localStorage.getItem('forge:'+p+'Next')||0; try{ P.rest=JSON.parse(localStorage.getItem('forge:'+p+'Rest')||'{}'); }catch{ P.rest={}; } }
@@ -1764,14 +1764,19 @@ async function pixabayVideos(query){
   cachePut(q,r); return r;
 }
 async function pexelsVideos(query){
-  const key=$('pkey').value.trim();
-  const qs='v1/videos/search?query='+encodeURIComponent(query)+'&per_page=15&orientation='+orient(), opts={ headers:{ Authorization:key } };
-  let res; try{ res=await fetch('https://api.pexels.com/'+qs,opts); }catch{ res=await fetch('/pexels-api/'+qs,opts).catch(()=>null); }
-  if(!res) throw new Error('could not reach Pexels. Check your internet');
-  if(res.status===401 || res.status===403) throw new Error('the Pexels key was not accepted');
-  if(res.status===429) throw new Error('the Pexels limit was reached (200 searches per hour). Try again later');
-  if(!res.ok || !/json/.test(res.headers.get('content-type')||'')) throw new Error('Pexels answered with an error ('+res.status+')');
-  return ((await res.json()).videos||[]).filter(v=>v.duration>=3 && mp4s(v).length).map(v=>({ id:'p'+v.id, image:v.image, duration:v.duration, user:v.user && v.user.name, url:v.url, src:'Pexels', tags:String(v.url||'').split('/video/')[1]||'', files:mp4s(v).map(f=>({ link:f.link, width:f.width, height:f.height })) }));
+  const qs='v1/videos/search?query='+encodeURIComponent(query)+'&per_page=15&orientation='+orient();
+  let lastErr=null;
+  for(let a=0; a<Math.min(3,STOCK_POOLS.pexels.keys.length); a++){
+    const key=getPoolKey('pexels'); if(!key) break;
+    const opts={ headers:{ Authorization:key } };
+    let res; try{ res=await fetch('https://api.pexels.com/'+qs,opts); }catch{ res=await fetch('/pexels-api/'+qs,opts).catch(()=>null); }
+    if(!res){ lastErr=new Error('could not reach Pexels. Check your internet'); continue; }
+    if(res.status===401 || res.status===403){ markRest('pexels',key,864e5); lastErr=new Error('a Pexels key was not accepted'); continue; }
+    if(res.status===429){ markRest('pexels',key); lastErr=new Error('the Pexels limit was reached (200 searches per hour)'); continue; }
+    if(!res.ok || !/json/.test(res.headers.get('content-type')||'')){ lastErr=new Error('Pexels answered with an error ('+res.status+')'); continue; }
+    return ((await res.json()).videos||[]).filter(v=>v.duration>=3 && mp4s(v).length).map(v=>({ id:'p'+v.id, image:v.image, duration:v.duration, user:v.user && v.user.name, url:v.url, src:'Pexels', tags:String(v.url||'').split('/video/')[1]||'', files:mp4s(v).map(f=>({ link:f.link, width:f.width, height:f.height })) }));
+  }
+  throw lastErr || new Error('no Pexels key is ready right now');
 }
 function stockQuery(query){
   const style=$('vstyle').value;
@@ -2053,7 +2058,7 @@ async function cloneGradio(){
 }
 async function cloneConnect(space,fast){
   space=normSpace(space)||'mrfakename/E2-F5-TTS';
-  const token=$('simpleHFToken').value.trim(), key=space+'|'+token;
+  const token=(String($('simpleHFToken').value).match(/hf_[A-Za-z0-9]+/)||[''])[0], key=space+'|'+token;
   if(cloneConns[key]) return cloneConns[key];
   const g=await cloneGradio(), opts={};
   if(token&&/^hf_/.test(token)){ opts.hf_token=token; opts.token=token; }
