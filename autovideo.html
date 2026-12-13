@@ -555,7 +555,7 @@ $('keyImport').onclick=()=>{
 /* ---------- simple agent mode ---------- */
 const simpleBody=document.body;
 if(localStorage.getItem(KEYS.uimode)==='advanced') simpleBody.classList.remove('simple'); else simpleBody.classList.add('simple');
-const syncModeBtn=()=>{ $('modeToggle').textContent=simpleBody.classList.contains('simple')?'Advanced settings':'Simple mode'; };
+const syncModeBtn=()=>{ const simple=simpleBody.classList.contains('simple'); $('modeToggle').textContent=simple?'Advanced settings':'Simple mode'; $('simpleMakeBtn').textContent=simple?'✨ Make my video':'✨ Use this idea'; };
 syncModeBtn();
 $('modeToggle').onclick=()=>{ const simple=simpleBody.classList.toggle('simple'); localStorage.setItem(KEYS.uimode,simple?'simple':'advanced'); syncModeBtn(); };
 $('simplePixabayKey').value=$('xkey').value||'';
@@ -583,10 +583,12 @@ $('simpleMakeBtn').onclick=()=>{
   if($('simpleVoiceEngine').value==='clone' && !voiceCloneFile) return toast('Upload up to 3 voice samples, pick saved ones, or choose the AI voice.');
   if(kind==='script'){ setSrcMode('own'); $('ownScript').value=brief; $('topic').value=brief.split(/\n/)[0].slice(0,70)||$('topic').value; }
   else { if(!hasKeys('gemini') && !hasKeys('groq')) return toast('AI ideas need a Gemini or Groq key. Choose "I have a full script" or add a key in Advanced settings.'); setSrcMode('ai'); $('topic').value=brief; }
-  $('vidSrc').value='stock'; srcUI();
-  if(localStorage.getItem(KEYS.bgSound)===null && soundList.length){ $('bgSound').value='auto'; localStorage.setItem(KEYS.bgSound,'auto'); }
-  if($('simpleVoiceEngine').value==='clone' && voiceCloneFile) getCloneTTS().ready().catch(()=>{});
-  runTask(async()=>{ await prepareScript(); await render(); });
+  const simple=simpleBody.classList.contains('simple');
+  if(simple){ $('vidSrc').value='stock'; srcUI(); }
+  if(simple && localStorage.getItem(KEYS.bgSound)===null && soundList.length){ $('bgSound').value='auto'; localStorage.setItem(KEYS.bgSound,'auto'); }
+  if(simple && $('simpleVoiceEngine').value==='clone' && voiceCloneFile) getCloneTTS().ready().catch(()=>{});
+  if(simple) runTask(async()=>{ await prepareScript(); await render(); });
+  else runTask(async()=>{ await prepareScript(); showNote('Idea loaded — review the scenes, then click “Make my video” below.'); });
 };
 $('speed').oninput=()=>$('speedVal').textContent=(+$('speed').value).toFixed(2)+'×';
 function setSrcMode(m){
@@ -2017,9 +2019,7 @@ function cloneBuildPayload(ep,vals){
     if(c==='slider'&&/nfe/.test(nm)) return 16;
     return p.parameter_has_default?p.parameter_default:null;
   });
-  const byName=ep.params.every(p=>p.parameter_name);
-  if(!byName) return list;
-  const o={}; ep.params.forEach((p,i)=>{ o[p.parameter_name]=list[i]; }); return o;
+  return list;
 }
 async function cloneGradio(){
   if(!cloneGR){
@@ -2038,7 +2038,7 @@ async function cloneConnect(){
   const info=await withTimeout(app.view_api(),60000,'did not describe its inputs within 60 seconds');
   const pick=clonePickEndpoint(info);
   if(!pick.best) throw new Error(space+' has no function that takes a voice sample and text (it offers: '+(pick.names.join(', ')||'none')+')');
-  cloneConn={ key, g, app, ep:pick.best, space };
+  cloneConn={ key, g, app, ep:pick.best, space, token };
   return cloneConn;
 }
 function cloneSpaceRoot(c){
@@ -2151,11 +2151,40 @@ async function runCloneJob(c,payload,limitMs){
   }finally{ clearTimeout(to); clearInterval(tick); }
   return datas;
 }
+async function cloneHttp(c,payload,limitMs){
+  limitMs=limitMs||180000;
+  const ep=String(c.ep.name||'predict').replace(/^\/+|\/+$/g,''), root=cloneSpaceRoot(c), hdr={'Content-Type':'application/json'}; if(c.token) hdr.Authorization='Bearer '+c.token;
+  const r=await fetch(root+'/gradio_api/call/'+ep,{method:'POST',headers:hdr,body:JSON.stringify(payload)});
+  if(!r.ok) throw new Error('voice Space answered '+r.status);
+  const j=await r.json(); if(!j.event_id) throw new Error('voice Space did not start');
+  const ctrl=new AbortController(), to=setTimeout(()=>ctrl.abort(),limitMs);
+  try{
+    const sr=await fetch(root+'/gradio_api/call/'+ep+'/'+j.event_id,{headers:c.token?{Authorization:'Bearer '+c.token}:{},signal:ctrl.signal});
+    if(!sr.ok||!sr.body) throw new Error('voice Space stream failed '+(sr.status||''));
+    const rd=sr.body.getReader(), dec=new TextDecoder(); let buf='';
+    for(;;){ const {done,value}=await rd.read(); if(done) break; buf+=dec.decode(value,{stream:true});
+      let i; while((i=buf.indexOf('\n\n'))>=0){ const block=buf.slice(0,i); buf=buf.slice(i+2); const dl=block.split('\n').find(l=>l.startsWith('data:')); if(!dl) continue; const s=dl.slice(5).trim(); if(!s||s==='null') continue; try{ const d=JSON.parse(s); return Array.isArray(d)?d:[d]; }catch{} }
+    }
+    throw new Error('the voice Space finished but returned no audio file');
+  }catch(e){ if(ctrl.signal.aborted) throw new Error('the voice Space took too long or was stopped'); throw e; }
+  finally{ clearTimeout(to); }
+}
+async function cloneRun(c,payload,limitMs){
+  limitMs=limitMs||180000;
+  try{ return await cloneHttp(c,payload,limitMs); }
+  catch(e){ const m=String(e&&e.message||e); if(/took too long|stopped|returned no audio/.test(m)) throw e; }
+  if(c.app && typeof c.app.predict==='function'){
+    const r=await withTimeout(Promise.resolve(c.app.predict(c.ep.name,payload)),limitMs,'the voice Space took too long or was stopped');
+    return Array.isArray(r) ? r : [r];
+  }
+  return runCloneJob(c,payload,limitMs);
+}
 async function cloneGenerate(text){
   const c=await cloneConnect(), g=c.g;
   const voice=await prepVoiceCloneFile(voiceCloneFile);
   const payload=cloneBuildPayload(c.ep,{ voice:g.handle_file(voice), text:String(text||''), refText:$('simpleRefText').value.trim() });
-  const datas=await runCloneJob(c,payload,180000);
+  const datas=await cloneRun(c,payload,180000), direct=datas.find(x=>x instanceof Blob);
+  if(direct) return blobToAudioData(direct);
   const found=cloneFileCandidates(datas,cloneSpaceRoot(c));
   const blob=await cloneFetchFile(found.cands);
   if(!blob){
@@ -2924,7 +2953,7 @@ $('scriptBtn').onclick=()=>runTask(async()=>{
               : md ? 'Scenes ready! Check the ✂️ "Pauses and mistakes" box on the left, then click "✨ Apply and make my video" (or "🎬 Make the video with these scenes").'
               : 'Script ready! Edit any scene on the right, then click "🎬 Make the video with these scenes".','ok');
 });
-$('oneBtn').onclick=()=>runTask(async()=>{ await prepareScript(); await render(); });
+$('oneBtn').onclick=()=>{ if(cloneEnabled() && voiceCloneFile) getCloneTTS().ready().catch(()=>{}); runTask(async()=>{ await prepareScript(); await render(); }); };
 $('renderBtn').onclick=()=>runTask(render);
 $('downloadBtn').onclick=()=>{ if(!resultBlob) return; const a=document.createElement('a'); a.href=resultUrl; a.download=resultName; document.body.appendChild(a); a.click(); a.remove(); };
 $('srtBtn').onclick=()=>{
