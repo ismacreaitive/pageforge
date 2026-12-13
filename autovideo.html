@@ -2534,13 +2534,18 @@ async function render(){
   usedCloneVoice=false;
   if(!md){
     const useCloneVoice=cloneEnabled(); usedCloneVoice=useCloneVoice;
-    const t=useCloneVoice?getCloneTTS():await getTTS(), globalVoice=$('voice').value, speed=+$('speed').value;
+    const cloneT=useCloneVoice?getCloneTTS():null, globalVoice=$('voice').value, speed=+$('speed').value, fbVoice='am_fenrir';
+    let kokoroT=null, cloneDead=false;
     for(let i=0;i<scenes.length;i++){
-      check(); const sc=scenes[i], voice=sc.voice||globalVoice;
-      const key=useCloneVoice ? 'clone|'+(voiceCloneFile?voiceCloneFile.name+'|'+voiceCloneFile.lastModified:'')+'|'+$('simpleRefText').value+'|'+sc.text.trim() : voice+'|'+speed+'|'+sc.text.trim();
+      check(); const sc=scenes[i], cloneKey='clone|'+(voiceCloneFile?voiceCloneFile.name+'|'+voiceCloneFile.lastModified:'')+'|'+$('simpleRefText').value+'|'+sc.text.trim(), aiKey='ai|'+fbVoice+'|1|'+sc.text.trim();
+      if(sc.audioKey===cloneKey || sc.audioKey===aiKey){ setP(0.05+0.25*i/scenes.length,'Recording the voice… scene '+(i+1)+' of '+scenes.length); continue; }
+      let a=null, usedClone=false;
+      if(useCloneVoice && !cloneDead){ try{ a=await withTimeout(cloneT.generate(sc.text.trim(),{ voice:sc.voice||globalVoice, speed }),90000,'voice clone timed out'); usedClone=true; }catch(e){ cloneDead=true; showNote('Voice clone is too slow right now — switched to a clear male AI voice for the rest.'); } }
+      if(!a){ if(!kokoroT) kokoroT=await getTTS(); a=await kokoroT.generate(sc.text.trim(),{ voice:fbVoice, speed:1 }); }
+      sc.audio={ data:a.audio, rate:a.sampling_rate }; sc.audioKey=usedClone?cloneKey:aiKey;
       setP(0.05+0.25*i/scenes.length,'Recording the voice… scene '+(i+1)+' of '+scenes.length);
-      if(sc.audioKey!==key){ const a=await t.generate(sc.text.trim(),{ voice, speed }); sc.audio={ data:a.audio, rate:a.sampling_rate }; sc.audioKey=key; }
     }
+    if(cloneDead) usedCloneVoice=false;
   }
 
   setP(0.3,'Preparing your sounds…');
