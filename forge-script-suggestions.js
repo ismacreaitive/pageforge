@@ -52,22 +52,22 @@
 
     return {
       intro: subject ? [
-        `A quick look at ${subject}: here’s the useful part.`,
-        `What do you already know about ${subject}?`,
-        `One idea about ${subject} worth a closer look.`
+        `${subject}: the detail most people miss.`,
+        `The hidden part of ${subject}.`,
+        `${subject} has a twist you need before it’s too late.`
       ] : [
-        'Here’s one useful idea to take with you.',
-        'A quick look—then you decide what you think.',
-        'Stay for one practical takeaway.'
+        'The detail most people miss.',
+        'The hidden part nobody explains.',
+        'One twist you need before it’s too late.'
       ],
       outro: faith ? [
-        'What reflection will you carry with you? Share respectfully below.',
-        'Which point would you like explained more? Ask in the comments.',
-        'Who might find this reminder useful? Share it with them.'
+        'Save this reminder for later.',
+        'Share it with someone who needs it.',
+        'Comment: which point stayed with you?'
       ] : [
-        subject ? `What is your take on ${subject}? Share it below.` : 'What stood out to you? Share your take below.',
-        'Which part surprised you? Tell us in the comments.',
-        'What should we try next? Leave an idea below.'
+        subject ? `Follow for the next twist about ${subject}.` : 'Follow for the next twist.',
+        'Save this — you’ll need it later.',
+        'Comment: which part surprised you?'
       ]
     };
   }

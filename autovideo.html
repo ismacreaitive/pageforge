@@ -2838,17 +2838,21 @@ async function render(){
       ctx.fillStyle='#fff'; ctx.fillText(tagText,tx,ty,W*0.8); ctx.restore();
     }
   }
-  function drawBanner(main,sub,a){
+  function drawBanner(main,sub,a,pos){
     if(a<=0 || (!main && !sub)) return;
-    const fs=Math.round(m*0.06), ss=Math.round(m*0.038), maxW=W*0.86, MF='900 '+fs+'px "Segoe UI", Roboto, Arial, sans-serif', SF='600 '+ss+'px "Segoe UI", Roboto, Arial, sans-serif';
+    const vert=W<H, fs=Math.round(m*(vert?0.052:0.045)), ss=Math.round(fs*0.62), maxW=W*0.84, MF='900 '+fs+'px "Segoe UI", Roboto, Arial, sans-serif', SF='700 '+ss+'px "Segoe UI", Roboto, Arial, sans-serif';
     ctx.save(); ctx.globalAlpha=clamp(a,0,1); ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.font=MF; const ml=main ? wrap(ctx,main,maxW).slice(0,2) : [];
     ctx.font=SF; const sl=sub ? wrap(ctx,sub,maxW).slice(0,2) : [];
-    const y0=H*0.06, h=ml.length*fs*1.2+sl.length*ss*1.35+m*0.05;
-    const g=ctx.createLinearGradient(0,0,0,y0+h+m*0.04); g.addColorStop(0,'rgba(0,0,0,0.75)'); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,y0+h+m*0.04);
-    let y=y0+m*0.02; ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=fs*0.2;
-    ctx.font=MF; ctx.fillStyle='#ffffff'; for(const l of ml){ ctx.fillText(l,W/2,y+fs*0.6); y+=fs*1.2; }
-    ctx.font=SF; ctx.fillStyle=GOLD; for(const l of sl){ ctx.fillText(l,W/2,y+ss*0.68); y+=ss*1.35; }
+    const lh=fs*1.15, sh=ss*1.3, pad=m*0.035, h=ml.length*lh+sl.length*sh+pad*2, cy=pos==='outro' ? H*(vert?0.64:0.70) : H*(vert?0.16:0.10);
+    const bx=W/2-maxW/2-pad, by=cy-h/2, bg=ctx.createLinearGradient(0,by,0,by+h); bg.addColorStop(0,'rgba(10,14,24,.74)'); bg.addColorStop(1,'rgba(10,14,24,.4)');
+    ctx.fillStyle=bg; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(bx,by,maxW+pad*2,h,h/2); else ctx.rect(bx,by,maxW+pad*2,h); ctx.fill();
+    ctx.strokeStyle='rgba(255,214,10,.38)'; ctx.lineWidth=Math.max(1,m*0.004); ctx.stroke();
+    const tg=ctx.createLinearGradient(W*0.2,0,W*0.8,0); tg.addColorStop(0,'#ffd60a'); tg.addColorStop(.55,'#fff7d6'); tg.addColorStop(1,'#ffb703');
+    let y=by+pad; ctx.font=MF; ctx.fillStyle=tg; ctx.shadowColor='rgba(255,180,0,.45)'; ctx.shadowBlur=fs*0.35;
+    for(const l of ml){ ctx.fillText(l,W/2,y+lh/2); y+=lh; }
+    ctx.font=SF; ctx.fillStyle='#fff3c4'; ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=ss*0.25;
+    for(const l of sl){ ctx.fillText(l,W/2,y+sh/2); y+=sh; }
     ctx.restore();
   }
 
@@ -2879,8 +2883,8 @@ async function render(){
     const shade=ctx.createLinearGradient(0,H*0.45,0,H); shade.addColorStop(0,'rgba(0,0,0,0)'); shade.addColorStop(1,'rgba(0,0,0,0.45)'); ctx.fillStyle=shade; ctx.fillRect(0,H*0.45,W,H*0.55);
     if(card) drawCard(sc,tt-sc.vs);
     if(pres) drawPresenter(pres,env[f],tt);
-    if(introOn && title && tt<3.2) drawBanner(title,channel,Math.min(tt/0.35,(3.2-tt)/0.5,1));
-    if(scenes.length>1 && tt>=last.vs && (channel || outroLine)) drawBanner(channel || outroLine, channel ? outroLine : '', Math.min(1,(tt-last.vs)/0.5));
+    if(introOn && title && tt<3.2) drawBanner(title,channel,Math.min(tt/0.35,(3.2-tt)/0.5,1),'intro');
+    if(scenes.length>1 && tt>=last.vs && (channel || outroLine)) drawBanner(channel || outroLine, channel ? outroLine : '', Math.min(1,(tt-last.vs)/0.5),'outro');
     if(PEX) await PEX.draw(ctx,tt);
     if(sc.quran){ if(style!=='none') drawAyah(sc,tt-sc.start); }
     else if(!card) drawCaption(ctx,W,H,capNow,tt,style,hl,emode);
