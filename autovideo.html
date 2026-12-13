@@ -456,7 +456,7 @@ const hide=id=>$(id).classList.add('hidden');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3600); }
-function showNote(m,type){ const n=$('note'); n.textContent=m; n.className='note'+(type==='ok'?' ok':''); show('note'); n.scrollIntoView({ behavior:'smooth', block:'center' }); }
+function showNote(m,type){ const n=$('note'); n.textContent=m; n.className='note'+(type==='ok'?' ok':''); show('note'); toast(m); }
 function setP(p,text){ $('bar').style.width=(clamp(p,0,1)*100).toFixed(1)+'%'; if(text) $('ptext').textContent=text; }
 function fmtSize(b){ return b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB'; }
 function fmtTime(s){ s=Math.round(s); return s<60 ? s+'s' : Math.floor(s/60)+'m '+(s%60)+'s'; }
@@ -1991,7 +1991,7 @@ async function getTTS(){
 }
 
 /* ---------- voice cloning through a Hugging Face voice Space ---------- */
-let cloneGR=null, cloneConn=null, cloneVoiceBlob=null, cloneVoiceFor=null, cloneTTS=null;
+let cloneGR=null, cloneConns={}, cloneVoiceBlob=null, cloneVoiceFor=null, cloneTTS=null;
 const withTimeout=(p,ms,msg)=>new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error(msg)),ms); p.then(v=>{ clearTimeout(t); res(v); },e=>{ clearTimeout(t); rej(e); }); });
 function normSpace(s){
   s=String(s||'').trim();
@@ -1999,6 +1999,13 @@ function normSpace(s){
   if(m) s=m[1];
   s=s.replace(/^\/+|\/+$/g,'');
   return /^[\w.-]+\/[\w.-]+$/.test(s)?s:'';
+}
+const CLONE_GRADIO_SPACES=['mrfakename/E2-F5-TTS','kevinwang676/F5-TTS','coqui/xtts'];
+const CLONE_API_SPACES=['SufiyanPro/Sufi-LLM'];
+function cloneSpaces(){
+  const first=normSpace($('simpleVoiceSpace').value)||'mrfakename/E2-F5-TTS', out=[first];
+  ['kevinwang676/F5-TTS','SufiyanPro/Sufi-LLM','coqui/xtts',...CLONE_GRADIO_SPACES,...CLONE_API_SPACES].forEach(s=>{ if(!out.includes(s)) out.push(s); });
+  return out;
 }
 function cloneClassify(p){
   const c=String(p.component||'').toLowerCase(), nm=String(p.parameter_name||'').toLowerCase(), lb=String(p.label||'').toLowerCase(), s=nm||lb;
@@ -2032,6 +2039,7 @@ function cloneBuildPayload(ep,vals){
     if((k==='text'||k==='textany')&&i===ti) return vals.text;
     const c=String(p.component||'').toLowerCase(), nm=String(p.parameter_name||'').toLowerCase();
     if(c==='slider'&&/nfe/.test(nm)) return 16;
+    if(c==='checkbox'&&/agree|consent|tos/.test(nm)) return true;
     return p.parameter_has_default?p.parameter_default:null;
   });
   return list;
@@ -2043,18 +2051,18 @@ async function cloneGradio(){
   }
   return cloneGR;
 }
-async function cloneConnect(){
-  const space=normSpace($('simpleVoiceSpace').value)||'mrfakename/E2-F5-TTS';
+async function cloneConnect(space,fast){
+  space=normSpace(space)||'mrfakename/E2-F5-TTS';
   const token=$('simpleHFToken').value.trim(), key=space+'|'+token;
-  if(cloneConn && cloneConn.key===key) return cloneConn;
+  if(cloneConns[key]) return cloneConns[key];
   const g=await cloneGradio(), opts={};
   if(token&&/^hf_/.test(token)){ opts.hf_token=token; opts.token=token; }
-  const app=await withTimeout(g.Client.connect(space,opts),90000,'did not answer within 90 seconds (the Space may be asleep, broken or busy)');
-  const info=await withTimeout(app.view_api(),60000,'did not describe its inputs within 60 seconds');
+  const app=await withTimeout(g.Client.connect(space,opts),fast?25000:90000,'did not answer within '+(fast?25:90)+' seconds (the Space may be asleep, broken or busy)');
+  const info=await withTimeout(app.view_api(),fast?30000:60000,'did not describe its inputs within '+(fast?30:60)+' seconds');
   const pick=clonePickEndpoint(info);
   if(!pick.best) throw new Error(space+' has no function that takes a voice sample and text (it offers: '+(pick.names.join(', ')||'none')+')');
-  cloneConn={ key, g, app, ep:pick.best, space, token };
-  return cloneConn;
+  cloneConns[key]={ key, g, app, ep:pick.best, space, token, fast:!!fast };
+  return cloneConns[key];
 }
 function cloneSpaceRoot(c){
   let r=(c.app&&c.app.config&&c.app.config.root)||'';
@@ -2194,11 +2202,22 @@ async function cloneRun(c,payload,limitMs){
   }
   return runCloneJob(c,payload,limitMs);
 }
-async function cloneGenerate(text){
-  const c=await cloneConnect(), g=c.g;
-  const voice=await prepVoiceCloneFile(voiceCloneFile);
+async function cloneApiGenerate(space,text,voice){
+  const root='https://'+space.toLowerCase().replace(/[\/_\.]/g,'-')+'.hf.space';
+  const fd=new FormData();
+  fd.append('text',String(text||''));
+  fd.append('ref_audio',voice,'voice-sample.wav');
+  fd.append('language','en');
+  const r=await fetch(root+'/clone',{ method:'POST', body:fd });
+  if(!r.ok) throw new Error(space+' answered '+r.status);
+  const b=await r.blob();
+  if(b.size<2000 && !/^audio\//i.test(b.type)) throw new Error(space+' returned no audio');
+  return blobToAudioData(b);
+}
+async function cloneGenerateOn(c,text,voice){
+  const g=c.g;
   const payload=cloneBuildPayload(c.ep,{ voice:g.handle_file(voice), text:String(text||''), refText:$('simpleRefText').value.trim() });
-  const datas=await cloneRun(c,payload,180000), direct=datas.find(x=>x instanceof Blob);
+  const datas=await cloneRun(c,payload,c.fast?120000:180000), direct=datas.find(x=>x instanceof Blob);
   if(direct) return blobToAudioData(direct);
   const found=cloneFileCandidates(datas,cloneSpaceRoot(c));
   const blob=await cloneFetchFile(found.cands);
@@ -2208,10 +2227,22 @@ async function cloneGenerate(text){
   }
   return blobToAudioData(blob);
 }
+async function cloneGenerate(text){
+  const voice=await prepVoiceCloneFile(voiceCloneFile), spaces=cloneSpaces(), errs=[];
+  for(let i=0;i<spaces.length;i++){
+    const space=spaces[i], fast=i>0;
+    try{
+      if(CLONE_API_SPACES.includes(space)) return await cloneApiGenerate(space,text,voice);
+      const c=await cloneConnect(space,fast);
+      return await cloneGenerateOn(c,text,voice);
+    }catch(e){ errs.push(space+': '+cloneHfErr(e)); }
+  }
+  throw new Error('voice cloning failed on every backup service ('+errs.join(' | ')+')');
+}
 function cloneEnabled(){ return $('simpleVoiceEngine') && $('simpleVoiceEngine').value==='clone'; }
 function getCloneTTS(){
   if(!cloneTTS) cloneTTS={
-    ready:async()=>{ await cloneConnect(); await prepVoiceCloneFile(voiceCloneFile); },
+    ready:async()=>{ await prepVoiceCloneFile(voiceCloneFile); },
     generate:async(text)=>{ if(!voiceCloneFile) throw new Error('upload up to 3 voice samples or pick saved ones first'); await cloneTTS.ready(); return cloneGenerate(text); }
   };
   return cloneTTS;
