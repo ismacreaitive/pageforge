@@ -588,7 +588,7 @@ $('simpleMakeBtn').onclick=()=>{
   if(simple && localStorage.getItem(KEYS.bgSound)===null && soundList.length){ $('bgSound').value='auto'; localStorage.setItem(KEYS.bgSound,'auto'); }
   if(simple && $('simpleVoiceEngine').value==='clone' && voiceCloneFile) getCloneTTS().ready().catch(()=>{});
   if(simple) runTask(async()=>{ await prepareScript(); await render(); });
-  else showNote('Idea loaded into the controls below — set script, footage, voice and captions, then click “Make my video” when ready.');
+  else toast('Idea loaded into the controls below — set script, footage, voice and captions, then click “Make my video” when ready.');
 };
 $('speed').oninput=()=>$('speedVal').textContent=(+$('speed').value).toFixed(2)+'×';
 function setSrcMode(m){
