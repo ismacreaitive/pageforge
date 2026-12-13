@@ -88,6 +88,7 @@ aside>*,.box>*{flex-shrink:0}
 .chip button:hover{color:var(--text)}
 body.simple aside>*:not(#simpleBox):not(#prog):not(#note):not(#postBox):not(#doneBox):not(#cancelBtn){display:none!important}
 body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!important}
+.cap-preview{display:flex;flex-direction:column;gap:8px;margin-top:4px}.cap-preview canvas{width:100%;max-width:380px;height:auto;border-radius:12px;border:1px solid var(--line);background:#0b1020}.cap-prev-styles{display:flex;flex-wrap:wrap;gap:6px}.cap-prev-btn{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}.cap-prev-btn.on{background:var(--accent);border-color:var(--accent);color:#08131f;font-weight:800}
 #simpleCloneBox{display:none;flex-direction:column;gap:8px}
 #simpleCloneBox.on{display:flex}
 </style>
@@ -112,15 +113,15 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
       <summary class="ptext" style="cursor:pointer;margin:0">Optional setup (Pixabay key, my voice clone, folder backup)</summary>
       <div class="stack" style="gap:8px;margin-top:8px">
         <div><div class="label" style="margin:0 0 4px">Pixabay API key · for online footage</div><input type="password" id="simplePixabayKey" placeholder="Saved once in Settings — paste here only to override" autocomplete="off" spellcheck="false"><div class="ptext" style="margin:2px 0 0">Keys are shared by all tools via <a href="settings.html">Settings</a>.</div></div>
-        <div><div class="label" style="margin:0 0 4px">Voice</div><select id="simpleVoiceEngine"><option value="kokoro">AI voice (fast, built-in)</option><option value="clone">Clone my voice from a sample</option></select></div>
+        <div><div class="label" style="margin:0 0 4px">Voice</div><select id="simpleVoiceEngine"><option value="kokoro">AI voice (fast, built-in)</option><option value="clone">Clone my voice (up to 3 samples)</option></select></div>
         <div id="simpleCloneBox">
-          <label class="pick">🎙️ Upload my voice sample<input type="file" id="simpleVoiceFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac" hidden></label>
-          <select id="simpleVoicePick" style="margin-top:6px"><option value="">— or use a voice saved in Settings —</option></select>
+          <label class="pick">🎙️ Upload up to 3 voice samples<input type="file" id="simpleVoiceFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac" multiple hidden></label>
+          <select id="simpleVoicePick" multiple size="3" style="margin-top:6px" title="Ctrl+click to choose up to 3 saved samples"><option value="">— or use voices saved in Settings (Ctrl+click up to 3) —</option></select>
           <div class="ptext" id="simpleVoiceSaved" style="margin:0"></div>
           <textarea id="simpleRefText" rows="2" placeholder="Optional: the exact words you say in the sample (helps cloning)"></textarea>
           <input type="password" id="simpleHFToken" placeholder="Hugging Face token (optional, more free GPU time)" autocomplete="off">
           <input type="text" id="simpleVoiceSpace" value="mrfakename/E2-F5-TTS" placeholder="Voice Space owner/name" autocomplete="off" spellcheck="false">
-          <div class="ptext" style="margin:0">Cloning uses a free Hugging Face Space and can take a few minutes per scene.</div>
+          <div class="ptext" style="margin:0">Up to 3 samples are blended into one cleaner reference. Cloning uses a free Hugging Face Space and can take a few minutes per scene.</div>
           <div class="row"><button class="mini" id="simpleVoiceTest" type="button">▶ Test my cloned voice</button></div>
         </div>
         <label class="pick">📁 Add a backup folder of my photos/videos<input type="file" id="bgFolder" webkitdirectory directory multiple hidden></label>
@@ -293,7 +294,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   </div>
 
   <div class="sec">4 · Visuals &amp; captions</div>
-  <div><div class="label">Background visuals</div><select id="vidSrc"><option value="stock">Stock footage (Pixabay), with backups</option><option value="own">My own photos and videos</option><option value="builtin">Built-in moving backgrounds only</option></select></div>
+  <div><div class="label">Background visuals</div><select id="vidSrc"><option value="stock">Stock footage (Pixabay/Pexels/Coverr), with backups</option><option value="broll">My saved free clips</option><option value="own">My own photos and videos</option><option value="builtin">Built-in moving backgrounds only</option></select></div>
   <div class="stack" id="stockBox" style="gap:10px">
     <details><summary class="ptext" style="cursor:pointer;margin:0">Already have a Pexels key? (optional · <a class="ptext" href="https://www.pexels.com/api/" target="_blank" rel="noopener">get one free</a>)</summary>
       <input type="text" id="pkey" placeholder="Pexels API key" autocomplete="off" spellcheck="false">
@@ -328,11 +329,12 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
     <div class="ptext" style="margin:0">Used for "My own photos and videos", and as the first backup when stock footage is missing. Saved in this browser.</div>
   </div>
   <div class="row">
-    <div><div class="label">Captions</div><select id="capStyle"><option value="pop">Bold yellow (TikTok)</option><option value="box">White on dark box</option><option value="outline">White with outline</option><option value="none">No captions</option></select></div>
+    <div><div class="label">Captions</div><select id="capStyle"><option value="pop">Bold pop</option><option value="karaoke">Karaoke highlight</option><option value="neon">Neon glow</option><option value="pill">Pill box</option><option value="box">White on dark box</option><option value="outline">White with outline</option><option value="minimal">Minimal</option><option value="none">No captions</option></select></div>
     <div><div class="label">Words at a time</div><select id="wpc"><option value="3">3 words</option><option value="5" selected>5 words</option><option value="0">Full sentence</option></select></div>
   </div>
   <div><div class="label">Emojis in captions</div><select id="emojiMode"><option value="pop">Pop up above the words</option><option value="inline">Next to the words</option><option value="none">No emojis</option></select></div>
   <label class="check"><input type="checkbox" id="hlOn" checked> Highlight each word as it is spoken</label>
+  <div class="cap-preview"><canvas id="capPrevCanvas" width="360" height="200" aria-label="Caption style preview"></canvas><div class="cap-prev-styles" id="capPrevStyles"></div><div class="ptext" style="margin:0">Live preview · important words get a distinct accent.</div></div>
   <div><div class="label">Quality</div><select id="quality"><option value="720">720p (faster)</option><option value="1080" selected>1080p (best)</option></select></div>
 
   <div class="sec">5 · Sound</div>
@@ -343,6 +345,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   <label class="pick">📁 Add a folder of sounds<input type="file" id="soundFolder" accept="audio/*" webkitdirectory directory multiple hidden></label>
   <label class="slider">Volume under the voice <input type="range" id="musicVol" min="0" max="60" value="16"></label>
   <label class="check"><input type="checkbox" id="duck" checked> Lower the sound while the narrator speaks, louder at the start and end</label>
+  <label class="check"><input type="checkbox" id="autoSfx" checked> Add soft accents on important words</label>
   <div class="ptext" style="margin:0">Each scene can also get its own extra sound (like rain or night ambience) from the scene cards on the right.</div>
 
   <div class="sec">6 · Your photo &amp; finishing touches</div>
@@ -350,9 +353,9 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   <div class="row" style="align-items:center"><img id="photoPrev" class="hidden" alt=""><div class="ptext" id="photoName" style="margin:0">No photo · the video is made without a presenter</div></div>
   <div><div class="label">Show my photo</div><select id="presMode"><option value="corner">Corner bubble (whole video)</option><option value="bookends">Big at the start and end only</option><option value="full">Big presenter (whole video)</option></select></div>
   <input type="text" id="nameTag" placeholder="Name tag under the photo (optional), e.g. Abdullah · Daily Reminder">
-  <label class="check"><input type="checkbox" id="introOn" checked> Show the video title at the start</label>
+  <label class="check"><input type="checkbox" id="introOn"> Show the video title at the start</label>
   <input type="text" id="channel" placeholder="Channel name for the ending, e.g. @dailyreminder">
-  <input type="text" id="outroLine" placeholder="Closing line" value="Follow for more reminders">
+  <input type="text" id="outroLine" placeholder="Closing line (optional)">
   <div class="box" style="margin-top:8px">
     <button class="mini" id="suggestCopyBtn" type="button">💡 Suggest intro &amp; outro from my idea or script</button>
     <div class="hidden" id="copySuggestions" style="margin-top:8px">
@@ -361,6 +364,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
     </div>
   </div>
   <label class="check"><input type="checkbox" id="xfOn" checked> Smooth fades between clips</label>
+  <div><div class="label">Transition style</div><select id="transStyle"><option value="fade">Smooth fade</option><option value="black">Fade through black</option><option value="zoom">Zoom punch</option><option value="cut">Hard cut</option></select></div>
   <label class="check"><input type="checkbox" id="cineOn" checked> Warm cinematic look</label>
 
   <button class="primary big" id="oneBtn">✨ Make my video (one click)</button>
@@ -479,7 +483,7 @@ $('voice').onchange=()=>localStorage.setItem(KEYS.voice,$('voice').value);
 $('people').value=localStorage.getItem(KEYS.people)||'nowomen';
 $('people').onchange=()=>{ localStorage.setItem(KEYS.people,$('people').value); scenes.forEach(s=>{ s.results=null; s.pick=-1; }); if(scenes.length){ renderScenes(); toast('Clips will be searched again with this setting'); } };
 $('vstyle').onchange=()=>{ scenes.forEach(s=>{ s.results=null; s.pick=-1; }); if(scenes.length){ renderScenes(); toast('Clips will be searched again with this style'); } };
-const PERSIST=['presMode','nameTag','introOn','channel','outroLine','hlOn','xfOn','cineOn','duck','musicVol','capStyle','wpc','quality','format','mlang','mmodel','fxPreset','fxPitch','fxEcho','fxRoom','fxWarm','fxClear','fxClean','fxLevel','qSurah','qFrom','qTo','qAudh','qBism','qCap','shotLen','emojiMode','vidSrc','biStyle','vstyle'];
+const PERSIST=['presMode','nameTag','introOn','channel','outroLine','hlOn','xfOn','cineOn','duck','musicVol','capStyle','wpc','quality','format','mlang','mmodel','fxPreset','fxPitch','fxEcho','fxRoom','fxWarm','fxClear','fxClean','fxLevel','qSurah','qFrom','qTo','qAudh','qBism','qCap','shotLen','emojiMode','vidSrc','biStyle','vstyle','autoSfx','transStyle'];
 PERSIST.forEach(id=>{
   const el=$(id), k='forge:set:'+id, v=localStorage.getItem(k);
   if(v!==null){ if(el.type==='checkbox') el.checked=v==='1'; else el.value=v; }
@@ -558,15 +562,16 @@ syncCloneBox();
 $('simpleRefText').value=localStorage.getItem(KEYS.cloneRef)||''; $('simpleRefText').oninput=()=>localStorage.setItem(KEYS.cloneRef,$('simpleRefText').value);
 $('simpleHFToken').value=fsKeys('huggingface')||localStorage.getItem(KEYS.hf)||''; $('simpleHFToken').oninput=()=>{ const v=$('simpleHFToken').value.trim(); localStorage.setItem(KEYS.hf,v); try{ FS.set('huggingface',v); }catch{} };
 $('simpleVoiceSpace').value=localStorage.getItem(KEYS.vspace)||'mrfakename/E2-F5-TTS'; $('simpleVoiceSpace').oninput=()=>localStorage.setItem(KEYS.vspace,$('simpleVoiceSpace').value.trim());
-$('simpleVoiceFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; voiceCloneFile=f; $('simpleVoiceSaved').textContent='✓ '+f.name; saveVoiceClone(); };
+$('simpleVoiceFile').onchange=async e=>{ const files=[...e.target.files].slice(0,3); e.target.value=''; if(!files.length) return; try{ voiceCloneFile=await combineVoiceFiles(files); $('simpleVoiceSaved').textContent='✓ '+files.length+' sample(s) ready'; saveVoiceClone(); }catch{ toast('Could not prepare that voice sample.'); } };
 $('simpleVoiceTest').onclick=testCloneVoice;
 $('simpleMakeBtn').onclick=()=>{
   const kind=$('simpleInputKind').value, brief=$('agentBrief').value.trim();
   if(!brief) return toast('Describe your video first.');
-  if($('simpleVoiceEngine').value==='clone' && !voiceCloneFile) return toast('Upload your voice sample first, or choose the AI voice.');
+  if($('simpleVoiceEngine').value==='clone' && !voiceCloneFile) return toast('Upload up to 3 voice samples, pick saved ones, or choose the AI voice.');
   if(kind==='script'){ setSrcMode('own'); $('ownScript').value=brief; $('topic').value=brief.split(/\n/)[0].slice(0,70)||$('topic').value; }
   else { if(!hasKeys('gemini') && !hasKeys('groq')) return toast('AI ideas need a Gemini or Groq key. Choose "I have a full script" or add a key in Advanced settings.'); setSrcMode('ai'); $('topic').value=brief; }
   $('vidSrc').value='stock'; srcUI();
+  if(localStorage.getItem(KEYS.bgSound)===null && soundList.length){ $('bgSound').value='auto'; localStorage.setItem(KEYS.bgSound,'auto'); }
   runTask(async()=>{ await prepareScript(); await render(); });
 };
 $('speed').oninput=()=>$('speedVal').textContent=(+$('speed').value).toFixed(2)+'×';
@@ -678,11 +683,30 @@ function pickAutoSound(){
   return soundList[Math.floor(Math.random()*soundList.length)].id;
 }
 function resolveBgSound(){ const v=$('bgSound').value; return v==='auto' ? pickAutoSound() : v; }
+function accentSoundId(){
+  const re=/whoosh|swoosh|pop|impact|hit|ding|chime|riser|sparkle|magic|transition|click|woosh|swoop/i;
+  const hit=soundList.find(s=>re.test(String(s.name||'')));
+  return hit ? hit.id : '';
+}
+function emphasisTimes(md){
+  const times=[];
+  for(const sc of scenes){
+    if(sc.quran) continue;
+    for(const w of sceneWords(sc,md)){
+      if(!isEmphasisWord(w.t)) continue;
+      const t=Math.max(0,w.s+0.02);
+      if(times.every(x=>Math.abs(x-t)>0.38)) times.push(t);
+      if(times.length>=14) return times.sort((a,b)=>a-b);
+    }
+  }
+  return times.sort((a,b)=>a-b);
+}
 async function refreshSounds(){
   try{ soundList=(await storeAll('sounds')).map(r=>({ id:r.id, name:r.name })).sort((a,b)=>a.name.localeCompare(b.name)); }catch{ soundList=[]; }
-  const cur=$('bgSound').value||localStorage.getItem(KEYS.bgSound)||'';
+  const saved=localStorage.getItem(KEYS.bgSound), cur=$('bgSound').value||saved||'', autoDefault=saved===null && soundList.length>0;
+  if(autoDefault) localStorage.setItem(KEYS.bgSound,'auto');
   $('bgSound').innerHTML='<option value="">No background sound</option><option value="auto">Auto — pick a fitting sound</option>'+soundList.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
-  $('bgSound').value=(cur==='auto' || soundList.some(s=>s.id===cur)) ? cur : '';
+  $('bgSound').value=autoDefault ? 'auto' : ((cur==='auto' || soundList.some(s=>s.id===cur)) ? cur : '');
   if(scenes.length) renderScenes();
 }
 $('bgSound').onchange=()=>localStorage.setItem(KEYS.bgSound,$('bgSound').value);
@@ -737,6 +761,15 @@ $('bgAdd').onchange=async e=>{ const files=[...e.target.files]; e.target.value='
 $('bgFolder').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; await addBgFiles(files); };
 $('myBgList').addEventListener('click',async e=>{ const chip=e.target.closest('.chip'); if(!chip || e.target.tagName!=='BUTTON') return; const store=chip.dataset.store||'bgs'; await storeDel(store,chip.dataset.id); await refreshBgs(); });
 refreshBgs();
+async function combineVoiceFiles(files){
+  const list=files.slice(0,3); if(!list.length) return null;
+  const parts=[];
+  for(const f of list){ const p=await prepVoiceCloneFile(f); const ad=await blobToAudioData(p); const cap=Math.floor(ad.sampling_rate*(list.length>1 ? 12/list.length : 12)); parts.push(ad.audio.slice(0,cap)); }
+  if(parts.length===1) return list[0];
+  const sr=parts[0].sampling_rate||24000, len=parts.reduce((a,d)=>a+d.length,0), data=new Float32Array(len); let o=0;
+  for(const d of parts){ data.set(d,o); o+=d.length; }
+  return new File([wavBlob(data,sr)],'my-voice-samples.wav',{ type:'audio/wav' });
+}
 async function saveVoiceClone(){
   if(!voiceCloneFile) return;
   try{ await storePut('voices',{ id:'clone', name:voiceCloneFile.name, type:voiceCloneFile.type||'audio/wav', blob:voiceCloneFile }); $('simpleVoiceSaved').textContent='✓ Saved: '+voiceCloneFile.name; }
@@ -745,11 +778,14 @@ async function saveVoiceClone(){
 async function loadVoiceClone(){
   try{
     let rec=await storeGet('voices','clone');
-    if(!rec || !rec.blob){
-      const list=await FL.listVoices().catch(()=>[]);
-      rec=list.length ? await storeGet('voices',list[0].id) : null;
-    }
-    if(rec && rec.blob){ voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); $('simpleVoiceSaved').textContent='✓ Saved: '+(rec.name||'voice sample'); }
+    if(rec && rec.blob){ voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); $('simpleVoiceSaved').textContent='✓ Saved: '+(rec.name||'voice sample'); return; }
+    const list=await FL.listVoices().catch(()=>[]), recs=[];
+    for(const v of list.slice(0,3)){ const r=await storeGet('voices',v.id).catch(()=>null); if(r && r.blob) recs.push(r); }
+    if(!recs.length) return;
+    if(recs.length===1){ rec=recs[0]; voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); $('simpleVoiceSaved').textContent='✓ Saved: '+(rec.name||'voice sample'); return; }
+    const files=recs.map(r=>new File([r.blob],r.name||'voice-sample',{ type:r.type||'audio/wav' }));
+    voiceCloneFile=await combineVoiceFiles(files);
+    $('simpleVoiceSaved').textContent='✓ Saved: '+files.length+' voice samples';
   }catch{}
 }
 async function refreshVoicePick(){
@@ -758,12 +794,16 @@ async function refreshVoicePick(){
   sel.innerHTML='<option value="">— or use a voice saved in Settings —</option>'+list.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('');
 }
 $('simpleVoicePick').onchange=async()=>{
-  const id=$('simpleVoicePick').value; if(!id) return;
-  const rec=await storeGet('voices',id); if(!rec || !rec.blob) return toast('Could not load that voice sample');
-  voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' });
-  $('simpleVoiceSaved').textContent='✓ Using: '+(rec.name||'voice sample');
+  const ids=[...$('simpleVoicePick').selectedOptions].map(o=>o.value).filter(Boolean).slice(0,3); if(!ids.length) return;
+  try{
+    const files=[];
+    for(const id of ids){ const rec=await storeGet('voices',id); if(rec && rec.blob) files.push(new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' })); }
+    if(!files.length) return toast('Could not load those voice samples');
+    voiceCloneFile=await combineVoiceFiles(files);
+    $('simpleVoiceSaved').textContent='✓ Using '+files.length+' saved sample(s)';
+  }catch{ toast('Could not prepare those voice samples'); }
 };
-loadVoiceClone(); refreshVoicePick();
+refreshVoicePick(); setTimeout(loadVoiceClone,0);
 function srcUI(){ $('stockBox').classList.toggle('hidden',$('vidSrc').value!=='stock'); if(scenes.length) renderScenes(); }
 $('vidSrc').addEventListener('change',srcUI);
 srcUI();
@@ -1622,6 +1662,7 @@ async function prepareScript(){
 /* ---------- stock footage: Pixabay first, Pexels optional ---------- */
 const orient=()=>({ '9:16':'portrait', '16:9':'landscape', '1:1':'square' })[$('format').value];
 const mp4s=v=>(v.video_files||[]).filter(f=>f.link && f.width && f.height && /mp4/.test(f.file_type||'')).sort((a,b)=>a.width*a.height-b.width*b.height);
+const durSec=d=>{ if(typeof d==='number' && isFinite(d)) return d; const n=Number(d); if(isFinite(n) && n>0) return n; const p=String(d||'').split(':').map(Number); if(p.length===2 && p.every(n=>isFinite(n))) return p[0]*60+p[1]; if(p.length===3 && p.every(n=>isFinite(n))) return p[0]*3600+p[1]*60+p[2]; return 0; };
 function pickFile(v,W,H){
   const l=[...v.files].sort((a,b)=>a.width*a.height-b.width*b.height), need=Math.min(W,H)*0.66;
   return l.find(f=>Math.min(f.width,f.height)>=need && f.width*f.height<=2.3e6) || l.filter(f=>f.width*f.height<=2.3e6).pop() || l[0] || null;
@@ -1698,7 +1739,7 @@ async function pexelsVideos(query){
   if(!res.ok || !/json/.test(res.headers.get('content-type')||'')) throw new Error('Pexels answered with an error ('+res.status+')');
   return ((await res.json()).videos||[]).filter(v=>v.duration>=3 && mp4s(v).length).map(v=>({ id:'p'+v.id, image:v.image, duration:v.duration, user:v.user && v.user.name, url:v.url, src:'Pexels', tags:String(v.url||'').split('/video/')[1]||'', files:mp4s(v).map(f=>({ link:f.link, width:f.width, height:f.height })) }));
 }
-async function searchOnce(query){
+function stockQuery(query){
   const style=$('vstyle').value;
   let suffix='';
   if(style==='cartoon') suffix=' cartoon animation 2d';
@@ -1706,10 +1747,29 @@ async function searchOnce(query){
   if(style==='3d') suffix=' 3d render CGI';
   if(style==='flat') suffix=' flat illustration vector';
   const modest=$('people').value==='islamic' ? ' hijab modest muslim' : '';
-  const q=query+suffix+modest;
-
+  return query+suffix+modest;
+}
+function mergeClips(a,b){
+  const seen=new Set(a.map(v=>v.id)), out=a.slice();
+  for(const v of b){ if(!seen.has(v.id)){ seen.add(v.id); out.push(v); } }
+  return out.slice(0,24);
+}
+async function coverrVideos(query){
+  const qs='videos?query='+encodeURIComponent(stockQuery(query))+'&page_size=12&urls=true';
+  let res; try{ res=await fetch('https://api.coverr.co/'+qs); }catch{ res=await fetch('/coverr-api/'+qs).catch(()=>null); }
+  if(!res) throw new Error('could not reach Coverr');
+  if(!res.ok) throw new Error('Coverr answered with an error ('+res.status+')');
+  const j=await res.json(), list=j.data||j.videos||[];
+  return list.map(v=>{
+    const u=v.urls||{}, url=u.mp4_download||u.download||v.mp4_download||'';
+    if(!url) return null;
+    return { id:'cv'+(v.id||url), image:u.preview||v.preview||v.thumbnail||'', duration:Math.round(durSec(v.duration))||6, user:v.author||'Coverr', url:v.page_url||v.url||'', src:'Coverr', tags:(v.tags||[]).join(', ')||'coverr stock footage', files:[{ link:url, width:720, height:1280 }] };
+  }).filter(Boolean).filter(peopleOk);
+}
+async function searchOnce(query){
+  const q=stockQuery(query);
   const x=STOCK_POOLS.pixabay.keys.length, p=$('pkey').value.trim();
-  if(!x && !p) throw new Error('paste your free Pixabay key in Optional setup (or Advanced settings)');
+  if(!x && !p) throw new Error('paste a free Pixabay or Pexels key in Optional setup (Coverr still works without one)');
   let firstErr=null;
   if(x){
     try{
@@ -1724,9 +1784,16 @@ async function searchOnce(query){
   try{ return (await pexelsVideos(q)).filter(peopleOk); }catch(e){ throw firstErr || e; }
 }
 async function footageSearch(query){
-  let r=await searchOnce(query);
+  let r=[], errs=[];
+  try{ r=await searchOnce(query); }catch(e){ errs.push(e); }
+  if(r.length<4){ try{ r=mergeClips(r,await coverrVideos(query)); }catch(e){ errs.push(e); } }
   const w=query.trim().split(/\s+/);
-  if(!r.length && w.length>2) r=await searchOnce(w.slice(0,2).join(' '));
+  if(r.length<4 && w.length>2){
+    const short=w.slice(0,2).join(' ');
+    try{ r=mergeClips(r,await searchOnce(short)); }catch(e){ errs.push(e); }
+    try{ r=mergeClips(r,await coverrVideos(short)); }catch(e){ errs.push(e); }
+  }
+  if(!r.length && errs.length) throw errs[0];
   return r;
 }
 async function searchScene(sc,autoPick){
@@ -1757,6 +1824,7 @@ function cardHtml(sc,i){
   let clips;
   if(sc.status) clips='<div class="muted">'+esc(sc.status)+'</div>';
   else if(vs==='own') clips='<div class="muted">'+(myBgs.length ? 'Your own photos and videos are used here.' : 'No files in your library yet, so a built-in moving background is used here.')+'</div>';
+  else if(vs==='broll') clips='<div class="muted">'+(myBgs.some(b=>b.store==='brolls') ? 'Your saved free clips are used here.' : 'No saved free clips yet — add some in Settings, or a built-in moving background is used.')+'</div>';
   else if(vs==='builtin') clips='<div class="muted">A built-in moving background is used here.</div>';
   else if(!sc.results) clips='<div class="muted">Clips are found automatically when you make the video, or click 🔍. If none are found, '+backup+' is used.</div>';
   else if(!sc.results.length) clips='<div class="muted">No stock clip found, so '+backup+' will be used. Or try simpler words like "mosque", "night sky" or "nature" and click 🔍.</div>';
@@ -2007,7 +2075,7 @@ function wavBlob(data,sr){
   return new Blob([buf],{ type:'audio/wav' });
 }
 async function prepVoiceCloneFile(file){
-  if(!file) throw new Error('upload your voice sample first');
+  if(!file) throw new Error('upload up to 3 voice samples or pick saved ones first');
   if(cloneVoiceFor===file && cloneVoiceBlob) return cloneVoiceBlob;
   try{
     const AC=window.AudioContext||window.webkitAudioContext, ac=new AC();
@@ -2067,12 +2135,12 @@ function cloneEnabled(){ return $('simpleVoiceEngine') && $('simpleVoiceEngine')
 function getCloneTTS(){
   if(!cloneTTS) cloneTTS={
     ready:async()=>{ await cloneConnect(); await prepVoiceCloneFile(voiceCloneFile); },
-    generate:async(text)=>{ if(!voiceCloneFile) throw new Error('upload your voice sample first'); await cloneTTS.ready(); return cloneGenerate(text); }
+    generate:async(text)=>{ if(!voiceCloneFile) throw new Error('upload up to 3 voice samples or pick saved ones first'); await cloneTTS.ready(); return cloneGenerate(text); }
   };
   return cloneTTS;
 }
 async function testCloneVoice(){
-  if(!voiceCloneFile) return toast('Upload your voice sample first');
+  if(!voiceCloneFile) return toast('Upload up to 3 voice samples or pick saved ones first');
   if(busy) return; busy=true; show('prog'); hide('note');
   try{
     const t=getCloneTTS(); $('ptext').textContent='Cloning your voice…';
@@ -2241,6 +2309,8 @@ $('fxBefore').onclick=()=>fxPreview(false);
 $('fxAfter').onclick=()=>fxPreview(true);
 
 /* ---------- captions ---------- */
+const EMPH_RE=/^(\d|follow|subscribe|like|share|comment|save|remember|important|never|always|stop|warning|secret|mistake|key|best|worst|now|today|free|watch|listen|look|see|hear|feel|believe|trust|fear|hope|change|win|lose|money|time|life|death|prayer|quran|allah|prophet|hadith|sunnah|haram|halal|jihad|patience|gratitude|anger|envy|gossip|lying|cheating|stealing|backbite|arrogance|humility|sincere|ikhlas|tawakkul|rizq|barakah|shaytan|paradise|hell|angels|jinn|dua|salah|zakat|hajj|umrah|ramadan|eid|mosque|qibla|wudu|ghusl|tayammum|nifas|hayd|janabah|imsak|iftar|sehri|taraweeh|qiyam|tahajjud|istighfar|salawat|tasbih|takbir|tahlil|tahmid|hawqala|basmalah)[!?.]*$/i;
+const isEmphasisWord=w=>EMPH_RE.test(String(w).replace(/[“”"'.,!?;:()\[\]{}]/g,'').toLowerCase());
 function wrap(ctx,text,maxW){ const words=text.split(/\s+/).filter(Boolean), lines=[]; let line=''; for(const w of words){ const t=line ? line+' '+w : w; if(ctx.measureText(t).width>maxW && line){ lines.push(line); line=w; } else line=t; } if(line) lines.push(line); return lines; }
 function sceneWords(sc,md){
   const words=sc.text.trim().split(/\s+/).filter(Boolean); if(!words.length) return [];
@@ -2253,7 +2323,7 @@ function buildCaptions(n,md,emode){
   for(const sc of scenes){
     if(sc.quran) continue;
     const timed=sceneWords(sc,md); if(!timed.length) continue;
-    timed.forEach(w=>{ w.emo=emode!=='none' ? emojiFor(w.t) : ''; });
+    timed.forEach(w=>{ w.emo=emode!=='none' ? emojiFor(w.t) : ''; w.emph=isEmphasisWord(w.t); });
     const size=n||timed.length;
     for(let i=0;i<timed.length;i+=size){ const g=timed.slice(i,i+size); caps.push({ start:g[0].s, end:g[g.length-1].e, words:g }); }
   }
@@ -2262,30 +2332,59 @@ function buildCaptions(n,md,emode){
   return caps;
 }
 const capAt=(caps,t)=>caps.find(c=>t>=c.start && t<c.end)||null;
+function punchAmount(cap,t){
+  if(!cap) return 0;
+  let best=0;
+  for(const w of cap.words){
+    if(!w.emph) continue;
+    const age=t-w.s; if(age<-0.04 || age>0.95) continue;
+    const k=age<0 ? 0 : age<0.12 ? age/0.12 : age<0.85 ? 1-(age-0.12)/0.73 : 0;
+    if(k>best) best=k;
+  }
+  return best;
+}
+const CAP_STYLES={
+  pop:{fs:.075,base:'#ffd60a',active:'#ffffff',upper:true},
+  karaoke:{fs:.062,base:'#ffffff',active:'#ffd60a',upper:false},
+  neon:{fs:.066,base:'#8ef7ff',active:'#ff5c8a',upper:false},
+  pill:{fs:.058,base:'#ffffff',active:'#ffd60a',upper:false},
+  box:{fs:.055,base:'#ffffff',active:'#ffd60a',upper:false},
+  outline:{fs:.055,base:'#ffffff',active:'#ffd60a',upper:false},
+  minimal:{fs:.05,base:'#ffffff',active:'#ffd60a',upper:false}
+};
 function drawCaption(ctx,W,H,cap,t,style,hl,emode){
   if(!cap || style==='none') return;
-  const pop=style==='pop', rtl=cap.words.some(w=>RTL.test(w.t)), up=pop && !rtl, fs=Math.round(Math.min(W,H)*(pop ? 0.075 : 0.055)), inl=emode==='inline';
+  const st=CAP_STYLES[style]||CAP_STYLES.karaoke, rtl=cap.words.some(w=>RTL.test(w.t)), up=style==='pop'&&!rtl, fs=Math.round(Math.min(W,H)*st.fs), inl=emode==='inline';
   const TF=rtl ? '700 '+Math.round(fs*1.1)+'px Amiri, "Traditional Arabic", serif' : '900 '+fs+'px "Segoe UI", Roboto, Arial, sans-serif', EF=Math.round(fs*0.95)+'px '+EMOJI_FONT;
   ctx.save(); ctx.font=TF;
-  ctx.textBaseline='middle'; ctx.textAlign=rtl ? 'right' : 'left'; ctx.direction=rtl ? 'rtl' : 'ltr';
+  ctx.textBaseline='middle'; ctx.textAlign=rtl ? 'right' : 'left'; ctx.direction=rtl ? 'rtl' : 'ltr'; ctx.lineJoin='round';
   const space=ctx.measureText(' ').width, maxW=W*0.84, lines=[]; let line=[], lw=0;
   for(const w0 of cap.words){
-    const w={ ...w0, d:up ? w0.t.toUpperCase() : w0.t }; w.w=ctx.measureText(w.d).width; w.ew=0;
+    const w={ ...w0, d:up ? w0.t.toUpperCase() : w0.t, emph:!!w0.emph }; w.w=ctx.measureText(w.d).width; w.ew=0;
     if(inl && w0.emo){ ctx.font=EF; w.ew=ctx.measureText(w0.emo).width+space*0.5; ctx.font=TF; }
     const tw=w.w+w.ew, nw=line.length ? lw+space+tw : tw;
     if(nw>maxW && line.length){ lines.push({ ws:line, w:lw }); line=[w]; lw=tw; } else { line.push(w); lw=nw; }
   }
   if(line.length) lines.push({ ws:line, w:lw });
-  const lh=fs*(rtl ? 1.6 : 1.25), top=(W<H ? H*0.70 : H*0.84)-lines.length*lh/2;
-  const base=pop ? '#ffd60a' : '#ffffff', active=pop ? '#ffffff' : '#ffd60a';
+  const lh=fs*(rtl ? 1.6 : 1.25), top=(W<H ? H*0.72 : H*0.86)-lines.length*lh/2;
+  const boxy=style==='box'||style==='pill'||style==='neon', stroke=!boxy;
   lines.forEach((L,i)=>{
     const y=top+i*lh+lh/2, left=W/2-L.w/2; let x=rtl ? W/2+L.w/2 : left;
-    if(style==='box'){ const pad=fs*0.35; ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(left-pad,y-lh/2,L.w+pad*2,lh,fs*0.22); else ctx.rect(left-pad,y-lh/2,L.w+pad*2,lh); ctx.fill(); }
+    if(boxy){
+      const pad=fs*(style==='pill' ? .5 : .38), bh=style==='pill' ? lh*.92 : lh, bx=left-pad, by=y-bh/2, bw=L.w+pad*2;
+      ctx.fillStyle=style==='pill' ? 'rgba(8,12,20,.66)' : style==='neon' ? 'rgba(5,10,18,.5)' : 'rgba(0,0,0,.72)';
+      ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(bx,by,bw,bh,style==='pill' ? bh/2 : fs*.22); else ctx.rect(bx,by,bw,bh); ctx.fill();
+      if(style==='neon'){ ctx.strokeStyle='rgba(142,247,255,.42)'; ctx.lineWidth=Math.max(1.5,fs*.045); ctx.stroke(); }
+    }
     for(const w of L.ws){
-      const on=hl && t>=w.s && t<w.e;
-      if(style!=='box'){ ctx.lineJoin='round'; ctx.lineWidth=Math.max(4,fs*0.2); ctx.strokeStyle='#000'; ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=fs*0.15; ctx.strokeText(w.d,x,y); ctx.shadowColor='transparent'; }
-      ctx.fillStyle=on ? active : base; ctx.fillText(w.d,x,y);
-      if(w.ew && t>=w.s){ ctx.save(); ctx.font=EF; ctx.shadowColor='transparent'; ctx.fillText(w.emo, rtl ? x-w.w-space*0.5 : x+w.w+space*0.5, y); ctx.restore(); }
+      const on=hl && t>=w.s && t<w.e, emph=!!w.emph;
+      if(stroke){ ctx.lineWidth=Math.max(4,fs*0.2); ctx.strokeStyle=style==='pop' ? 'rgba(60,30,0,.85)' : '#000'; ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=fs*0.15; ctx.strokeText(w.d,x,y); }
+      ctx.fillStyle=emph ? '#ff5c8a' : (on ? st.active : st.base);
+      if(style==='neon'){ ctx.shadowColor=emph ? '#ff2fb3' : '#35e0ff'; ctx.shadowBlur=fs*(emph ? .55 : .35); }
+      else { ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=boxy ? 0 : fs*.12; }
+      ctx.fillText(w.d,x,y);
+      if(emph){ const ux=rtl ? x-w.w : x, uy=y+fs*.42; ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.fillStyle='rgba(255,92,138,.95)'; ctx.fillRect(ux,uy,w.w,Math.max(3,fs*.07)); }
+      if(w.ew && t>=w.s){ ctx.save(); ctx.font=EF; ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.fillText(w.emo, rtl ? x-w.w-space*0.5 : x+w.w+space*0.5, y); ctx.restore(); }
       x+=rtl ? -(w.w+w.ew+space) : w.w+w.ew+space;
     }
   });
@@ -2299,6 +2398,27 @@ function drawCaption(ctx,W,H,cap,t,style,hl,emode){
   }
   ctx.restore();
 }
+const CAP_STYLE_DEFS=[['pop','Bold pop'],['karaoke','Karaoke'],['neon','Neon'],['pill','Pill'],['box','Dark box'],['outline','Outline'],['minimal','Minimal'],['none','No captions']];
+function sampleCap(){
+  const words='This is the most important part of your video'.split(' ');
+  return { start:0, end:10, words:words.map((t,i)=>({ t, s:i*1.2, e:(i+1)*1.2, emo:emojiFor(t), emph:isEmphasisWord(t) })) };
+}
+function renderCapPreview(){
+  const cv=$('capPrevCanvas'); if(!cv) return;
+  const ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'#16233a'); g.addColorStop(1,'#0b1020'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.08)'; for(let i=0;i<5;i++) ctx.fillRect(30+i*70,H-46-i*8,44,4);
+  drawCaption(ctx,W,H,sampleCap(),5.4,$('capStyle').value,true,$('emojiMode').value);
+  document.querySelectorAll('#capPrevStyles .cap-prev-btn').forEach(b=>b.classList.toggle('on',b.dataset.cap===$('capStyle').value));
+}
+function renderCapStyleButtons(){
+  const box=$('capPrevStyles'); if(!box) return;
+  box.innerHTML=CAP_STYLE_DEFS.map(([v,l])=>'<button type="button" class="cap-prev-btn" data-cap="'+v+'">'+l+'</button>').join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ $('capStyle').value=b.dataset.cap; $('capStyle').dispatchEvent(new Event('change')); renderCapPreview(); });
+}
+renderCapStyleButtons();
+['capStyle','emojiMode','wpc','hlOn'].forEach(id=>$(id).addEventListener('change',renderCapPreview));
+renderCapPreview();
 function srtTime(s){ const t=Math.max(0,Math.round(s*1000)), h=Math.floor(t/36e5), m=Math.floor(t/6e4)%60, x=Math.floor(t/1000)%60; return [h,m,x].map(v=>String(v).padStart(2,'0')).join(':')+','+String(t%1000).padStart(3,'0'); }
 
 /* ---------- decoding a video clip (loops if shorter than the shot) ---------- */
@@ -2374,7 +2494,7 @@ async function render(){
   renderScenes();
 
   let stockErr='';
-  if(vsrcMode==='stock' && hasStock){
+  if(vsrcMode==='stock'){
     const pace=scenes.length>60 ? 650 : 250;
     for(let i=0;i<scenes.length && !stockErr;i++){
       check(); const sc=scenes[i];
@@ -2393,7 +2513,7 @@ async function render(){
   }
 
   const SHOT=+$('shotLen').value, bStyle=$('biStyle').value, BSTY=['stars','light','waves'], builtinFor=si=>bStyle==='auto' ? BSTY[si%3] : bStyle;
-  const own=vsrcMode==='builtin' ? [] : myBgs.slice();
+  const own=vsrcMode==='builtin' ? [] : vsrcMode==='broll' ? myBgs.filter(b=>b.store==='brolls') : myBgs.slice();
   let ownIdx=0, fallbackCount=0;
   const nextOwn=()=>own.length ? own[(ownIdx++)%own.length] : null;
   const used=new Set(), shots=[];
@@ -2465,6 +2585,20 @@ async function render(){
     g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(0.5,t0+0.3); g.gain.setValueAtTime(0.5,Math.max(t0+0.3,t1-0.5)); g.gain.linearRampToValueAtTime(0,t1);
     s.start(t0); s.stop(t1+0.05);
   }
+  if($('autoSfx')?.checked){
+    let ab=null; const aid=accentSoundId();
+    if(aid) ab=await soundBuffer(aid).catch(()=>null);
+    if(!ab){
+      ab=off.createBuffer(1,Math.floor(SR*0.22),SR); const d=ab.getChannelData(0);
+      for(let i=0;i<d.length;i++){ const t=i/SR; d[i]=Math.sin(2*Math.PI*(540+t*1500)*t)*Math.exp(-t*24)*0.55; }
+    }
+    for(const t of emphasisTimes(md)){
+      const end=Math.min(ab.duration,total-t-0.04,0.6); if(end<=0.06) continue;
+      const s=off.createBufferSource(), g=off.createGain(); s.buffer=ab; s.playbackRate.value=0.96+((t*17)%0.12); s.connect(g); g.connect(off.destination);
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.22,t+Math.min(0.02,end*0.2)); g.gain.setValueAtTime(0.22,t+Math.min(0.1,end*0.55)); g.gain.exponentialRampToValueAtTime(0.001,t+end);
+      s.start(t); s.stop(t+end+0.02);
+    }
+  }
   const mixed=await off.startRendering();
 
   if(scenes.some(hasCard) || scenes.some(s=>s.quran || RTL.test(s.text))){ try{ await document.fonts.load('700 48px Amiri'); }catch{} }
@@ -2488,7 +2622,9 @@ async function render(){
   let lv=0; for(let f=0;f<frames;f++){ const x=mx ? Math.min(1,env[f]/(mx*0.7)) : 0; lv=x>lv ? lv+(x-lv)*0.6 : lv*0.85; env[f]=lv; }
 
   const emode=$('emojiMode').value, qMode=$('qCap').value;
-  const caps=buildCaptions(+$('wpc').value,md,emode), style=$('capStyle').value, hl=$('hlOn').checked, XF=$('xfOn').checked ? 0.45 : 0, cine=$('cineOn').checked;
+  const caps=buildCaptions(+$('wpc').value,md,emode), style=$('capStyle').value, hl=$('hlOn').checked, cine=$('cineOn').checked;
+  const transStyle=$('transStyle') ? $('transStyle').value : 'fade';
+  let XF=$('xfOn').checked ? 0.45 : 0; if(transStyle==='cut') XF=0;
   lastCaps=[...caps, ...scenes.filter(s=>s.quran).map(s=>({ start:s.t0, end:s.t1, words:[{ t:qMode==='ar' ? s.quran.ar : qMode==='en' ? s.quran.en : s.quran.ar+'\n'+s.quran.en }] }))].sort((a,b)=>a.start-b.start);
   const title=$('postTitle').value.trim(), channel=$('channel').value.trim(), outroLine=$('outroLine').value.trim(), introOn=$('introOn').checked, pm=$('presMode').value, tagText=$('nameTag').value.trim();
   const vign=ctx.createRadialGradient(W/2,H/2,m*0.35,W/2,H/2,Math.hypot(W,H)/2); vign.addColorStop(0,'rgba(0,0,0,0)'); vign.addColorStop(1,'rgba(0,0,0,0.5)');
@@ -2543,9 +2679,11 @@ async function render(){
     else if(s.kind==='builtin') clips[i]={ bi:s.style };
     else if(blobs[i]){ try{ clips[i]=await openClip(MB,blobs[i],W,H); }catch{ clips[i]=null; } }
   }
-  async function drawLayer(i,tt,alpha,blur){
+  async function drawLayer(i,tt,alpha,blur,punch=0,tz=0){
     const sh=shots[i], c=clips[i], p=clamp((tt-sh.vs)/Math.max(0.1,sh.ve-sh.vs),0,1), A=clamp(alpha,0,1);
     ctx.save(); ctx.globalAlpha=A; if(blur) ctx.filter=blur;
+    const zoom=1+(punch||0)*0.07+(tz||0)*0.09;
+    if(zoom!==1){ ctx.translate(W/2,H/2); ctx.scale(zoom,zoom); ctx.translate(-W/2,-H/2); }
     if(c && c.img){
       const im=c.img, s0=Math.max(W/im.width,H/im.height), s=(blur ? 1.1 : 1.04)+0.08*p, dw=im.width*s0*s, dh=im.height*s0*s, pan=(dw-W)/2*(p-0.5)*(i%2 ? 1 : -1)*0.8;
       ctx.drawImage(im,(W-dw)/2+pan,(H-dh)/2,dw,dh);
@@ -2661,13 +2799,14 @@ async function render(){
     const sh=shots[hi], si=sh.si, sc=scenes[si], since=tt-sh.vs;
     if(prev>=0 && since>=XF){ await closeClip(clips[prev]); clips[prev]=null; prev=-1; }
     await ensure(hi); if(prev>=0) await ensure(prev);
-    const card=hasCard(sc);
+    const card=hasCard(sc), capNow=capAt(caps,tt), punch=punchAmount(capNow,tt), tzCur=XF>0 && transStyle==='zoom' ? clamp(1-since/XF,0,1) : 0;
     let pres=null;
     if(usePhoto){ const ends=si===0 || si===scenes.length-1; if(pm==='corner') pres='corner'; else if(pm==='full') pres=card ? 'corner' : 'big'; else if(pm==='bookends' && ends && !card) pres='big'; }
     const blur=pres==='big' ? 'blur('+Math.round(m*0.012)+'px) brightness(0.72)' : null;
     ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
-    await drawLayer(hi,tt,1,blur);
-    if(prev>=0) await drawLayer(prev,tt,1-since/XF,blur);
+    await drawLayer(hi,tt,1,blur,punch,tzCur);
+    if(prev>=0) await drawLayer(prev,tt,1-since/XF,blur,punch,0);
+    if(XF>0 && transStyle==='black' && since<XF){ ctx.fillStyle='rgba(0,0,0,'+(clamp(1-since/XF,0,1)*0.82)+')'; ctx.fillRect(0,0,W,H); }
     if(cine) cinematic(f);
     const shade=ctx.createLinearGradient(0,H*0.45,0,H); shade.addColorStop(0,'rgba(0,0,0,0)'); shade.addColorStop(1,'rgba(0,0,0,0.45)'); ctx.fillStyle=shade; ctx.fillRect(0,H*0.45,W,H*0.55);
     if(card) drawCard(sc,tt-sc.vs);
@@ -2676,7 +2815,7 @@ async function render(){
     if(scenes.length>1 && tt>=last.vs && (channel || outroLine)) drawBanner(channel || outroLine, channel ? outroLine : '', Math.min(1,(tt-last.vs)/0.5));
     if(PEX) await PEX.draw(ctx,tt);
     if(sc.quran){ if(style!=='none') drawAyah(sc,tt-sc.start); }
-    else if(!card) drawCaption(ctx,W,H,capAt(caps,tt),tt,style,hl,emode);
+    else if(!card) drawCaption(ctx,W,H,capNow,tt,style,hl,emode);
     await vsrc.add(tt,1/FPS); if(f%8===0) await yieldUI();
     if(f%15===0){ const pr=f/frames, secs=(performance.now()-t0)/1000; setP(0.6+0.4*pr,'Building the video… '+Math.round(pr*100)+'%'+(pr>0.05 ? ' · about '+fmtTime(secs/pr*(1-pr))+' left' : '')); }
   }
@@ -2691,19 +2830,20 @@ async function render(){
   const nameSrc=$('postTitle').value || $('topic').value || (md ? media.name.replace(/\.[^.]+$/,'') : '') || 'storyforge-video';
   resultName=(nameSrc.replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'storyforge-video')+'.mp4';
   const seen=new Set(), lines=[];
-  shots.forEach(s=>{ if(s.kind==='stock' && s.v && !seen.has(s.v.id)){ seen.add(s.v.id); lines.push((lines.length+1)+'. video by '+(s.v.user || 'unknown')+' on '+s.v.src+', '+s.v.url); } });
-  const usedOwn=shots.some(s=>s.kind==='img' || s.kind==='vid'), usedBuiltin=shots.some(s=>s.kind==='builtin');
+  shots.forEach(s=>{ if(s.kind==='stock' && s.v && s.v._blob && !seen.has(s.v.id)){ seen.add(s.v.id); lines.push((lines.length+1)+'. video by '+(s.v.user || 'unknown')+' on '+s.v.src+', '+s.v.url); } });
+  const usedOwn=shots.some(s=>s.kind==='img' || s.kind==='vid'), usedBroll=shots.some(s=>(s.kind==='img' || s.kind==='vid') && s.item && s.item.store==='brolls'), usedBuiltin=shots.some(s=>s.kind==='builtin');
   const bgName=bg ? (soundList.find(s=>s.id===$('bgSound').value)||{}).name : '';
   const isQ=scenes.some(s=>s.quran);
   const voiceLine=md ? 'Sound: from your file '+media.name+'\n'+(isQ ? 'Quran text: Uthmani script; translation: Saheeh International (via alquran.cloud)\n' : 'Captions: Whisper speech recognition (MIT)\n') : (usedCloneVoice ? 'Voice: cloned from your uploaded sample (Hugging Face voice Space)\n' : 'Voice: Kokoro TTS (Apache-2.0)\n');
   const fxLine=fxOn ? 'Voice studio: '+$('fxPreset').selectedOptions[0].textContent+'\n' : '';
-  credits=(lines.length ? 'Stock videos provided by Pixabay (https://pixabay.com) and Pexels (https://www.pexels.com)\n\n'+lines.join('\n')+'\n\n' : '')+(usedOwn ? 'Backgrounds: your own photos and videos\n' : '')+(usedBuiltin && !PEX ? 'Backgrounds: StoryForge built-in moving backgrounds\n' : '')+(bgName ? 'Background sound: '+bgName+'\n' : '')+voiceLine+fxLine;
+  credits=(lines.length ? 'Stock videos provided by Pixabay (https://pixabay.com), Pexels (https://www.pexels.com) and Coverr (https://coverr.co)\n\n'+lines.join('\n')+'\n\n' : '')+(usedBroll ? 'Backgrounds: your saved free clips\n' : '')+(usedOwn && !usedBroll ? 'Backgrounds: your own photos and videos\n' : '')+(usedBuiltin && !PEX ? 'Backgrounds: StoryForge built-in moving backgrounds\n' : '')+(bgName ? 'Background sound: '+bgName+'\n' : '')+voiceLine+fxLine;
   show('doneBox'); Bridge.setResult(resultBlob,resultName);
   $('renderBtn').textContent='🎬 Render again with my edits';
   setP(1,'Finished · '+fmtTime(total)+' video · '+fmtSize(resultBlob.size));
   const backupName=own.length ? 'your own files' : 'built-in moving backgrounds';
+  const usedStock=shots.some(s=>s.kind==='stock' && s.v && s.v._blob);
   let extra='';
-  if(vsrcMode==='stock' && !hasStock) extra=' No Pixabay key was entered, so '+backupName+' were used.';
+  if(vsrcMode==='stock' && !usedStock && !hasStock) extra=' No stock source answered, so '+backupName+' were used.';
   else if(stockErr) extra=' Stock footage stopped working ('+stockErr+'), so '+fallbackCount+' part(s) used '+backupName+'.';
   else if(fallbackCount) extra=' '+fallbackCount+' part(s) had no matching stock clip and used '+backupName+'.';
   showNote((isQ ? 'Your recitation video is ready! If any ayah appears a little early or late, press ⏪ or ⏩ on its card below, then click "Render again".'
