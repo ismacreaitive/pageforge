@@ -263,6 +263,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
   <div class="sec">3 · Voice</div>
   <div class="stack" id="voiceBox" style="gap:12px">
     <div class="row"><select id="voiceMode" style="flex:1"><option value="kokoro">AI voice</option><option value="clone">Clone my voice (Settings samples)</option></select><button class="mini" id="voiceTest" style="flex:none">▶ Listen</button></div>
+    <button class="mini" id="voiceCloneBtn" type="button">🎙️ Clone my voice</button>
     <div class="stack" id="aiVoiceRow" style="gap:12px">
       <div class="row"><select id="voice"></select></div>
       <label class="slider">Speed <input type="range" id="speed" min="0.8" max="1.25" step="0.05" value="1"><b id="speedVal">1.00×</b></label>
@@ -270,10 +271,10 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
     <div class="ptext hidden" id="cloneVoiceHint" style="margin:0">Using up to 3 voice samples saved in Settings. Manage or replace them there.</div>
     <div class="stack hidden" id="advCloneBox" style="gap:8px">
       <label class="pick">🎙️ Upload up to 3 voice samples<input type="file" id="advVoiceFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac" multiple hidden></label>
-      <select id="advVoicePick" multiple size="3" title="Ctrl+click to choose up to 3 saved samples"><option value="">— or use voices saved in Settings (Ctrl+click up to 3) —</option></select>
-      <input type="text" id="advVoiceName" placeholder="Name this cloned voice, e.g. Ismail" autocomplete="off" spellcheck="false">
-      <textarea id="advRefText" rows="2" placeholder="Optional: the exact words you say in the sample (helps cloning)"></textarea>
-      <div class="ptext" id="advVoiceSaved" style="margin:0"></div>
+      <div><div class="label" style="margin:0 0 4px">Or pick saved Settings samples</div><select id="advVoicePick" multiple size="3" style="width:100%" title="Ctrl+click to choose up to 3 saved samples"><option value="">— voices saved in Settings —</option></select></div>
+      <div><div class="label" style="margin:0 0 4px">Name this cloned voice</div><input type="text" id="advVoiceName" placeholder="e.g. Ismail" autocomplete="off" spellcheck="false"></div>
+      <div><div class="label" style="margin:0 0 4px">Words in your sample (optional, helps accuracy)</div><textarea id="advRefText" rows="2" placeholder="Type exactly what you say in the samples"></textarea></div>
+      <div class="row"><button class="mini" id="advVoiceSave" type="button">💾 Save cloned voice</button><div class="ptext" id="advVoiceSaved" style="margin:0"></div></div>
     </div>
   </div>
   <div class="ptext hidden" id="voiceNote" style="margin:0">🎙️ The voice from your file is used. You can polish it in the voice studio below.</div>
@@ -585,6 +586,7 @@ function syncCloneLabels(){
 syncCloneLabels();
 $('simpleVoiceEngine').onchange=()=>{ localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); syncVoiceMode(); };
 if($('voiceMode')) $('voiceMode').onchange=()=>{ $('simpleVoiceEngine').value=$('voiceMode').value; localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); syncVoiceMode(); };
+if($('voiceCloneBtn')) $('voiceCloneBtn').onclick=()=>{ $('voiceMode').value='clone'; $('simpleVoiceEngine').value='clone'; localStorage.setItem('forge:set:simpleVoiceEngine','clone'); syncCloneBox(); syncVoiceMode(); toast('Clone my voice selected — add samples below.'); };
 syncCloneBox(); syncVoiceMode();
 $('simpleRefText').value=localStorage.getItem(KEYS.cloneRef)||''; $('simpleRefText').oninput=()=>localStorage.setItem(KEYS.cloneRef,$('simpleRefText').value);
 $('simpleHFToken').value=fsKeys('huggingface')||localStorage.getItem(KEYS.hf)||''; $('simpleHFToken').oninput=()=>{ const v=$('simpleHFToken').value.trim(); localStorage.setItem(KEYS.hf,v); try{ FS.set('huggingface',v); }catch{} };
@@ -852,6 +854,7 @@ if($('cloneVoiceName')) $('cloneVoiceName').oninput=()=>{ const v=$('cloneVoiceN
 if($('advVoiceName')) $('advVoiceName').oninput=()=>{ const v=$('advVoiceName').value.trim(); localStorage.setItem('forge:set:cloneVoiceName',v); if($('cloneVoiceName')) $('cloneVoiceName').value=v; syncCloneLabels(); };
 if($('cloneVoiceName')) $('cloneVoiceName').onchange=()=>saveVoiceClone();
 if($('advVoiceName')) $('advVoiceName').onchange=()=>saveVoiceClone();
+if($('advVoiceSave')) $('advVoiceSave').onclick=()=>saveVoiceClone();
 if($('simpleRefText')) $('simpleRefText').value=localStorage.getItem(KEYS.cloneRef)||'';
 if($('advRefText')) $('advRefText').value=localStorage.getItem(KEYS.cloneRef)||'';
 $('advRefText').oninput=()=>{ localStorage.setItem(KEYS.cloneRef,$('advRefText').value); if($('simpleRefText')) $('simpleRefText').value=$('advRefText').value; };
