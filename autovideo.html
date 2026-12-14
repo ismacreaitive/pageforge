@@ -295,7 +295,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
         <div class="ptext" style="margin:0">Pitch below zero makes a high or young-sounding voice deeper. Small steps (−2 to −4) sound most natural.</div>
       </div>
     </details>
-    <div class="row"><button class="mini" id="fxBefore">▶ Before</button><button class="mini" id="fxAfter">▶ After</button></div>
+    <div class="row"><button class="mini" id="fxBefore">▶ Before</button><button class="mini" id="fxAfter">▶ After</button><button class="mini" id="fxReset" type="button">↺ Natural</button></div>
   </div>
 
   <div class="sec">4 · Visuals &amp; captions</div>
@@ -2341,6 +2341,7 @@ function applyPreset(k){
 FX_IDS.forEach(id=>$(id).addEventListener('input',()=>{ fxLabels(); setPresetCustom(); }));
 $('fxLevel').addEventListener('change',e=>{ if(e.isTrusted) setPresetCustom(); });
 $('fxPreset').addEventListener('change',()=>applyPreset($('fxPreset').value));
+$('fxReset').onclick=()=>{ $('fxPreset').value='natural'; applyPreset('natural'); $('fxPreset').dispatchEvent(new Event('change')); };
 fxLabels();
 
 async function pitchShift(buf,semi){
@@ -2613,7 +2614,7 @@ async function render(){
   usedCloneVoice=false;
   if(!md){
     const useCloneVoice=cloneEnabled(); usedCloneVoice=useCloneVoice;
-    const cloneT=useCloneVoice?getCloneTTS():null, globalVoice=$('voice').value, speed=+$('speed').value, fbVoice='am_fenrir';
+    const cloneT=useCloneVoice?getCloneTTS():null, globalVoice=$('voice').value, speed=+$('speed').value, fbVoice='am_michael';
     let kokoroT=null, cloneDead=false;
     for(let i=0;i<scenes.length;i++){
       check(); const sc=scenes[i], cloneKey='clone|'+(voiceCloneFile?voiceCloneFile.name+'|'+voiceCloneFile.lastModified:'')+'|'+$('simpleRefText').value+'|'+sc.text.trim(), aiKey='ai|'+fbVoice+'|1|'+sc.text.trim();
