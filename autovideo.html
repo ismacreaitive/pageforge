@@ -268,6 +268,13 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
       <label class="slider">Speed <input type="range" id="speed" min="0.8" max="1.25" step="0.05" value="1"><b id="speedVal">1.00×</b></label>
     </div>
     <div class="ptext hidden" id="cloneVoiceHint" style="margin:0">Using up to 3 voice samples saved in Settings. Manage or replace them there.</div>
+    <div class="stack hidden" id="advCloneBox" style="gap:8px">
+      <label class="pick">🎙️ Upload up to 3 voice samples<input type="file" id="advVoiceFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac" multiple hidden></label>
+      <select id="advVoicePick" multiple size="3" title="Ctrl+click to choose up to 3 saved samples"><option value="">— or use voices saved in Settings (Ctrl+click up to 3) —</option></select>
+      <input type="text" id="advVoiceName" placeholder="Name this cloned voice, e.g. Ismail" autocomplete="off" spellcheck="false">
+      <textarea id="advRefText" rows="2" placeholder="Optional: the exact words you say in the sample (helps cloning)"></textarea>
+      <div class="ptext" id="advVoiceSaved" style="margin:0"></div>
+    </div>
   </div>
   <div class="ptext hidden" id="voiceNote" style="margin:0">🎙️ The voice from your file is used. You can polish it in the voice studio below.</div>
   <div class="box" id="fxBox">
@@ -568,6 +575,7 @@ function syncVoiceMode(){
   if($('voiceMode')) $('voiceMode').value=clone?'clone':'kokoro';
   $('aiVoiceRow').classList.toggle('hidden',clone);
   $('cloneVoiceHint').classList.toggle('hidden',!clone);
+  $('advCloneBox').classList.toggle('hidden',!clone);
   $('voice').disabled=clone; $('speed').disabled=clone;
 }
 function syncCloneLabels(){
@@ -794,40 +802,60 @@ async function combineVoiceFiles(files){
 }
 async function saveVoiceClone(){
   if(!voiceCloneFile) return;
-  const nm=(($('cloneVoiceName')&&$('cloneVoiceName').value.trim())||voiceCloneFile.name||'My cloned voice').slice(0,60);
-  try{ await storePut('voices',{ id:'clone', name:nm, type:voiceCloneFile.type||'audio/wav', blob:voiceCloneFile }); localStorage.setItem('forge:set:cloneVoiceName',nm); if($('cloneVoiceName')) $('cloneVoiceName').value=nm; $('simpleVoiceSaved').textContent='✓ Saved: '+nm; syncCloneLabels(); }
-  catch{ $('simpleVoiceSaved').textContent='Voice sample is used now but could not be saved'; }
+  const nm=(localStorage.getItem('forge:set:cloneVoiceName')||($('cloneVoiceName')&&$('cloneVoiceName').value.trim())||($('advVoiceName')&&$('advVoiceName').value.trim())||voiceCloneFile.name||'My cloned voice').slice(0,60);
+  try{ await storePut('voices',{ id:'clone', name:nm, type:voiceCloneFile.type||'audio/wav', blob:voiceCloneFile }); localStorage.setItem('forge:set:cloneVoiceName',nm); if($('cloneVoiceName')) $('cloneVoiceName').value=nm; if($('advVoiceName')) $('advVoiceName').value=nm; if($('simpleVoiceSaved')) $('simpleVoiceSaved').textContent='✓ Saved: '+nm; if($('advVoiceSaved')) $('advVoiceSaved').textContent='✓ Saved: '+nm; syncCloneLabels(); }
+  catch{ if($('simpleVoiceSaved')) $('simpleVoiceSaved').textContent='Voice sample is used now but could not be saved'; if($('advVoiceSaved')) $('advVoiceSaved').textContent='Voice sample is used now but could not be saved'; }
 }
 async function loadVoiceClone(){
+  const setSaved=msg=>{ if($('simpleVoiceSaved')) $('simpleVoiceSaved').textContent=msg; if($('advVoiceSaved')) $('advVoiceSaved').textContent=msg; };
+  const setName=nm=>{ if($('cloneVoiceName')) $('cloneVoiceName').value=nm; if($('advVoiceName')) $('advVoiceName').value=nm; };
   try{
     let rec=await storeGet('voices','clone');
-    if(rec && rec.blob){ voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); const nm=rec.name||'My cloned voice'; localStorage.setItem('forge:set:cloneVoiceName',nm); if($('cloneVoiceName')) $('cloneVoiceName').value=nm; $('simpleVoiceSaved').textContent='✓ Saved: '+nm; syncCloneLabels(); return; }
+    if(rec && rec.blob){ voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); const nm=rec.name||'My cloned voice'; localStorage.setItem('forge:set:cloneVoiceName',nm); setName(nm); setSaved('✓ Saved: '+nm); syncCloneLabels(); return; }
     const list=await FL.listVoices().catch(()=>[]), recs=[];
     for(const v of list.slice(0,3)){ const r=await storeGet('voices',v.id).catch(()=>null); if(r && r.blob) recs.push(r); }
     if(!recs.length) return;
-    if(recs.length===1){ rec=recs[0]; voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); $('simpleVoiceSaved').textContent='✓ Saved: '+(rec.name||'voice sample'); return; }
+    if(recs.length===1){ rec=recs[0]; voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); setSaved('✓ Saved: '+(rec.name||'voice sample')); return; }
     const files=recs.map(r=>new File([r.blob],r.name||'voice-sample',{ type:r.type||'audio/wav' }));
     voiceCloneFile=await combineVoiceFiles(files);
-    $('simpleVoiceSaved').textContent='✓ Saved: '+files.length+' voice samples';
+    setSaved('✓ Saved: '+files.length+' voice samples');
   }catch{}
 }
 async function refreshVoicePick(){
-  const sel=$('simpleVoicePick'); if(!sel) return;
   const list=await FL.listVoices().catch(()=>[]);
   if(list.length && localStorage.getItem('forge:set:simpleVoiceEngine')===null){ $('simpleVoiceEngine').value='clone'; localStorage.setItem('forge:set:simpleVoiceEngine','clone'); syncCloneBox(); syncVoiceMode(); }
-  sel.innerHTML='<option value="">— or use voices saved in Settings (Ctrl+click up to 3) —</option>'+list.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('');
+  const html='<option value="">— or use voices saved in Settings (Ctrl+click up to 3) —</option>'+list.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('');
+  if($('simpleVoicePick')) $('simpleVoicePick').innerHTML=html;
+  if($('advVoicePick')) $('advVoicePick').innerHTML=html;
 }
-$('simpleVoicePick').onchange=async()=>{
-  const ids=[...$('simpleVoicePick').selectedOptions].map(o=>o.value).filter(Boolean).slice(0,3); if(!ids.length) return;
+async function usePickedVoices(sel){
+  const ids=[...sel.selectedOptions].map(o=>o.value).filter(Boolean).slice(0,3); if(!ids.length) return;
   try{
     const files=[];
     for(const id of ids){ const rec=await storeGet('voices',id); if(rec && rec.blob) files.push(new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' })); }
     if(!files.length) return toast('Could not load those voice samples');
     voiceCloneFile=await combineVoiceFiles(files);
-    if($('cloneVoiceName') && !$('cloneVoiceName').value) $('cloneVoiceName').value=files.length===1 ? (files[0].name||'My cloned voice') : 'Cloned voice ('+files.length+' samples)';
-    $('simpleVoiceSaved').textContent='✓ Using '+files.length+' saved sample(s)'; await saveVoiceClone();
+    if(($('cloneVoiceName')&&!$('cloneVoiceName').value)||($('advVoiceName')&&!$('advVoiceName').value)){ const nm=files.length===1 ? (files[0].name||'My cloned voice') : 'Cloned voice ('+files.length+' samples)'; if($('cloneVoiceName')) $('cloneVoiceName').value=nm; if($('advVoiceName')) $('advVoiceName').value=nm; }
+    if($('simpleVoiceSaved')) $('simpleVoiceSaved').textContent='✓ Using '+files.length+' saved sample(s)'; if($('advVoiceSaved')) $('advVoiceSaved').textContent='✓ Using '+files.length+' saved sample(s)'; await saveVoiceClone();
   }catch{ toast('Could not prepare those voice samples'); }
-};
+}
+$('simpleVoicePick').onchange=()=>usePickedVoices($('simpleVoicePick'));
+$('advVoicePick').onchange=()=>usePickedVoices($('advVoicePick'));
+async function useCloneFiles(input){
+  const files=[...input.files].slice(0,3); input.value=''; if(!files.length) return;
+  try{ voiceCloneFile=await combineVoiceFiles(files); const nm=files.length===1 ? (files[0].name||'My cloned voice') : 'Cloned voice ('+files.length+' samples)'; if(($('cloneVoiceName')&&!$('cloneVoiceName').value)||($('advVoiceName')&&!$('advVoiceName').value)){ if($('cloneVoiceName')) $('cloneVoiceName').value=nm; if($('advVoiceName')) $('advVoiceName').value=nm; } if($('simpleVoiceSaved')) $('simpleVoiceSaved').textContent='✓ '+files.length+' sample(s) ready'; if($('advVoiceSaved')) $('advVoiceSaved').textContent='✓ '+files.length+' sample(s) ready'; await saveVoiceClone(); }catch{ toast('Could not prepare that voice sample.'); }
+}
+$('simpleVoiceFile').onchange=()=>useCloneFiles($('simpleVoiceFile'));
+$('advVoiceFile').onchange=()=>useCloneFiles($('advVoiceFile'));
+function syncCloneName(){ const nm=localStorage.getItem('forge:set:cloneVoiceName')||''; if($('cloneVoiceName')&&$('cloneVoiceName').value!==nm)$('cloneVoiceName').value=nm; if($('advVoiceName')&&$('advVoiceName').value!==nm)$('advVoiceName').value=nm; }
+if($('cloneVoiceName')) $('cloneVoiceName').oninput=()=>{ const v=$('cloneVoiceName').value.trim(); localStorage.setItem('forge:set:cloneVoiceName',v); if($('advVoiceName')) $('advVoiceName').value=v; syncCloneLabels(); };
+if($('advVoiceName')) $('advVoiceName').oninput=()=>{ const v=$('advVoiceName').value.trim(); localStorage.setItem('forge:set:cloneVoiceName',v); if($('cloneVoiceName')) $('cloneVoiceName').value=v; syncCloneLabels(); };
+if($('cloneVoiceName')) $('cloneVoiceName').onchange=()=>saveVoiceClone();
+if($('advVoiceName')) $('advVoiceName').onchange=()=>saveVoiceClone();
+if($('simpleRefText')) $('simpleRefText').value=localStorage.getItem(KEYS.cloneRef)||'';
+if($('advRefText')) $('advRefText').value=localStorage.getItem(KEYS.cloneRef)||'';
+$('advRefText').oninput=()=>{ localStorage.setItem(KEYS.cloneRef,$('advRefText').value); if($('simpleRefText')) $('simpleRefText').value=$('advRefText').value; };
+syncCloneName();
 refreshVoicePick(); setTimeout(loadVoiceClone,0);
 function srcUI(){ $('stockBox').classList.toggle('hidden',$('vidSrc').value!=='stock'); if(scenes.length) renderScenes(); }
 $('vidSrc').addEventListener('change',srcUI);
