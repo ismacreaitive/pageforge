@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- avatar-voice-clone.html — Avatar Narrator voice-clone mode v7.2. Two steps: (1) voice cloning speaks the script, (2) a talking-face Space animates the photo to that voice. Natural head-and-eye movement is the default; fast Wav2Lip lip-sync remains optional. Two beats in parallel in fast mode, time limits, live timers, moving Pixabay b-roll, IndexedDB project saves. The store name 'avatar-narrator-store' must never change. -->
+<!-- avatar-voice-clone.html — Avatar Narrator voice-clone mode v7.3. Two steps: (1) voice cloning speaks the script, (2) a talking-face Space animates the photo to that voice. Fast Wav2Lip lip-sync is the default; natural SadTalker movement is optional. One beat at a time to protect free GPU quota, hard time limits, live timers, moving Pixabay b-roll, IndexedDB project saves. The store name 'avatar-narrator-store' must never change. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -86,7 +86,7 @@ video,canvas{max-width:100%;border-radius:12px;background:#000}
 
  <div class="card">
   <h2>3. What the avatar will say</h2>
-  <p class="mut">Type the script in English (the free voice-cloning Space handles English and Chinese). Leave a blank line between parts. Each part becomes one talking clip, and long parts are split automatically (about 40 words per clip is best).</p>
+  <p class="mut">Type the script in English (the free voice-cloning Space handles English and Chinese). Leave a blank line between parts. Each part becomes one talking clip, and long parts are split automatically (about 30 words per clip is best for speed).</p>
   <label for="script">Script</label>
   <textarea id="script" placeholder="Peace be upon you. Today I want to talk about patience..."></textarea>
   <div class="row">
@@ -104,8 +104,8 @@ video,canvas{max-width:100%;border-radius:12px;background:#000}
   <h2>4. Settings</h2>
   <label for="fmode">Avatar movement</label>
   <select id="fmode">
-   <option value="natural" selected>Natural: head and eye movement (SadTalker, may take 10 to 25 minutes per clip)</option>
-   <option value="fast">Fast: lip-sync only (Wav2Lip, usually a few minutes per clip)</option>
+   <option value="fast" selected>Fast: lip-sync only (Wav2Lip, usually a few minutes per clip — recommended)</option>
+   <option value="natural">Natural: head and eye movement (SadTalker, can take 10 to 25 minutes per clip)</option>
   </select>
   <label for="vspace">Step A: Space that clones your voice and speaks the script</label>
   <input type="text" id="vspace" value="mrfakename/E2-F5-TTS" autocomplete="off" spellcheck="false">
@@ -191,7 +191,7 @@ function markSaved(ok){
   if(ok===false){s.textContent='⚠ Saving failed (the browser storage may be full). Use "Save a backup file".';s.className='status bad';return}
   s.textContent='✓ Saved automatically at '+new Date().toLocaleTimeString();s.className='status ok'}
 function getSettings(){
-  return {pix:$('#pixKey').value.trim(),hf:$('#hfToken').value.trim(),vspace:$('#vspace').value.trim(),space:$('#space').value.trim(),refText:$('#refText').value,script:$('#script').value,shape:$('#shape').value,caps:$('#caps').checked,fmode:$('#fmode').value,animationVersion:2}}
+  return {pix:$('#pixKey').value.trim(),hf:$('#hfToken').value.trim(),vspace:$('#vspace').value.trim(),space:$('#space').value.trim(),refText:$('#refText').value,script:$('#script').value,shape:$('#shape').value,caps:$('#caps').checked,fmode:$('#fmode').value,animationVersion:3}}
 function applySettings(s){
   if(!s)return;
   if(s.pix)$('#pixKey').value=s.pix;
@@ -202,7 +202,7 @@ function applySettings(s){
   if(s.script!=null)$('#script').value=s.script;
   if(s.shape&&SHAPES[s.shape])$('#shape').value=s.shape;
   if(s.caps!=null)$('#caps').checked=!!s.caps;
-  $('#fmode').value=s.animationVersion===2&&s.fmode==='fast'?'fast':'natural'}
+  $('#fmode').value=s.animationVersion===3&&(s.fmode==='fast'||s.fmode==='natural')?s.fmode:'fast'}
 var tSet=0,tBeats=0;
 function saveSettingsSoon(){clearTimeout(tSet);tSet=setTimeout(function(){var s=getSettings();dbSet('settings',s).then(markSaved);var FS=window.ForgeSettings;if(FS){try{if(s.pix)FS.set('pixabay',s.pix);if(s.hf)FS.set('huggingface',s.hf)}catch(e){}}},400)}
 function serializeBeats(){
@@ -480,7 +480,7 @@ function splitScript(){
   var raw=$('#script').value.trim();
   if(!raw)return [];
   var out=[];
-  raw.split(/\n\s*\n/).map(clean).filter(Boolean).forEach(function(p){out=out.concat(splitLong(p,40))});
+  raw.split(/\n\s*\n/).map(clean).filter(Boolean).forEach(function(p){out=out.concat(splitLong(p,30))});
   return out}
 function makeBeats(texts){
   BEATS=texts.map(function(t){return {text:t,words:Math.max(1,countWords(t)),q:'',results:[],rq:'',idx:-1,media:null,audio:null,audioUrl:'',clip:null,by:''}});
@@ -571,8 +571,8 @@ async function makeClips(only){
   saveSettingsSoon();
   var faceList=fmode==='natural'?[fspace]:[FACE_FAST,fspace];
   faceList=faceList.filter(function(x,k,a){return a.findIndex(function(y){return y.toLowerCase()===x.toLowerCase()})===k});
-  function limitFor(k){return fmode==='natural'?(k===0?1500000:600000):(k===0?480000:900000)}
-  var conc=fmode==='natural'?1:2;
+  function limitFor(k){return fmode==='natural'?(k===0?900000:480000):(k===0?360000:480000)}
+  var conc=1;
   toggleBusy(true);STOPALL=false;
   var conns={};
   function getConn(space,mode){
@@ -601,7 +601,7 @@ async function makeClips(only){
           b.audioUrl='';showAudio(i);saveBeatsSoon()}
         catch(e){
           if(STOPALL)return;
-          var mv=hfErr(e);if(/GPU time limit/.test(mv))quota=true;
+          var mv=hfErr(e);if(/GPU time limit/.test(mv)){quota=true;JOBS.forEach(function(j){try{j.cancel()}catch(e){}})}
           fails++;bstat(i,'✕ Voice: '+mv,'bad');return}}
       var clip=null,errs=[];
       for(var f=0;f<faceList.length&&!clip&&!STOPALL;f++){
@@ -614,7 +614,7 @@ async function makeClips(only){
         catch(e2){
           if(STOPALL)return;
           var m2=hfErr(e2);
-          if(/GPU time limit/.test(m2)){quota=true;errs.push(m2);break}
+          if(/GPU time limit/.test(m2)){quota=true;errs.push(m2);JOBS.forEach(function(j){try{j.cancel()}catch(e){}});break}
           errs.push(faceList[f]+': '+m2)}}
       if(clip){b.clip=clip;showClip(i);saveBeatsSoon()}
       else if(!STOPALL){fails++;bstat(i,'✕ '+(errs.join('  |  ')||'no face Space worked')+'  (the voice is saved and will be reused)','bad')}}
@@ -626,8 +626,8 @@ async function makeClips(only){
     clearInterval(ticker);
     var ready=BEATS.filter(function(b){return b.clip}).length;
     $('#compCard').hidden=!ready;
-    if(STOPALL)setS('Stopped. '+ready+' of '+BEATS.length+' talking clips are ready.');
-    else if(quota)setS('The free GPU time is used up. '+ready+' of '+BEATS.length+' clips are ready and saved. Wait for it to reset (usually within a day), or paste a free Hugging Face token in step 4, then press the button again. It only makes what is missing.','bad');
+    if(quota)setS('The free GPU time is used up, so I stopped early to save data. '+ready+' of '+BEATS.length+' clips are ready and saved. Wait for it to reset (usually within a day), or paste a free Hugging Face token in step 4, then press the button again. It only makes what is missing.','bad');
+    else if(STOPALL)setS('Stopped. '+ready+' of '+BEATS.length+' talking clips are ready.');
     else if(fails)setS(ready+' of '+BEATS.length+' clips are ready. The red text under each failed beat says why. Press the button again to retry the missing ones.','bad');
     else setS('✓ All '+ready+' talking clips are ready. Press Make final video below.','ok')}
   catch(e){setS('Failed: '+hfErr(e),'bad')}
@@ -946,7 +946,7 @@ window.addEventListener('unhandledrejection',function(e){var m=String((e.reason&
   var p=await dbGet('photo');if(p){PHOTO=p;setFileInput($('#photoFile'),p);showPhoto()}
   var v=await dbGet('voice');if(v){VOICE=v;setFileInput($('#voiceFile'),v);showVoice()}
   var bs=await dbGet('beats');if(bs&&bs.length)await restoreBeats(bs);
-  if((fresh&&s)||(s&&s.animationVersion!==2))await dbSet('settings',getSettings());
+  if((fresh&&s)||(s&&s.animationVersion!==3))await dbSet('settings',getSettings());
   var got=[];
   if(s&&s.pix)got.push('Pixabay key');if(s&&s.hf)got.push('Hugging Face token');if(PHOTO)got.push('photo');if(VOICE)got.push('voice sample');
   if(s&&s.script)got.push('script');if(BEATS.length)got.push(BEATS.length+' beats');
