@@ -107,6 +107,17 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
       <select id="simpleInputKind" style="flex:1"><option value="idea">I have an idea</option><option value="script">I have a full script</option></select>
       <button class="mini" id="modeToggle" type="button">Advanced settings</button>
     </div>
+    <div><div class="label" style="margin:0 0 4px">Video form</div><select id="simpleForm" style="width:100%">
+      <option value="auto">✨ Auto — idea/script to finished video</option>
+      <option value="business">💼 Business / product promo</option>
+      <option value="ad">🛒 E-commerce ad</option>
+      <option value="whiteboard">✏️ Animated whiteboard — AI draws while I talk</option>
+      <option value="manual">🧑‍🏫 Manual whiteboard — I draw, then record</option>
+      <option value="presenter">🎬 Presenter — my face + animated graphics</option>
+      <option value="quranFace">📖 Quran — my face + ayat on screen</option>
+      <option value="quranFootage">📖 Quran — new footage + my voice</option>
+      <option value="footage">🎙️ Voice + new footage (no face kept)</option>
+    </select></div>
     <textarea id="agentBrief" rows="4" placeholder="Tell me the idea or paste your script. The tool writes the prompt, finds footage, chooses the voice and captions, then makes the video."></textarea>
     <div class="row"><button class="primary big" id="simpleMakeBtn" type="button">✨ Make my video</button></div>
     <details>
@@ -409,7 +420,7 @@ import { ForgeSettings as FS, ForgeLibrary as FL } from './forge-settings.js';
 let Bridge={ dock(){}, setResult(){}, take:async()=>null };
 try{ Bridge=await import('./forge-bridge.js'); }catch(e){ console.warn('Tool bar unavailable',e); }
 Bridge.dock('autovideo');
-import('./presenter-explainer.js').then(m=>{ if(m.mountUI) m.mountUI(); }).catch(e=>console.warn('Presenter tools unavailable',e));
+const PE_READY=import('./presenter-explainer.js').then(m=>{ if(m.mountUI) m.mountUI(); return m; }).catch(e=>{ console.warn('Presenter tools unavailable',e); return null; });
 const $=id=>document.getElementById(id);
 if(new URLSearchParams(location.search).get('type')==='list') $('vtype').value='list';
 let MBP=null, KP=null, TFP=null, STP=null;
@@ -423,7 +434,7 @@ const GBASE='https://generativelanguage.googleapis.com/v1beta/', QBASE='https://
 const FORMATS={ '9:16':[1080,1920], '16:9':[1920,1080], '1:1':[1080,1080] };
 const VOICES=[['am_michael','Michael: calm US male'],['am_fenrir','Fenrir: deep US male'],['am_puck','Puck: upbeat US male'],['bm_george','George: British male'],['bm_fable','Fable: British storyteller (male)'],['af_heart','Heart: warm US female'],['af_bella','Bella: lively US female'],['af_nicole','Nicole: soft US female'],['af_sarah','Sarah: clear US female'],['bf_emma','Emma: British female'],['bf_isabella','Isabella: British female']];
 const VOICE_OPTS='<option value="">Default voice</option>'+VOICES.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
-const TYPES={ explainer:'faceless educational explainer', list:'top-list countdown', story:'story narration', motivation:'motivational speech', promo:'product or business promo' };
+const TYPES={ explainer:'faceless educational explainer', list:'top-list countdown', story:'story narration', motivation:'motivational speech', promo:'product or business promo', ad:'short e-commerce ad' };
 const IDEA_SAMPLES=[
   {topic:'Three small habits that make studying feel less overwhelming',script:'Start with one clear goal, not a perfect schedule. Put your phone out of reach for ten minutes. Take a short break, then repeat. Which habit would help you most? Tell us below.'},
   {topic:'Why a simple checklist can make a busy day easier',script:'Write down the three things that matter most today. Start with the smallest one. Cross it off before adding more. Your list should help you, not become your manager. What is your number-one task today?'},
@@ -567,6 +578,33 @@ if(localStorage.getItem(KEYS.uimode)==='advanced') simpleBody.classList.remove('
 const syncModeBtn=()=>{ const simple=simpleBody.classList.contains('simple'); $('modeToggle').textContent=simple?'Advanced settings':'Simple mode'; $('simpleMakeBtn').textContent=simple?'✨ Make my video':'✨ Use this idea'; };
 syncModeBtn();
 $('modeToggle').onclick=()=>{ const simple=simpleBody.classList.toggle('simple'); localStorage.setItem(KEYS.uimode,simple?'simple':'advanced'); syncModeBtn(); };
+const MEDIA_FORMS=['whiteboard','manual','presenter','quranFace','quranFootage','footage'];
+const VIDEO_FORM_IDS=['auto','business','ad',...MEDIA_FORMS];
+const setCtl=(id,v)=>{ const el=$(id); if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=String(v); el.dispatchEvent(new Event('change',{bubbles:true})); };
+async function applyVideoForm(form){
+  if(!form || form==='auto') return;
+  if($('simpleForm')) $('simpleForm').value=form;
+  const briefEl=$('agentBrief'); if(briefEl) briefEl.placeholder=MEDIA_FORMS.includes(form) ? 'Optional: what is it about? This helps the transcript captions, footage words and post text.' : 'Tell me the idea or paste your script. The tool writes the prompt, finds footage, chooses the voice and captions, then makes the video.';
+  if(form==='business' || form==='ad'){ setCtl('vtype',form==='ad'?'ad':'promo'); toast(form==='ad'?'E-commerce ad selected — describe the product in the box below.':'Business promo selected — describe the offer in the box below.'); return; }
+  simpleBody.classList.remove('simple'); localStorage.setItem(KEYS.uimode,'advanced'); syncModeBtn();
+  setSrcMode('media');
+  const p={ whiteboard:{ mlang:'arabic', peKind:'presenter', keepPic:true, peBoard:'all', autoBoard:true },
+    manual:{ mlang:'arabic', peKind:'custom', keepPic:true, peBoard:'off', autoBoard:false, capStyle:'box' },
+    presenter:{ peKind:'presenter', keepPic:true, peBoard:'some', autoBoard:false },
+    quranFace:{ mlang:'quran', peKind:'quranFace', keepPic:true, peBoard:'some', autoBoard:false },
+    quranFootage:{ mlang:'quran', peKind:'quranFootage', keepPic:false, peBoard:'off', autoBoard:false },
+    footage:{ peKind:'footage', keepPic:false, peBoard:'off', autoBoard:false } }[form];
+  if(!p) return;
+  if(p.mlang) setCtl('mlang',p.mlang);
+  await PE_READY;
+  if(p.peKind) setCtl('peKind',p.peKind);
+  setCtl('keepPic',p.keepPic); setCtl('peBoard',p.peBoard);
+  if(p.capStyle) setCtl('capStyle',p.capStyle);
+  const ab=$('autoBoardDraw'); if(ab) ab.checked=!!p.autoBoard;
+  toast('Video form ready — add your recording or upload, then make the video.');
+}
+$('simpleForm').value=localStorage.getItem('forge:set:simpleForm')||'auto';
+$('simpleForm').onchange=()=>{ localStorage.setItem('forge:set:simpleForm',$('simpleForm').value); if($('simpleForm').value==='auto'){ if(['promo','ad'].includes($('vtype').value)) $('vtype').value='explainer'; simpleBody.classList.add('simple'); localStorage.setItem(KEYS.uimode,'simple'); syncModeBtn(); } else applyVideoForm($('simpleForm').value); };
 $('simplePixabayKey').value=$('xkey').value||'';
 $('simplePixabayKey').oninput=()=>{ $('xkey').value=$('simplePixabayKey').value.trim(); $('xkey').dispatchEvent(new Event('input')); };
 $('simpleVoiceEngine').value=localStorage.getItem('forge:set:simpleVoiceEngine')||'kokoro';
@@ -586,15 +624,23 @@ function syncCloneLabels(){
 syncCloneLabels();
 $('simpleVoiceEngine').onchange=()=>{ localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); syncVoiceMode(); };
 if($('voiceMode')) $('voiceMode').onchange=()=>{ $('simpleVoiceEngine').value=$('voiceMode').value; localStorage.setItem('forge:set:simpleVoiceEngine',$('simpleVoiceEngine').value); syncCloneBox(); syncVoiceMode(); };
-if($('voiceCloneBtn')) $('voiceCloneBtn').onclick=()=>{ $('voiceMode').value='clone'; $('simpleVoiceEngine').value='clone'; localStorage.setItem('forge:set:simpleVoiceEngine','clone'); syncCloneBox(); syncVoiceMode(); toast('Clone my voice selected — add samples below.'); };
+if($('voiceCloneBtn')) $('voiceCloneBtn').onclick=()=>{ $('voiceMode').value='clone'; $('simpleVoiceEngine').value='clone'; localStorage.setItem('forge:set:simpleVoiceEngine','clone'); syncCloneBox(); syncVoiceMode(); toast(voiceCloneFile?'Clone my voice selected — press Listen to test.':'Clone my voice selected — add samples below.'); };
 syncCloneBox(); syncVoiceMode();
 $('simpleRefText').value=localStorage.getItem(KEYS.cloneRef)||''; $('simpleRefText').oninput=()=>localStorage.setItem(KEYS.cloneRef,$('simpleRefText').value);
 $('simpleHFToken').value=fsKeys('huggingface')||localStorage.getItem(KEYS.hf)||''; $('simpleHFToken').oninput=()=>{ const v=$('simpleHFToken').value.trim(); localStorage.setItem(KEYS.hf,v); try{ FS.set('huggingface',v); }catch{} };
 $('simpleVoiceSpace').value=localStorage.getItem(KEYS.vspace)||'mrfakename/E2-F5-TTS'; $('simpleVoiceSpace').oninput=()=>localStorage.setItem(KEYS.vspace,$('simpleVoiceSpace').value.trim());
 $('simpleVoiceFile').onchange=async e=>{ const files=[...e.target.files].slice(0,3); e.target.value=''; if(!files.length) return; try{ voiceCloneFile=await combineVoiceFiles(files); if($('cloneVoiceName') && !$('cloneVoiceName').value) $('cloneVoiceName').value=files.length===1 ? (files[0].name||'My cloned voice') : 'Cloned voice ('+files.length+' samples)'; $('simpleVoiceSaved').textContent='✓ '+files.length+' sample(s) ready'; await saveVoiceClone(); }catch{ toast('Could not prepare that voice sample.'); } };
 $('simpleVoiceTest').onclick=testCloneVoice;
-$('simpleMakeBtn').onclick=()=>{
-  const kind=$('simpleInputKind').value, brief=$('agentBrief').value.trim();
+$('simpleMakeBtn').onclick=async()=>{
+  const form=$('simpleForm') ? $('simpleForm').value : 'auto', kind=$('simpleInputKind').value, brief=$('agentBrief').value.trim();
+  if(form==='business'||form==='ad') $('vtype').value=form==='ad'?'ad':'promo';
+  if(MEDIA_FORMS.includes(form)){
+    await applyVideoForm(form);
+    if(brief) $('topic').value=brief;
+    if(!media) return toast('This form needs your recording or uploaded video/audio first — use the media controls below.');
+    runTask(async()=>{ await prepareScript(); await render(); });
+    return;
+  }
   if(!brief) return toast('Describe your video first.');
   if($('simpleVoiceEngine').value==='clone' && !voiceCloneFile) return toast('Upload up to 3 voice samples, pick saved ones, or choose the AI voice.');
   if(kind==='script'){ setSrcMode('own'); $('ownScript').value=brief; $('topic').value=brief.split(/\n/)[0].slice(0,70)||$('topic').value; }
@@ -684,9 +730,13 @@ $('teleprompterSize').addEventListener('input',()=>{
   const size=$('teleprompterSize').value;
   $('teleprompterText').style.fontSize=size+'px'; $('teleprompterSizeValue').textContent=size;
 });
-const requestedMode=new URLSearchParams(location.search).get('mode');
-setSrcMode(requestedMode==='whiteboard' ? 'media' : localStorage.getItem(KEYS.srcMode)||'ai');
-if(requestedMode==='whiteboard' && !localStorage.getItem('forge:set:mlang')) $('mlang').value='arabic';
+const urlParams=new URLSearchParams(location.search), requestedMode=urlParams.get('mode'), requestedForm=urlParams.get('form');
+if(requestedMode==='whiteboard' && !requestedForm){
+  if(!localStorage.getItem('forge:set:mlang')) $('mlang').value='arabic';
+  applyVideoForm('whiteboard');
+}else setSrcMode(localStorage.getItem(KEYS.srcMode)||'ai');
+if(requestedForm==='auto'){ $('simpleForm').value='auto'; localStorage.setItem('forge:set:simpleForm','auto'); if(['promo','ad'].includes($('vtype').value)) $('vtype').value='explainer'; simpleBody.classList.add('simple'); localStorage.setItem(KEYS.uimode,'simple'); syncModeBtn(); }
+else if(requestedForm && VIDEO_FORM_IDS.includes(requestedForm)) applyVideoForm(requestedForm);
 document.querySelectorAll('.cp').forEach(b=>b.onclick=async()=>{ const el=$(b.dataset.t); try{ await navigator.clipboard.writeText(el.value); toast('Copied'); }catch{ el.select(); toast('Press Ctrl + C'); } });
 
 /* ---------- saved libraries: shared with Settings and the other tools ---------- */
@@ -812,15 +862,17 @@ async function loadVoiceClone(){
   const setSaved=msg=>{ if($('simpleVoiceSaved')) $('simpleVoiceSaved').textContent=msg; if($('advVoiceSaved')) $('advVoiceSaved').textContent=msg; };
   const setName=nm=>{ if($('cloneVoiceName')) $('cloneVoiceName').value=nm; if($('advVoiceName')) $('advVoiceName').value=nm; };
   try{
-    let rec=await storeGet('voices','clone');
-    if(rec && rec.blob){ voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); const nm=rec.name||'My cloned voice'; localStorage.setItem('forge:set:cloneVoiceName',nm); setName(nm); setSaved('✓ Saved: '+nm); syncCloneLabels(); return; }
-    const list=await FL.listVoices().catch(()=>[]), recs=[];
+    const list=(await FL.listVoices().catch(()=>[])).filter(v=>v.id!=='clone'), recs=[];
     for(const v of list.slice(0,3)){ const r=await storeGet('voices',v.id).catch(()=>null); if(r && r.blob) recs.push(r); }
-    if(!recs.length) return;
-    if(recs.length===1){ rec=recs[0]; voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); setSaved('✓ Saved: '+(rec.name||'voice sample')); return; }
-    const files=recs.map(r=>new File([r.blob],r.name||'voice-sample',{ type:r.type||'audio/wav' }));
-    voiceCloneFile=await combineVoiceFiles(files);
-    setSaved('✓ Saved: '+files.length+' voice samples');
+    if(recs.length){
+      if(recs.length===1){ const rec=recs[0]; voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); setSaved('✓ Using Settings sample: '+(rec.name||'voice sample')); return; }
+      const files=recs.map(r=>new File([r.blob],r.name||'voice-sample',{ type:r.type||'audio/wav' }));
+      voiceCloneFile=await combineVoiceFiles(files);
+      setSaved('✓ Using '+files.length+' Settings samples');
+      return;
+    }
+    const rec=await storeGet('voices','clone');
+    if(rec && rec.blob){ voiceCloneFile=new File([rec.blob],rec.name||'voice-sample',{ type:rec.type||'audio/wav' }); const nm=rec.name||'My cloned voice'; localStorage.setItem('forge:set:cloneVoiceName',nm); setName(nm); setSaved('✓ Saved clone: '+nm); syncCloneLabels(); }
   }catch{}
 }
 async function refreshVoicePick(){
@@ -1609,6 +1661,14 @@ function footageRule(){
   return ppl==='none' ? '- The search words must describe footage with NO people: objects, places, screens, nature, city views, buildings.\n'
     : ppl==='nowomen' ? '- The search words must avoid women and people in revealing clothing. Prefer men, hands, objects, places, screens and buildings.\n' : '';
 }
+function typeRules(){
+  const t=$('vtype').value;
+  if(t==='promo'||t==='ad') return '- This is a '+(t==='ad'?'short e-commerce ad':'product/business promo')+': hook with the strongest benefit or problem in the first scene, show the product or offer clearly, give concrete proof or reasons to buy, keep energy modern and direct, and end with a clear call to action (buy, order, visit, message or call). Never invent medical claims, fake urgency or guarantees.\n';
+  if(t==='story') return '- Tell a compact story with a clear beginning, change and ending; keep it human, concrete and easy to follow.\n';
+  if(t==='motivation') return '- Be uplifting and direct: name the struggle, the turn, and the action the viewer should take today.\n';
+  if(t==='list') return '- Structure it as a countdown or numbered list with a strong reason to watch until the end.\n';
+  return '';
+}
 function buildPrompt(){
   const topic=$('topic').value.trim(); if(!topic) throw new Error('type your idea in step 1 first');
   const sec=+$('vlen').value, words=Math.round(sec*2.5), n=Math.max(4,Math.round(sec/6));
@@ -1617,7 +1677,7 @@ function buildPrompt(){
     +'Rules:\n- The first scene is a strong hook that makes people keep watching.\n- Simple, natural spoken English with short sentences. No emojis, no hashtags, no stage directions, no scene labels inside the text.\n'
     +'- Each scene "text" is exactly what the narrator says (1 or 2 sentences, at most 30 words).\n'
     +'- Each scene "search" is 2 to 4 simple English words describing the concrete visual moment of that sentence (who or what, doing what, where), for a stock video site. Examples: "man praying at night", "wallet on the street", "mosque at sunrise", "laptop screen code". No names of people, brands or written text.\n'
-    +footageRule()
+    +footageRule()+typeRules()
     +'- Do not quote Quran verses or hadith word for word. Explain their meaning in your own words instead.\n'
     +'- The last scene is a short call to action (follow, subscribe or share).\n'
     +'Also write a catchy "title" (under 70 characters), a "description" (2 or 3 sentences for social media), 5 to 8 "hashtags" (without the # symbol) and 10 to 15 short YouTube search "tags".';
