@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — CreAItive EDGE</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f17;--panel:#131a26;--line:#2a3548;--text:#eef2f8;--muted:#93a1b8;--accent:#d4af37;--ok:#35c48d;--bad:#ff6b6b}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:radial-gradient(1200px 700px at 20% -10%,rgba(212,175,55,.14),transparent),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+.card{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:22px}.logo{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#d4af37,#8a6d1f);color:#111;font-weight:900;font-size:24px}.brand h1{font-size:22px;margin:0}.brand small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+h2{font-size:17px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px;margin:0 0 18px}
+label{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}
+input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:#0d1420;color:var(--text);font:inherit}
+input:focus{outline:2px solid var(--accent);outline-offset:2px}
+button{width:100%;padding:12px;border:0;border-radius:12px;font:inherit;font-weight:750;cursor:pointer;margin-top:14px}.primary{background:linear-gradient(135deg,#e7c566,#b98a1d);color:#111}.ghost{background:#1c2635;color:var(--text);border:1px solid var(--line)}.danger{background:#2a1b1b;color:#ffb4b4;border:1px solid #5b2a2a}
+button:disabled{opacity:.55;cursor:wait}.row{display:flex;gap:10px}.row button{flex:1}
+.msg{min-height:20px;margin-top:14px;font-size:13px}.err{color:var(--bad)}.ok{color:var(--ok)}.link{background:none;border:0;color:var(--accent);padding:0;font-size:13px;cursor:pointer;text-align:left}
+.who{display:none;text-align:center}.who b{display:block;font-size:18px}.who span{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><div class="logo">CE</div><div><h1>CreAItive EDGE</h1><small>Private tools by Ismail Salih</small></div></div>
+  <div id="signedOut">
+    <h2>Sign in</h2>
+    <p class="muted">Access is limited to approved accounts. Use the email that Ismail approved for you.</p>
+    <form id="loginForm">
+      <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+      <button class="primary" id="loginBtn" type="submit">Sign in</button>
+    </form>
+    <button class="ghost" id="googleBtn" type="button">Continue with Google</button>
+    <button class="link" id="forgotBtn" type="button">Forgot password?</button>
+    <form id="forgotForm" hidden>
+      <label for="forgotEmail">Reset email</label><input id="forgotEmail" type="email" autocomplete="email" required>
+      <button class="ghost" id="forgotSend" type="submit">Send reset link</button>
+      <button class="link" id="forgotBack" type="button">Back to sign in</button>
+    </form>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="who" id="signedIn">
+    <h2>You're signed in</h2>
+    <p class="muted">This browser now has access to the CreAItive EDGE tools.</p>
+    <div class="who"><b id="whoEmail"></b><span id="whoRole"></span></div>
+    <div class="row"><button class="primary" id="continueBtn" type="button">Continue</button><button class="danger" id="logoutBtn" type="button">Sign out</button></div>
+  </div>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const nextRaw=params.get('next')||'/index.html';
+const safeNext=nextRaw.startsWith('/')&&!nextRaw.startsWith('//')?nextRaw:'/index.html';
+const msg=(t,c)=>{const m=$('msg');m.textContent=t;m.className='msg '+(c||'');};
+const busy=(on)=>{['loginBtn','googleBtn','forgotSend','continueBtn','logoutBtn'].forEach(id=>{const b=$(id);if(b)b.disabled=on;});};
+let sb=null,cfg=null;
+function setMsg(t,c){msg(t,c);}
+async function exchange(session){
+  const r=await fetch('/api/auth/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:session.access_token,refresh_token:session.refresh_token||''})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||'This account is not allowed.');
+  return j.user;
+}
+async function enter(user){
+  $('signedOut').hidden=true;$('signedIn').hidden=false;
+  $('whoEmail').textContent=user.email||'';$('whoRole').textContent=(user.role==='admin'?'Admin':'Member')+' · CreAItive EDGE';
+}
+async function checkExisting(){
+  try{const r=await fetch('/api/auth/me',{cache:'no-store'});if(r.ok){const j=await r.json();await enter(j.user);return true;}}catch{}
+  return false;
+}
+async function init(){
+  if(await checkExisting())return;
+  try{
+    const cr=await fetch('/api/auth/config',{cache:'no-store'});cfg=await cr.json();
+    if(!cfg.url||!cfg.anonKey) throw new Error('Auth is not configured yet. Set SUPABASE_URL and SUPABASE_ANON_KEY on Vercel.');
+    const mod=await import('https://esm.sh/@supabase/supabase-js@2');
+    sb=mod.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const {data}=await sb.auth.getSession();
+    if(data&&data.session){const user=await exchange(data.session);location.replace(safeNext);return;}
+  }catch(e){setMsg(e.message||'Could not start sign-in.','err');}
+}
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb)return setMsg('Sign-in is still loading.','err');busy(true);setMsg('','');
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+    if(error)throw error;
+    const user=await exchange(data.session);location.replace(safeNext);
+  }catch(err){setMsg(err.message||'Sign-in failed.','err');busy(false);}
+});
+$('googleBtn').addEventListener('click',async()=>{
+  if(!sb)return setMsg('Sign-in is still loading.','err');busy(true);setMsg('','');
+  try{await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/login.html?next='+encodeURIComponent(safeNext)}});}
+  catch(e){setMsg(e.message||'Google sign-in is not ready yet.','err');busy(false);}
+});
+$('forgotBtn').addEventListener('click',()=>{$('forgotForm').hidden=false;$('forgotEmail').value=$('email').value;});
+$('forgotBack').addEventListener('click',()=>{$('forgotForm').hidden=true;});
+$('forgotForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb)return setMsg('Sign-in is still loading.','err');busy(true);setMsg('','');
+  try{await sb.auth.resetPasswordForEmail($('forgotEmail').value.trim(),{redirectTo:location.origin+'/reset-password.html'});setMsg('If that email is approved, a reset link is on its way.','ok');$('forgotForm').hidden=true;}
+  catch(err){setMsg(err.message||'Could not send reset email.','err');}finally{busy(false);}
+});
+$('continueBtn').addEventListener('click',()=>location.replace(safeNext));
+$('logoutBtn').addEventListener('click',async()=>{busy(true);try{if(sb)await sb.auth.signOut();await fetch('/api/auth/logout',{method:'POST'});}finally{location.reload();}});
+init();
+</script>
+</body>
+</html>
