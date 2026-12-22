@@ -4,7 +4,7 @@ export const config = {
   matcher: ['/((?!api/auth/|login\\.html|reset-password\\.html|favicon\\.ico).*)']
 };
 
-const PUBLIC = [/^\/login\.html$/, /^\/reset-password\.html$/, /^\/api\/auth\//, /^\/favicon\.ico$/];
+const PUBLIC = [/^\/login\.html$/, /^\/reset-password\.html$/, /^\/api\/auth\//, /^\/favicon\.ico$/, /^\/forge-logo\.svg$/];
 const INJECT = '<link rel="stylesheet" href="/forge-mobile.css"><script type="module" src="/forge-cloud.js"></script><script type="module" src="/forge-media.js"></script>';
 
 export default async function middleware(request) {
