@@ -29,9 +29,14 @@ export default async function middleware(request) {
     const res = await fetch(request);
     const ct = res.headers.get('content-type') || '';
     if (ct.includes('text/html')) {
-      return new HTMLRewriter()
-        .on('head', { element(el) { el.prepend(INJECT, { html: true }); } })
-        .transform(res);
+      const html = await res.text();
+      const out = /<head[^>]*>/i.test(html)
+        ? html.replace(/<head[^>]*>/i, m => m + INJECT)
+        : INJECT + html;
+      const headers = new Headers(res.headers);
+      headers.delete('content-length');
+      headers.delete('content-encoding');
+      return new Response(out, { status: res.status, statusText: res.statusText, headers });
     }
     return res;
   }
