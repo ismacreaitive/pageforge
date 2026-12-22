@@ -28,6 +28,8 @@ export default async function middleware(request) {
     return Response.redirect(login.toString(), 302);
   }
   if (path.startsWith('/api/') || request.method !== 'GET') return undefined;
+  const isHtml = path === '/' || /\.x?html?$/i.test(path);
+  if (!isHtml) return undefined;
   const headers = new Headers(request.headers);
   headers.set(INTERNAL_HEADER, secret);
   const res = await fetch(new Request(request.url, { headers }));
