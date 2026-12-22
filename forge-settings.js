@@ -94,9 +94,9 @@ ForgeSettings.KEY_DEFS=KEY_DEFS;
 migrateLegacy();
 
 /* ---------- shared media library (IndexedDB "storyforge") ---------- */
-const DB_NAME='storyforge', DB_VERSION=4;
+const DB_NAME='storyforge', DB_VERSION=5;
 let DBP=null, MIGP=null;
-function idb(){ return DBP||(DBP=new Promise((res,rej)=>{ const r=indexedDB.open(DB_NAME,DB_VERSION); r.onupgradeneeded=()=>{ const db=r.result; for(const st of ['sounds','bgs','bgImages','bgVideos','voices','brolls']) if(!db.objectStoreNames.contains(st)) db.createObjectStore(st,{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
+function idb(){ return DBP||(DBP=new Promise((res,rej)=>{ const r=indexedDB.open(DB_NAME,DB_VERSION); r.onupgradeneeded=()=>{ const db=r.result; for(const st of ['sounds','bgs','bgImages','bgVideos','voices','brolls','results']) if(!db.objectStoreNames.contains(st)) db.createObjectStore(st,{ keyPath:'id' }); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
 function req(p){ return new Promise((res,rej)=>{ p.onsuccess=()=>res(p.result); p.onerror=()=>rej(p.error); }); }
 async function all(store){ const db=await idb(); return req(db.transaction(store).objectStore(store).getAll()); }
 async function get(store,id){ const db=await idb(); return req(db.transaction(store).objectStore(store).get(id)); }
@@ -162,6 +162,11 @@ export const ForgeLibrary={
   async delBroll(id){ await migrate(); await del('brolls',id); },
   async clearBrolls(){ await migrate(); await clear('brolls'); },
 
+  async listResults(){ await migrate(); return (await all('results')).sort((a,b)=>(b.created||0)-(a.created||0)); },
+  async putResult(blob,name,meta,id){ await migrate(); const kind=kindOf(blob)||'video'; const rec={ id:id||newId(), name:name||'result', kind, blob, tool:(meta&&meta.tool)||'', created:Date.now(), size:(blob&&blob.size)||0 }; await put('results',rec); return rec; },
+  async getResult(id){ await migrate(); return get('results',id); },
+  async delResult(id){ await migrate(); await del('results',id); },
+
   url(rec){ return rec && rec.blob ? URL.createObjectURL(rec.blob) : ''; },
   async get(store,id){
     if(store==='sounds') return this.getSound(id);
@@ -170,6 +175,7 @@ export const ForgeLibrary={
     if(store==='bgImages') return get('bgImages',id);
     if(store==='bgVideos') return get('bgVideos',id);
     if(store==='brolls') return get('brolls',id);
+    if(store==='results') return get('results',id);
     return null;
   },
   async list(store){
@@ -179,6 +185,7 @@ export const ForgeLibrary={
     if(store==='brolls') return this.listBrolls();
     if(store==='bgImages') return this.listBgImages();
     if(store==='bgVideos') return this.listBgVideos();
+    if(store==='results') return this.listResults();
     return [];
   },
   async put(store,rec){
@@ -188,6 +195,7 @@ export const ForgeLibrary={
     if(store==='brolls') return this.putBroll(rec.blob||rec,rec,rec.id);
     if(store==='bgImages'){ const file=rec.blob||rec; const out=await this.putBackground(file,rec.name,rec.id); return out; }
     if(store==='bgVideos'){ const file=rec.blob||rec; const out=await this.putBackground(file,rec.name,rec.id); return out; }
+    if(store==='results') return this.putResult(rec.blob||rec,rec.name,rec,rec.id);
     throw new Error('unknown store '+store);
   },
   async del(store,id){
@@ -197,6 +205,7 @@ export const ForgeLibrary={
     if(store==='brolls') return this.delBroll(id);
     if(store==='bgImages') return del('bgImages',id);
     if(store==='bgVideos') return del('bgVideos',id);
+    if(store==='results') return this.delResult(id);
   }
 };
 

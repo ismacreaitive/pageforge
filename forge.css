@@ -6,6 +6,7 @@ body.app{display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;flex-wrap:wrap;text-decoration:none;color:var(--text)}
 .logo{min-width:32px;height:30px;padding:0 6px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+img.logo{padding:0;min-width:0;width:32px;height:30px;object-fit:cover;display:block}
 .brand small{color:var(--muted);font-weight:500}
 .home-link{margin-left:auto;color:var(--muted);font-size:13px;text-decoration:none;white-space:nowrap}
 .home-link:hover{color:var(--text)}

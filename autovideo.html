@@ -3088,6 +3088,7 @@ async function render(){
   const fxLine=fxOn ? 'Voice studio: '+$('fxPreset').selectedOptions[0].textContent+'\n' : '';
   credits=(lines.length ? 'Stock videos provided by Pixabay (https://pixabay.com), Pexels (https://www.pexels.com) and Coverr (https://coverr.co)\n\n'+lines.join('\n')+'\n\n' : '')+(usedBroll ? 'Backgrounds: your saved free clips\n' : '')+(usedOwn && !usedBroll ? 'Backgrounds: your own photos and videos\n' : '')+(usedBuiltin && !PEX ? 'Backgrounds: StoryForge built-in moving backgrounds\n' : '')+(bgName ? 'Background sound: '+bgName+'\n' : '')+voiceLine+fxLine;
   show('doneBox'); Bridge.setResult(resultBlob,resultName);
+  try{ FL.putResult(resultBlob,resultName,{tool:'autovideo'}).catch(()=>{}); }catch{}
   $('renderBtn').textContent='🎬 Render again with my edits';
   setP(1,'Finished · '+fmtTime(total)+' video · '+fmtSize(resultBlob.size));
   const backupName=own.length ? 'your own files' : 'built-in moving backgrounds';

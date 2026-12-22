@@ -5,7 +5,7 @@ export const config = {
 };
 
 const PUBLIC = [/^\/login\.html$/, /^\/reset-password\.html$/, /^\/api\/auth\//, /^\/favicon\.ico$/];
-const INJECT = '<link rel="stylesheet" href="/forge-mobile.css"><script type="module" src="/forge-cloud.js"></script>';
+const INJECT = '<link rel="stylesheet" href="/forge-mobile.css"><script type="module" src="/forge-cloud.js"></script><script type="module" src="/forge-media.js"></script>';
 
 export default async function middleware(request) {
   const url = new URL(request.url);
