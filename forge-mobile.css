@@ -3,11 +3,13 @@
 
 @media (max-width: 860px) {
   html, body { overflow-x: hidden; }
-  img, video, canvas, svg, iframe, embed, object { max-width: 100%; }
+  img, video, canvas, svg, iframe, embed, object { max-width: 100%; height: auto; }
+  .brand img, .brand .logo, header img, header .logo { max-width: 64px; max-height: 64px; width: auto; height: auto; }
   pre, code, table { display: block; max-width: 100%; overflow-x: auto; }
-  input, select, textarea, button { font-size: 16px; }
-  button, [role="button"], input[type="checkbox"], input[type="radio"] { min-height: 38px; }
-  .row, .btnrow, .toolbar, .controls, .btns { flex-wrap: wrap !important; }
+  input, select, textarea { font-size: 16px; }
+  button:not(.mini):not(.link):not(.icon) { min-height: 40px; }
+  input[type="checkbox"], input[type="radio"] { min-height: 0; width: 18px; height: 18px; }
+  .btnrow, .toolbar, .controls, .btns { flex-wrap: wrap !important; }
   .grid, .cards, .cols, .panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)) !important; }
   [class*="modal"], [class*="dialog"], [role="dialog"] { max-width: calc(100vw - 20px) !important; left: 10px !important; right: 10px !important; }
   [class*="sidebar"], [class*="drawer"] { max-width: 88vw !important; }
@@ -18,5 +20,5 @@
   body { font-size: 15px; }
   h1 { font-size: 1.35rem; }
   h2 { font-size: 1.15rem; }
-  .row > *, .btnrow > * { flex: 1 1 auto; }
+  .btnrow > *, .controls > *, .toolbar > * { flex: 1 1 auto; }
 }
