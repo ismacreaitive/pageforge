@@ -374,7 +374,7 @@ $('txtBtn').onclick=()=>{ saveText(segs.map(s=>s.text.trim()).join('\n')+'\n', b
 /* ---------- burn captions into the video ---------- */
 $('burnBtn').onclick=async()=>{
   if(!file || fileKind!=='video' || busy || !segs.length) return;
-  if(!('VideoEncoder' in window)){ show('note'); return showNote('Burning captions needs Google Chrome or Microsoft Edge on a computer. You can still download the .srt file.'); }
+  if(!('VideoEncoder' in window)){ show('note'); return showNote('Burning captions needs Chrome, Edge or Android Chrome — not supported on iPhone/iPad. You can still download the .srt file.'); }
   video.pause(); cancelled=false; setBusy(true);
   hide('note'); hide('doneBox'); show('prog'); setP(0,'Loading the video engine…');
   try{

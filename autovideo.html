@@ -120,6 +120,7 @@ body.simple .scenes,body.simple .clips,body.simple .s-search{display:none!import
     </select></div>
     <textarea id="agentBrief" rows="4" placeholder="Tell me the idea or paste your script. The tool writes the prompt, finds footage, chooses the voice and captions, then makes the video."></textarea>
     <div class="row"><button class="primary big" id="simpleMakeBtn" type="button">✨ Make my video</button></div>
+    <div class="ptext hidden" id="mobileRenderHint" style="margin-top:8px">📱 You're on a phone — making videos is heavy here and can take a long time or stop early. Keep this page open with the screen on; a computer is much faster.</div>
     <details>
       <summary class="ptext" style="cursor:pointer;margin:0">Optional setup (Pixabay key, my voice clone, folder backup)</summary>
       <div class="stack" style="gap:8px;margin-top:8px">
@@ -652,6 +653,7 @@ $('simpleMakeBtn').onclick=async()=>{
   if(simple) runTask(async()=>{ await prepareScript(); await render(); });
   else toast('Idea loaded into the controls below — set script, footage, voice and captions, then click “Make my video” when ready.');
 };
+if(matchMedia('(pointer:coarse)').matches || innerWidth<900) $('mobileRenderHint').classList.remove('hidden');
 $('speed').oninput=()=>$('speedVal').textContent=(+$('speed').value).toFixed(2)+'×';
 function setSrcMode(m){
   if(m!=='media') closeTeleprompter();
@@ -2691,7 +2693,7 @@ function setBusy(on){
 }
 $('cancelBtn').onclick=async()=>{ cancelled=true; $('ptext').textContent='Stopping…'; if(out){ try{ await out.cancel(); }catch{} } };
 async function render(){
-  if(!('VideoEncoder' in window)) throw new Error('making videos needs Google Chrome or Microsoft Edge on a computer');
+  if(!('VideoEncoder' in window)) throw new Error(/iPad|iPhone|iPod/.test(navigator.userAgent) ? 'making videos is not supported on iPhone/iPad yet — use a computer with Chrome or Edge, or an Android phone with Chrome' : 'making videos needs Google Chrome, Edge or Android Chrome');
   if(!scenes.length) throw new Error('there are no scenes yet');
   const md=srcMode==='media', vsrcMode=(srcMode==='media' && $('keepPic')?.checked) ? 'builtin' : $('vidSrc').value, hasStock=!!($('xkey').value.trim() || $('pkey').value.trim());
   if(md){

@@ -413,7 +413,7 @@ $('previewBtn').onclick=async()=>{
   finally{ setBusy(false); }
 };
 async function runVideo(){
-  if(!('VideoEncoder' in window)) throw new Error('video upscaling needs Google Chrome or Microsoft Edge on a computer');
+  if(!('VideoEncoder' in window)) throw new Error('video upscaling needs Chrome, Edge or Android Chrome — not supported on iPhone/iPad');
   const o=opts();
   if(o.engine==='ai-max') throw new Error('"Maximum detail" is for photos only. Choose "AI upscale: fast" for videos');
   const MB=await loadMB(), sw=video.videoWidth, sh=video.videoHeight, { W, H }=targetDims(sw,sh);

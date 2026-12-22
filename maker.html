@@ -267,7 +267,7 @@ $('cancelBtn').onclick=()=>{ cancelled=true; $('ptext').textContent='Cancelling�
 
 $('makeBtn').onclick=async()=>{
   if(!slides.length || busy) return;
-  if(!('VideoEncoder' in window)) return showNote('Creating videos needs Google Chrome or Microsoft Edge on a computer.');
+  if(!('VideoEncoder' in window)) return showNote('Creating videos needs Chrome, Edge or Android Chrome — not supported on iPhone/iPad.');
   stopPreview(); cancelled=false; setBusy(true);
   hide('note'); hide('doneBox'); show('prog'); setP(0,'Loading the video engine…');
   let output=null;

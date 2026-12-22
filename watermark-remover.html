@@ -125,7 +125,7 @@ const isActive=(b,t)=>t>=(b.from||0)-0.001 && (b.to==null || t<=b.to+0.001);
 const lum=(d,i)=>(d[i*4]*2+d[i*4+1]*5+d[i*4+2])/8;
 async function keepAwake(on){ try{ if(on && 'wakeLock' in navigator) wakeLock=await navigator.wakeLock.request('screen'); else if(!on && wakeLock){ await wakeLock.release(); wakeLock=null; } }catch{} }
 window.addEventListener('beforeunload',e=>{ if(busy){ e.preventDefault(); e.returnValue=''; } });
-if(!('VideoEncoder' in window)) showNote('This browser cannot process video. Please open this page in Google Chrome or Microsoft Edge on a computer.');
+if(!('VideoEncoder' in window)) showNote('This browser cannot process video. Please open this page in Chrome, Edge or Android Chrome — not supported on iPhone/iPad.');
 const settings=()=>({ engine:$('engine').value, steady:+$('steady').value/100, edge:+$('edge').value, grain:$('grain').checked });
 
 /* ---------- classic methods (kept as options) ---------- */
@@ -593,7 +593,7 @@ $('runBtn').onclick=async()=>{
     }
   }catch(err){
     const c=err && (err.name==='AbortError' || err.name==='ConversionCanceledError' || /cancel/i.test(err.message||''));
-    showNote(c ? 'Cancelled.' : 'Something went wrong: '+(err.message||err)+'. Use Chrome or Edge on a computer, or try a shorter clip first.');
+    showNote(c ? 'Cancelled.' : 'Something went wrong: '+(err.message||err)+'. Use Chrome, Edge or Android Chrome, or try a shorter clip first.');
     if(writable){ try{ await writable.abort(); }catch{} }
     hide('progressBox');
   }finally{ conv=null; setBusy(false); }

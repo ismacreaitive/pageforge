@@ -415,7 +415,7 @@ async function brollFrame(s,W,H,lt){
 
 $('renderBtn').onclick=async()=>{
   if(!file || busy) return;
-  if(!('VideoEncoder' in window)) return showNote('Rendering needs Google Chrome or Microsoft Edge on a computer.');
+  if(!('VideoEncoder' in window)) return showNote('Rendering needs Chrome, Edge or Android Chrome — not supported on iPhone/iPad.');
   const list=moments.filter(m=>m.on && m.results && m.pick>=0 && m.results[m.pick])
     .map(m=>({ start:Math.max(0,m.start), end:Math.min(video.duration,m.start+m.len), v:m.results[m.pick] })).sort((a,b)=>a.start-b.start);
   for(let i=1;i<list.length;i++) if(list[i].start<list[i-1].end) list[i].start=list[i-1].end;

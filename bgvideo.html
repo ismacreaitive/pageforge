@@ -339,7 +339,7 @@ function setBusy(on){
 $('cancelBtn').onclick=async()=>{ cancelled=true; $('ptext').textContent='Stopping…'; if(conv){ try{ await conv.cancel(); }catch{} } };
 $('runBtn').onclick=async()=>{
   if(!file || busy) return;
-  if(!('VideoEncoder' in window)) return showNote('This needs Google Chrome or Microsoft Edge on a computer.');
+  if(!('VideoEncoder' in window)) return showNote('This needs Chrome, Edge or Android Chrome — not supported on iPhone/iPad.');
   if(bgMode==='photo' && !bgBmp) return showNote('Choose a background photo first, or pick another background.');
   if(bgMode==='video' && !bgVidFile) return showNote('Choose a background video first, or pick another background.');
   if(zEdit) $('zoneEditBtn').click();
