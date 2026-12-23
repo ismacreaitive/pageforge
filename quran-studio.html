@@ -78,6 +78,10 @@
 :root[data-theme="light"] .note.ok{background:#e9f7ef;color:#176743;border-color:#b9dfc8}
 @media(max-width:900px){#lookAssistant #lookStatus{max-width:calc(100% - 165px)}}
 @media(max-width:860px){.stage{padding:10px}.stage>#view{max-height:calc(100vh - 120px)}}
+#pvFsX{position:fixed;top:12px;right:12px;z-index:300;width:46px;height:46px;border-radius:50%;font-size:20px;font-weight:800;background:rgba(8,10,16,.7);color:#fff;border:1px solid rgba(255,255,255,.3);cursor:pointer;display:grid;place-items:center}
+body.pvfs{overflow:hidden}
+body.pvfs .stage{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;background:#000;padding:0}
+body.pvfs .stage>#view{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
 </style>
 </head>
 <body class="app">
@@ -321,6 +325,7 @@
 </section>
 </main>
 <div class="toast" id="toast"></div>
+<button id="pvFsX" class="hidden" title="Close fullscreen preview">✕</button>
 
 <script type="module">
 import './forge-settings.js';
@@ -3613,9 +3618,10 @@ async function startPreview(from,rate,until){
     loop();
   }finally{ previewPending=false; }
 }
+function setPvFs(on){ document.body.classList.toggle('pvfs',!!on); $('pvFsX').classList.toggle('hidden',!on); }
 function stopPreview(){
   previewToken++;
-  const pv=S.pv; if(!pv) return; S.pv=null;
+  const pv=S.pv; setPvFs(false); if(!pv) return; S.pv=null;
   cancelAnimationFrame(pv.raf); try{ pv.src.onended=null; pv.src.stop(); }catch{} try{ pv.ac.close(); }catch{}
   const v=$('vid'); try{ v.pause(); v.playbackRate=1; }catch{}
   for(const it of [...S.items,S.bgItem]) if(it && it.el){ try{ it.el.pause(); }catch{} }
@@ -3632,8 +3638,9 @@ $('playBtn').onclick=()=>{
     until=S.Bn[b+1]+(b===S.units.length-1 ? 1.5 : 0.4);
   }
   const btn=$('playBtn'); btn.disabled=true;
-  startPreview(from,1,until).catch(e=>{ console.error(e); toast('Could not preview your recitation: '+e.message); }).finally(()=>{ btn.disabled=false; });
+  startPreview(from,1,until).then(()=>setPvFs(true)).catch(e=>{ console.error(e); toast('Could not preview your recitation: '+e.message); }).finally(()=>{ btn.disabled=false; });
 };
+$('pvFsX').onclick=()=>stopPreview();
 let lastHl=-1;
 function highlightUnit(t){ if(!S.units.length || !S.Bn) return; const i=unitAt(t); if(i===lastHl) return; lastHl=i; document.querySelectorAll('#unitList .unit').forEach(el=>el.classList.toggle('on',+el.dataset.i===i)); }
 
