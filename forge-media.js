@@ -27,7 +27,7 @@ function extFor(rec) {
   const m = n.match(/\.([a-z0-9]{2,5})$/i);
   return m ? m[1].toLowerCase() : (rec.kind === 'video' ? 'mp4' : rec.kind === 'image' ? 'png' : 'bin');
 }
-function pathFor(store, rec) { return 'media/' + store + '/' + rec.id + '.' + extFor(rec); }
+function pathFor(store, rec) { return S.uid + '/media/' + store + '/' + rec.id + '.' + extFor(rec); }
 
 async function getManifest() {
   try {
@@ -104,7 +104,7 @@ async function syncOnce() {
     for (const path of Object.keys(manifest)) {
       if (localKeys.has(path)) continue;
       const entry = manifest[path];
-      const store = entry.store || (path.split('/')[1] || '');
+      const store = entry.store || path.split('/').slice(-2)[0] || '';
       if (!STORES.includes(store)) continue;
       try {
         await downloadOne(store, { ...entry, path });

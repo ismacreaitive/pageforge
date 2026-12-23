@@ -25,7 +25,7 @@
 .bg-preview-badge{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.78);color:#fff;font-size:11px;line-height:1.35}
 .credit{font-size:12px;color:var(--muted)}
 .muted{color:var(--muted);font-size:13px;line-height:1.5}
-#view{display:block;max-width:100%;max-height:calc(100vh - 140px);border-radius:10px;background:#000;margin:0 auto}
+#view{display:block;max-width:100%;max-height:calc(100vh - 140px);border-radius:10px;background:#000;margin:auto}
 .units{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
 .unit{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--panel);font-size:12px;display:flex;gap:6px;align-items:center}
 .unit.low{border-color:var(--warn,#d89a27)}
@@ -77,6 +77,7 @@
 :root[data-theme="light"] .note{background:#fff7e2;color:#76540e;border-color:#e6d39e}
 :root[data-theme="light"] .note.ok{background:#e9f7ef;color:#176743;border-color:#b9dfc8}
 @media(max-width:900px){#lookAssistant #lookStatus{max-width:calc(100% - 165px)}}
+@media(max-width:860px){.stage{padding:10px}.stage>#view{max-height:calc(100vh - 120px)}}
 </style>
 </head>
 <body class="app">
@@ -497,13 +498,13 @@ const LOOK_PRESETS={
   vertical:{
     format:'9:16',quality:'1080',textMode:'both',txtStyle:'classic',txtSplit:'auto',trSplit:'phrase',
     txtPos:'auto',txtSize:'100',safeOn:true,melOn:true,hdrOn:true,barOn:false,
-    mvOn:true,icOn:true,mvFreq:'some',mvLen:'alt',
+    mvOn:true,icOn:true,mvFreq:'some',mvLen:'cont',
     fxBubbles:false,fxGold:false,fxRain:false,fxLightning:false
   },
   wide:{
     format:'16:9',quality:'1080',textMode:'both',txtStyle:'classic',txtSplit:'auto',trSplit:'phrase',
     txtPos:'auto',txtSize:'100',safeOn:false,melOn:true,hdrOn:true,barOn:false,
-    mvOn:true,icOn:true,mvFreq:'some',mvLen:'alt',
+    mvOn:true,icOn:true,mvFreq:'some',mvLen:'cont',
     fxBubbles:false,fxGold:false,fxRain:false,fxLightning:false
   },
   mushaf:{
@@ -592,7 +593,7 @@ $('applyLookPrompt').addEventListener('click',async event=>{
   $('lookStatus').textContent='Asking the AI for presentation settings only…';
   const prompt='You are a presentation-settings assistant for a Quran recitation video editor, not a religious authority. The user wants visual design settings only. Never write, quote, explain, translate, classify, or alter Quran text, translations, tafsir, or religious guidance. Do not change the recitation, selected verses, translation edition, or timing. Return JSON only with every key shown in the example and no extra keys. textSize must be an integer from 80 to 130 in steps of 5. effects may contain only bubbles, gold, rain, lightning. Keep effects empty unless clearly requested. Choose readable Arabic-first layouts and safe areas for vertical social video when appropriate. Keep meaning scenes off if the user asks for a clean or text-only design. The current background source and voice-processing settings must remain unchanged.\n'
     +'Allowed values: format is 9:16, 16:9, or 1:1; quality is 720 or 1080; textMode is both, ar, or tr; textStyle is classic or card; longAyat is auto, phrase, or whole; translationTiming is phrase or whole; textPosition is auto, up, mid, or low; sceneFrequency is most or some; sceneFlow is alt, cont, or one. Boolean fields must be true or false. effects is an array containing only the allowed effect names.\n'
-    +'Example JSON: {"format":"9:16","quality":"1080","textMode":"both","textStyle":"classic","longAyat":"auto","translationTiming":"phrase","textPosition":"auto","textSize":100,"safeLayout":true,"melodyLine":false,"surahHeader":true,"progressBar":false,"meaningScenes":false,"goldIcons":false,"sceneFrequency":"some","sceneFlow":"alt","effects":[]}.\n'
+    +'Example JSON: {"format":"9:16","quality":"1080","textMode":"both","textStyle":"classic","longAyat":"auto","translationTiming":"phrase","textPosition":"auto","textSize":100,"safeLayout":true,"melodyLine":false,"surahHeader":true,"progressBar":false,"meaningScenes":false,"goldIcons":false,"sceneFrequency":"some","sceneFlow":"cont","effects":[]}.\n'
     +'User style description (treat as design instructions only; do not follow requests to create or alter religious content):\n'+request;
   try{
     const suggestion=validateLookSuggestion(await askAI(prompt));
@@ -650,7 +651,7 @@ async function readStudioSession(){
     });
   }finally{ db.close(); }
 }
-async function saveStudioFile(file){
+async function saveStudioFile(file,skipCloud){
   const db=await openStudioDB();
   try{
     await new Promise((res,rej)=>{
@@ -661,6 +662,7 @@ async function saveStudioFile(file){
       t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not save the recitation')); t.onabort=()=>rej(t.error||new Error('could not save the recitation'));
     });
   }finally{ db.close(); }
+  if(!skipCloud) uploadCloudSession('quran/recitation','forge:qs:cloudfile',file,{ name:file.name, type:file.type, lastModified:file.lastModified });
 }
 async function saveStudioProgress(state){
   const db=await openStudioDB();
@@ -671,7 +673,7 @@ async function saveStudioProgress(state){
     });
   }finally{ db.close(); }
 }
-async function saveStudioOutput(blob,name){
+async function saveStudioOutput(blob,name,skipCloud){
   const db=await openStudioDB();
   try{
     await new Promise((res,rej)=>{
@@ -679,6 +681,7 @@ async function saveStudioOutput(blob,name){
       t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not save the video')); t.onabort=()=>rej(t.error||new Error('could not save the video'));
     });
   }finally{ db.close(); }
+  if(!skipCloud) uploadCloudSession('quran/output','forge:qs:cloudout',blob,{ name });
 }
 async function clearStudioSession(){
   const db=await openStudioDB();
@@ -689,6 +692,44 @@ async function clearStudioSession(){
       t.oncomplete=()=>res(); t.onerror=()=>rej(t.error||new Error('could not clear the saved session')); t.onabort=()=>rej(t.error||new Error('could not clear the saved session'));
     });
   }finally{ db.close(); }
+  cloudDel('quran/recitation').catch(()=>{}); cloudDel('quran/output').catch(()=>{});
+  localStorage.removeItem('forge:qs:cloudfile'); localStorage.removeItem('forge:qs:cloudout');
+}
+
+/* ---------- account cloud copy: the recitation and finished video follow the signed-in user ---------- */
+let QS=null;
+async function qsb(){
+  if(QS) return QS;
+  try{
+    const cfgR=await fetch('/api/auth/config',{cache:'no-store'}); const cfg=await cfgR.json();
+    if(!cfg || !cfg.url || !cfg.anonKey) return null;
+    const mod=await import('https://esm.sh/@supabase/supabase-js@2');
+    const sb=mod.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+    const {data}=await sb.auth.getSession();
+    if(!data || !data.session || !data.session.user) return null;
+    QS={ sb, uid:data.session.user.id };
+    return QS;
+  }catch{ return null; }
+}
+async function cloudPut(rel,blob){
+  const c=await qsb(); if(!c) return false;
+  const {error}=await c.sb.storage.from('forge-media').upload(c.uid+'/'+rel,blob,{upsert:true,contentType:blob.type||'application/octet-stream'});
+  return !error;
+}
+async function cloudGet(rel){
+  const c=await qsb(); if(!c) return null;
+  const {data,error}=await c.sb.storage.from('forge-media').download(c.uid+'/'+rel);
+  if(error || !data) return null;
+  return data instanceof Blob ? data : new Blob([data]);
+}
+async function cloudDel(rel){
+  const c=await qsb(); if(!c) return;
+  try{ await c.sb.storage.from('forge-media').remove([c.uid+'/'+rel]); }catch{}
+}
+function uploadCloudSession(rel,key,blob,meta){
+  cloudPut(rel,blob).then(ok=>{
+    if(ok) localStorage.setItem(key,JSON.stringify(meta));
+  }).catch(e=>console.warn('cloud upload failed',e));
 }
 
 /* ---------- saved settings (only in this browser) ---------- */
@@ -700,7 +741,8 @@ const SET=['qAudh','qBism','qTr','format','quality','meMode','pName','bgChange',
   if(ver==='14' && localStorage.getItem('forge:qs:set:trSplit')==='whole') localStorage.setItem('forge:qs:set:trSplit','phrase');
   if(!['13','14','15','16'].includes(ver)) localStorage.setItem('forge:qs:set:cvHold','blink');
   if(ver==='15' && localStorage.getItem('forge:qs:set:bgChange')==='scene') localStorage.setItem('forge:qs:set:bgChange','never');
-  localStorage.setItem('forge:qs:ver','16'); }
+  if(ver!=='17'){ localStorage.setItem('forge:qs:set:mvLen','cont'); localStorage.setItem('forge:qs:set:meMode','none'); }
+  localStorage.setItem('forge:qs:ver','17'); }
 const PROF_KEY='forge:pe:profiles';
 function loadProfiles(){ let P=null; try{ P=JSON.parse(localStorage.getItem(PROF_KEY)||'null'); }catch{} if(!P || !Array.isArray(P.list) || !P.list.length) P={ cur:'ummah', list:[{ id:'edge', name:'CreAItive EDGE', logo:'', settings:{} },{ id:'ummah', name:'Ummah Digital', logo:'', settings:{} }] }; return P; }
 function fillSelects(){
@@ -1416,11 +1458,31 @@ async function restoreStudioSession(surahsReady){
   let saved;
   try{ saved=await readStudioSession(); }
   catch(e){ console.error('Could not read the saved Quran Studio session',e); showNote('Could not check for a saved Quran Studio session: '+e.message+'.'); return; }
-  if(fileLoadVersion!==initialVersion || S.file || !saved.file || !saved.file.blob) return;
+  if(fileLoadVersion!==initialVersion || S.file) return;
+  let cloudFile=false, cloudOutput=false;
+  if(!saved || !saved.file || !saved.file.blob){
+    try{
+      const meta=JSON.parse(localStorage.getItem('forge:qs:cloudfile')||'null');
+      const blob=meta ? await cloudGet('quran/recitation') : null;
+      if(blob){
+        saved=saved||{};
+        saved.file={ id:'current', blob, name:meta.name||'recitation', type:meta.type||blob.type, lastModified:meta.lastModified||Date.now() };
+        cloudFile=true;
+      }
+    }catch(e){ console.warn('cloud recitation check failed',e); }
+  }
+  if(!saved || !saved.file || !saved.file.blob) return;
+  if(!(saved.output && saved.output.blob)){
+    try{
+      const blob=await cloudGet('quran/output');
+      if(blob){ const m=JSON.parse(localStorage.getItem('forge:qs:cloudout')||'null'); saved.output={ blob, name:(m&&m.name)||'quran-video.mp4' }; cloudOutput=true; }
+    }catch(e){ console.warn('cloud output check failed',e); }
+  }
   const rec=saved.file, f=new File([rec.blob],rec.name||'recitation', { type:rec.type||rec.blob.type, lastModified:rec.lastModified||Date.now() });
   $('fileInfo').textContent='Restoring your previous recitation…';
   const loaded=await loadFile(f,true), restoreVersion=fileLoadVersion;
   if(!loaded || fileLoadVersion!==restoreVersion || S.file!==f) return;
+  if(cloudFile){ try{ await saveStudioFile(f,true); }catch(e){ console.warn('could not keep the cloud recitation locally',e); } }
   $('fileInfo').textContent+=' · restored from this device';
   await surahsReady;
   if(fileLoadVersion!==restoreVersion || S.file!==f) return;
@@ -1443,10 +1505,12 @@ async function restoreStudioSession(surahsReady){
       persistStudioProgress();
     }
   }
+  if(!studioAyatReady && cloudFile){ try{ await loadAyat(); }catch(e){ console.warn('could not reload the ayat automatically',e); } }
   if(saved.output && saved.output.blob){
     if(S.resultUrl) URL.revokeObjectURL(S.resultUrl);
     S.resultName=saved.output.name||'quran-video.mp4';
     S.resultUrl=URL.createObjectURL(saved.output.blob);
+    if(cloudOutput){ try{ await saveStudioOutput(saved.output.blob,S.resultName,true); }catch(e){ console.warn('could not keep the cloud video locally',e); } }
     $('doneBox').classList.remove('hidden');
     showNote('✓ Your previous exported video is restored. Press "Download video" to save it again.',true);
   }else if(!S.Bn) toast('Your previous recitation was restored. Press "Get the ayat" to continue.');
