@@ -2774,7 +2774,7 @@ $('mvList').addEventListener('click',e=>{
     if(!sl.scene) return toast('Choose a scene first');
     if(sl.item){ freeItem(sl.item); sl.item=null; } loadOne(i,k,S.visTok);
   }
-  if(b.dataset.a==='see' && S.Bn) startPreview(Math.max(0,S.Bn[i]-0.3));
+  if(b.dataset.a==='see' && S.Bn) startPreview(Math.max(0,S.Bn[i]-0.3),1,null,true);
 });
 ['mvOn','icOn','mvLen','mvMe'].forEach(id=>$(id).addEventListener('change',()=>{ if(id==='mvOn' && $('mvOn').checked && S.vis.some(v=>v && v.scenes.some(sl=>sl.scene && !sl.item))) fetchAllMedia(); staleCovers(); redraw(); }));
 $('mvSrc').addEventListener('change',async()=>{
@@ -3595,7 +3595,7 @@ $('vid').addEventListener('seeked',()=>{ if(!S.pv) drawPreview(S.lastT); });
 $('vid').addEventListener('loadeddata',()=>{ if(!S.pv) seekStatic(S.lastT); });
 function pvTime(){ const pv=S.pv; return pv ? pv.from+Math.max(0,pv.ac.currentTime-pv.t0)*pv.rate : S.lastT; }
 function playBgMedia(){ for(const it of [...S.items,S.bgItem]) if(it && it.el){ try{ it.el.play().catch(()=>{}); }catch{} } }
-async function startPreview(from,rate,until){
+async function startPreview(from,rate,until,fs){
   if(previewPending){ toast('Your preview is still preparing'); return; }
   stopPreview();
   const token=++previewToken;
@@ -3614,6 +3614,7 @@ async function startPreview(from,rate,until){
     const v=$('vid'); if(S.isVideo){ try{ v.playbackRate=rate; v.currentTime=from; v.play().catch(()=>{}); }catch{} }
     playBgMedia();
     $('playBtn').textContent='⏹ Stop preview';
+    if(fs) setPvFs(true);
     const loop=()=>{ if(S.pv!==pv) return; const t=pvTime(); if(t>=pv.range.r1){ stopPreview(); return; } S.lastT=t; if(S.isVideo && !v.paused && Math.abs(v.currentTime-t)>0.3){ try{ v.currentTime=t; }catch{} } drawPreview(t); highlightUnit(t); pv.raf=requestAnimationFrame(loop); };
     loop();
   }finally{ previewPending=false; }
@@ -3638,7 +3639,7 @@ $('playBtn').onclick=()=>{
     until=S.Bn[b+1]+(b===S.units.length-1 ? 1.5 : 0.4);
   }
   const btn=$('playBtn'); btn.disabled=true;
-  startPreview(from,1,until).then(()=>setPvFs(true)).catch(e=>{ console.error(e); toast('Could not preview your recitation: '+e.message); }).finally(()=>{ btn.disabled=false; });
+  startPreview(from,1,until,true).catch(e=>{ console.error(e); toast('Could not preview your recitation: '+e.message); }).finally(()=>{ btn.disabled=false; });
 };
 $('pvFsX').onclick=()=>stopPreview();
 let lastHl=-1;
@@ -3660,7 +3661,7 @@ function renderUnits(){
 $('unitList').addEventListener('click',e=>{
   const b=e.target.closest('button'), row=e.target.closest('.unit'); if(!b || !row) return;
   const i=+row.dataset.i, act=b.dataset.a, B=S.Bn;
-  if(act==='play') return startPreview(Math.max(0,B[i]-0.3));
+  if(act==='play') return startPreview(Math.max(0,B[i]-0.3),1,null,true);
   if(act==='words') return startTap('words',i);
   if(act==='early' || act==='late'){
     const nb=B.slice(); nb[i]=clamp(nb[i]+(act==='early' ? -0.15 : 0.15),nb[i-1]+0.3,nb[i+1]-0.3);
