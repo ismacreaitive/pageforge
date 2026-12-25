@@ -857,12 +857,15 @@ for(const id of ['tSource','tCat','shape','mPart','mBubbles','mGlow']) $(id).add
 function baseName(){ const d=new Date(),p=n=>String(n).padStart(2,'0'); return 'quiz-'+questions.length+'q-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes()); }
 function dl(file){ const u=URL.createObjectURL(file),a=document.createElement('a'); a.href=u; a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),8000); }
 $('pngBtn').onclick=()=>{ if(!cv) return; cv.toBlob(b=>{ if(!b){ toast('Could not make the picture.'); return; } pngBlob=b; blob=null; showAfter('image'); },'image/png'); };
-function pickType(){ const t=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm']; return t.find(x=>window.MediaRecorder && MediaRecorder.isTypeSupported(x))||''; }
+function pickType(){ const t=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm']; return t.find(x=>window.MediaRecorder && MediaRecorder.isTypeSupported(x))||''; }
 async function startRec(){
   if(!cv){ toast('The card is not ready.'); return; }
   if(!window.MediaRecorder){ toast('This browser cannot record. Use Google Chrome.'); return; }
   let stream; try{ stream=cv.captureStream(30); }catch{ toast('This browser cannot record the card.'); return; }
   ensureAudio();
+  if(mixDest){ try{ masterGain.disconnect(mixDest); }catch(e){} }
+  mixDest=actx.createMediaStreamDestination();
+  masterGain.connect(mixDest);
   if($('mic').checked){
     try{ micStream=await navigator.mediaDevices.getUserMedia({audio:true});
       micSrcNode=actx.createMediaStreamSource(micStream); micSrcNode.connect(mixDest);

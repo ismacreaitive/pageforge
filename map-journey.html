@@ -433,7 +433,7 @@ function beginJourney(){
 function nudge(){ if(titleHolding){ beginJourney(); return; } if(!running){ startRun(); return; } const fi=Math.floor(curIdx); const np=places.find(p=>p.wi>fi); curIdx=np?np.wi+0.05:wordCount; }
 
 /* ---------- recording — captures the composited output canvas (map + hook text) ---------- */
-function pickType(){ const t=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm']; return t.find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x))||''; }
+function pickType(){ const t=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm']; return t.find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x))||''; }
 async function startRec(){
   if(!mapReady){ toast('The map is still loading…'); return; }
   if(!places.length){ toast('No places found — put each place in [brackets] in your script.',5000); return; }

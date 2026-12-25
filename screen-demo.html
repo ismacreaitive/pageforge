@@ -420,7 +420,7 @@ let audioCtx=null, ambientGain=null, mediaStreamDest=null, padOscillators=[], up
 function ensureAmbientGraph(){
   if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   if(!ambientGain){ ambientGain=audioCtx.createGain(); ambientGain.gain.value=0.6; ambientGain.connect(audioCtx.destination); }
-  if(!mediaStreamDest){ mediaStreamDest=audioCtx.createMediaStreamDestination(); ambientGain.connect(mediaStreamDest); }
+
 }
 function stopAmbient(){
   padOscillators.forEach(o=>{ try{o.stop();}catch(err){} });
@@ -779,15 +779,19 @@ $('recBtn').onclick=()=>{
   if(mr && mr.state==='recording'){ mr.stop(); $('recBtn').classList.remove('on'); $('recBtn').textContent='REC'; return; }
   ensureAmbientGraph();
   startTs=null; lastTransKey='';
-  const vStream=cv.captureStream(30);
+    if(mediaStreamDest){ try{ ambientGain.disconnect(mediaStreamDest); }catch(e){} }
+  mediaStreamDest=audioCtx.createMediaStreamDestination();
+  ambientGain.connect(mediaStreamDest);
+  if(audioCtx.state==='suspended') audioCtx.resume();
+const vStream=cv.captureStream(30);
   const tracks=[...vStream.getVideoTracks()];
   if(mediaStreamDest) tracks.push(...mediaStreamDest.stream.getAudioTracks());
   const combined=new MediaStream(tracks);
-  const recorderType=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const recorderType=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   mr=new MediaRecorder(combined,recorderType?{mimeType:recorderType}:{});
   chunks=[];
   mr.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
-  mr.onstop=()=>{ blob=new Blob(chunks,{type:mr.mimeType}); pngBlob=null; showAfter('video'); };
+  mr.onstop=()=>{ blob=new Blob(chunks,{type:mr.mimeType}); pngBlob=null; mediaStreamDest=null; showAfter('video'); };
   mr.start(300);
   $('recBtn').classList.add('on'); $('recBtn').textContent='■';
 };

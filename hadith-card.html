@@ -593,7 +593,7 @@ $('pngBtn').onclick=()=>{
   if(!cv) return;
   cv.toBlob(b=>{ if(!b){ toast('Could not make the picture.'); return; } pngBlob=b; blob=null; showAfter('image'); },'image/png');
 };
-function pickType(){ const t=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm']; return t.find(x=>window.MediaRecorder && MediaRecorder.isTypeSupported(x))||''; }
+function pickType(){ const t=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm']; return t.find(x=>window.MediaRecorder && MediaRecorder.isTypeSupported(x))||''; }
 async function startRec(){
   if(!cv){ toast('The card is not ready.'); return; }
   if(!window.MediaRecorder){ toast('This browser cannot record. Use Google Chrome.'); return; }
