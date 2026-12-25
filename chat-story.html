@@ -145,6 +145,10 @@ Ahmad: > "The first thing a person will be asked about on the Day of Judgment is
         <option value="bell">🔔 WhatsApp-style bell</option>
         <option value="pop">💬 Soft pop</option>
         <option value="click">⌨ Keyboard click</option>
+        <option value="ding">🎐 Soft chime</option>
+        <option value="marimba">🎵 Message marimba</option>
+        <option value="whoosh">💨 Send whoosh</option>
+        <option value="type">⌨️ Typing clatter</option>
         <option value="none">🔇 Silent</option>
       </select>
     </div>
@@ -181,6 +185,7 @@ function bindPills(id,key){
   box.addEventListener('click',e=>{ const p=e.target.closest('.p'); if(!p) return;
     [...box.children].forEach(c=>c.classList.remove('on')); p.classList.add('on');
     settings[key]=p.dataset.v;
+    try{ localStorage.setItem('sf_chat:'+key,p.dataset.v); }catch{}
   });
 }
 bindPills('theme','theme');
@@ -253,17 +258,39 @@ addMic('script','scriptMicBtn');
 
 /* ===== avatars ===== */
 let leftAvatarImg=null, rightAvatarImg=null;
+function avatarDataURL(f,cb){
+  const img=new Image();
+  img.onload=()=>{
+    const s=Math.min(1,320/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*s)); c.height=Math.max(1,Math.round(img.height*s));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(img.src);
+    cb(c.toDataURL('image/jpeg',0.85));
+  };
+  img.src=URL.createObjectURL(f);
+}
 function bindAvatar(inputId, which){
   $(inputId).addEventListener('change', e=>{
     const f=e.target.files && e.target.files[0]; if(!f) return;
-    const img=new Image();
-    img.onload=()=>{ if(which==='left') leftAvatarImg=img; else rightAvatarImg=img; toast('✓ '+(which==='left'?'Left':'Right')+' avatar set'); };
-    img.onerror=()=>{ toast('Could not read that image.'); };
-    img.src=URL.createObjectURL(f);
+    avatarDataURL(f,(dataURL)=>{
+      const img=new Image();
+      img.onload=()=>{ if(which==='left'){ leftAvatarImg=img; localStorage.setItem('sf_chat:avatarL',dataURL); } else { rightAvatarImg=img; localStorage.setItem('sf_chat:avatarR',dataURL); } toast('✓ '+(which==='left'?'Left':'Right')+' avatar set'); };
+      img.src=dataURL;
+    });
   });
 }
 bindAvatar('leftAvatarFile','left');
 bindAvatar('rightAvatarFile','right');
+function restoreAvatar(which,key){
+  let d=''; try{ d=localStorage.getItem(key)||''; }catch{}
+  if(!d) return;
+  const img=new Image();
+  img.onload=()=>{ if(which==='left') leftAvatarImg=img; else rightAvatarImg=img; };
+  img.src=d;
+}
+restoreAvatar('left','sf_chat:avatarL');
+restoreAvatar('right','sf_chat:avatarR');
 
 function drawAvatar(ctx, cx, cy, r, img, name, color){
   ctx.save();
@@ -444,8 +471,31 @@ so the user can paste the authentic text in themselves. Name which hadith or aya
 };
 
 /* ===== synthesized sounds ===== */
-let actx=null;
+let actx=null, soundTap=null;
 function ensureAudio(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); return actx; }
+function audioOut(ctx,node){
+  node.connect(ctx.destination);
+  if(!soundTap) soundTap=ctx.createMediaStreamDestination();
+  node.connect(soundTap);
+}
+function tone(ctx,f,t0,dur,type,vol,slideTo){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(f,t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.008);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  o.connect(g); audioOut(ctx,g);
+  o.start(t0); o.stop(t0+dur+0.02);
+}
+function noiseBurst(ctx,t0,dur,vol,fType,fFreq,fEnd){
+  const n=Math.floor(ctx.sampleRate*dur), buf=ctx.createBuffer(1,n,ctx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const f=ctx.createBiquadFilter(); f.type=fType||'bandpass'; f.frequency.setValueAtTime(fFreq||1200,t0); if(fEnd) f.frequency.exponentialRampToValueAtTime(fEnd,t0+dur); f.Q.value=1.2;
+  const g=ctx.createGain(); g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  src.connect(f); f.connect(g); audioOut(ctx,g); src.start(t0);
+}
 
 function playPop(from){
   const type=$('soundType').value;
@@ -453,34 +503,25 @@ function playPop(from){
   const ctx=ensureAudio();
   if(ctx.state==='suspended'){ ctx.resume(); }
   const t=ctx.currentTime;
+  const up=from==='right';
 
   if(type==='bell'){
-    const freqs = from==='right' ? [1300,1900] : [900,1300];
-    freqs.forEach((f,i)=>{
-      const o=ctx.createOscillator(), g=ctx.createGain();
-      o.type='sine'; o.frequency.value=f;
-      g.gain.setValueAtTime(0,t+i*0.09);
-      g.gain.linearRampToValueAtTime(0.22,t+i*0.09+0.01);
-      g.gain.exponentialRampToValueAtTime(0.001,t+i*0.09+0.3);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(t+i*0.09); o.stop(t+i*0.09+0.32);
-    });
+    const freqs = up ? [1300,1900] : [900,1300];
+    freqs.forEach((f,i)=>tone(ctx,f,t+i*0.09,0.3,'sine',0.22));
   } else if(type==='pop'){
-    const o=ctx.createOscillator(), g=ctx.createGain();
-    const startFreq = from==='right' ? 1100 : 750;
-    const endFreq = from==='right' ? 500 : 350;
-    o.type='sine'; o.frequency.setValueAtTime(startFreq,t); o.frequency.exponentialRampToValueAtTime(endFreq,t+0.08);
-    g.gain.setValueAtTime(0.4,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
-    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(t+0.13);
+    tone(ctx, up?1100:750, t, 0.12, 'sine', 0.4, up?500:350);
   } else if(type==='click'){
-    const bufferSize=Math.floor(ctx.sampleRate*0.03);
-    const buf=ctx.createBuffer(1,bufferSize,ctx.sampleRate);
-    const d=buf.getChannelData(0);
-    for(let i=0;i<bufferSize;i++) d[i]=(Math.random()*2-1)*(1-i/bufferSize);
-    const src=ctx.createBufferSource(); src.buffer=buf;
-    const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value= from==='right'?2500:1800;
-    const g=ctx.createGain(); g.gain.value=0.7;
-    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+    noiseBurst(ctx,t,0.03,0.7,'highpass',up?2500:1800);
+  } else if(type==='ding'){
+    tone(ctx, up?1568:1046, t, 0.5, 'sine', 0.3);
+    tone(ctx, up?2093:1318, t+0.11, 0.55, 'sine', 0.22);
+  } else if(type==='marimba'){
+    tone(ctx, up?1318:880, t, 0.14, 'triangle', 0.4);
+    tone(ctx, up?1568:1046, t+0.07, 0.16, 'triangle', 0.32);
+  } else if(type==='whoosh'){
+    noiseBurst(ctx,t,0.28,0.35,'bandpass',up?500:900,up?2600:300);
+  } else if(type==='type'){
+    for(let i=0;i<3;i++) noiseBurst(ctx,t+i*0.045,0.025,0.5,'highpass',up?2200:1600);
   }
 }
 
@@ -650,6 +691,11 @@ $('recBtn').onclick=()=>{
   if(mr && mr.state==='recording'){ mr.stop(); $('recBtn').classList.remove('on'); $('recBtn').textContent='REC'; return; }
   ensureAudio();
   const stream=cv.captureStream(30);
+  try{
+    if(!soundTap) soundTap=actx.createMediaStreamDestination();
+    const at=soundTap.stream.getAudioTracks()[0];
+    if(at) stream.addTrack(at);
+  }catch(e){ console.warn('audio tap failed — recording will be silent',e); }
   resetState();
   const recorderType=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   mr=new MediaRecorder(stream,recorderType?{mimeType:recorderType}:{});
@@ -675,6 +721,35 @@ $('saveTake').onclick=()=>{
   toast('✓ Saved');
 };
 $('backTake').onclick=()=>{ $('after').classList.remove('show'); $('takeVid').pause && $('takeVid').pause(); };
+
+/* ===== remember everything — survives leaving the tool (keys use sf_ prefix so account cloud-sync carries them too) ===== */
+function lsGet(k,d){ try{ const v=localStorage.getItem('sf_chat:'+k); return v==null?d:v; }catch{ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem('sf_chat:'+k,v); }catch{} }
+
+(function restoreAll(){
+  try{
+    settings.theme=lsGet('theme','whatsapp');
+    [...$('theme').children].forEach(p=>p.classList.toggle('on',p.dataset.v===settings.theme));
+    $('leftName').value=lsGet('leftName','Ahmad');
+    $('rightName').value=lsGet('rightName','You');
+    $('shape').value=lsGet('shape','tall');
+    $('speed').value=lsGet('speed','1800');
+    $('soundType').value=lsGet('soundType','bell');
+    $('genLength').value=lsGet('genLength','40');
+    $('genTopic').value=lsGet('genTopic','');
+    $('statusGuideToggle').checked=lsGet('statusGuide','0')==='1';
+    const savedScript=lsGet('script',null);
+    if(savedScript!=null) $('script').value=savedScript;
+    ['leftName','rightName','shape','speed','soundType','genLength','genTopic','script'].forEach(id=>{
+      const save=()=>lsSet(id,$(id).value);
+      $(id).addEventListener('input',save);
+      $(id).addEventListener('change',save);
+    });
+    $('statusGuideToggle').addEventListener('change',()=>lsSet('statusGuide',$('statusGuideToggle').checked?'1':'0'));
+    updateEstimate();
+    updateStatusGuides();
+  }catch(e){ console.warn('chat restore failed',e); }
+})();
 </script>
 <script src="forge-ai-assistant.js" defer></script>
 </body>
