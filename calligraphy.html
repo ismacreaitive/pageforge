@@ -322,6 +322,10 @@ function addScene(ar, tl, en){
   el.querySelector('[data-remove]').onclick=()=>{ el.remove(); renumberScenes(); };
   $('scenesContainer').appendChild(el);
   renumberScenes();
+  if(!window._sfAutoSuggested){
+    window._sfAutoSuggested=true;
+    setTimeout(()=>{ if(!$('introText').value.trim()&&!$('outroText').value.trim()) $('suggestBtn').click(); },350);
+  }
 }
 function renumberScenes(){
   const blocks=[...$('scenesContainer').querySelectorAll('[data-scene]')];
@@ -361,9 +365,107 @@ function renderPills(containerId, options, targetInputId){
     box.appendChild(p);
   });
 }
+/* ===== context-aware hook/outro suggestions =====
+   Understands WHAT was selected (remembrance, forgiveness, salawat, greetings…)
+   instead of treating transliterations as generic topic words. */
+const PRESET_THEME={
+  bismillah:'opening', subhanallah:'remembrance', alhamdulillah:'remembrance', allahuakbar:'remembrance',
+  shahada:'faith', subhanallahwabihamdihi:'remembrance', subhanallahilazeem:'remembrance',
+  lahawla:'protection', astaghfirullah:'forgiveness', astaghfirullahalazeem:'forgiveness',
+  mashaallah:'wonder', tabarakallah:'wonder', barakallahufeek:'blessing', jazakallah:'gratitude',
+  shahadafull:'faith', sallallahu:'salawat', allahummasalli:'salawat',
+  salam:'greeting', walaikumsalam:'greeting', fiamanillah:'farewell',
+  inshaallah:'hope', tawakkaltu:'trust'
+};
+const THEME_SUGGESTIONS={
+  opening:{
+    intro:['Begin every deed with Bismillah','The phrase that opens every blessing','Start here — before anything else'],
+    outro:['Say it before you begin, and again when you end','Keep Bismillah on your tongue all day','Begin and end with the name of Allah']
+  },
+  remembrance:{
+    intro:['Adhkar that protect you all day 🕌','The remembrance most Muslims forget','Say these before your day begins','Glory to Allah — the easiest deed you will ever do'],
+    outro:['Save this and say them daily','Which dhikr do you love most? Comment below','Share this with someone who needs it today']
+  },
+  forgiveness:{
+    intro:['The istighfar that wipes sins away','Seeking forgiveness before the day ends','One phrase that outweighs everything'],
+    outro:['Say it often — Allah loves those who repent','Share this with someone who needs to hear it','May Allah accept your repentance']
+  },
+  wonder:{
+    intro:['The words that invite barakah','MashaAllah — say it and mean it','Phrases that fill your heart with wonder'],
+    outro:['Keep saying it — it changes your outlook','Share the wonder with someone today']
+  },
+  blessing:{
+    intro:['Prayers of blessing for those you love','Say it for someone today'],
+    outro:['Send this blessing to someone right now','Who will you bless today? Tell us below']
+  },
+  gratitude:{
+    intro:['The easiest charity: saying JazakAllah','Gratitude that costs nothing and means everything'],
+    outro:['Thank someone today — it is sadaqah','Who has been good to you? Thank them now']
+  },
+  faith:{
+    intro:['The declaration that changes everything','La ilaha illallah — the greatest words','The testimony at the heart of Islam'],
+    outro:['Say it with presence, not just on your tongue','Keep the shahada close to your heart']
+  },
+  salawat:{
+    intro:['The salawat you should be saying daily','Blessings upon the Prophet ﷺ — how often do you say them?','One salawat outweighs many deeds'],
+    outro:['Send salawat on the Prophet ﷺ today','Make it a daily habit — share this reminder']
+  },
+  greeting:{
+    intro:['The greetings every Muslim should know','Assalamu alaikum — and the reply that completes it'],
+    outro:['Greet someone with these today','Spread the salam — it is a right of the believer']
+  },
+  farewell:{
+    intro:['The farewell that keeps you in Allah\'s protection','Fi amanillah — the parting prayer'],
+    outro:['Say it when you leave — and when you part','Go with Allah\'s protection today']
+  },
+  hope:{
+    intro:['The duas for hope and trust','In sha\'Allah — the phrase that keeps hope alive'],
+    outro:['Trust Allah with what you cannot control','Hold onto hope — share this with someone struggling']
+  },
+  trust:{
+    intro:['Tawakkul — the trust that frees your heart','Place your reliance on Allah alone'],
+    outro:['Tie your trust to Allah, not your plans','May Allah make you among those who trust Him']
+  },
+  adhkar:{
+    intro:['Beautiful adhkar to remember daily 🕌','The remembrance that calms a worried heart','Daily adhkar worth keeping close'],
+    outro:['Save this for your daily remembrances','Which phrase stayed with you? Comment below','Share this with your family today']
+  }
+};
+const ARABIC_RE=/[\u0600-\u06FF]/;
+function detectSceneTheme(scenes){
+  const counts={};
+  scenes.forEach(sc=>{
+    let hit=null;
+    for(const key in PRESETS){
+      const d=PRESETS[key];
+      if(d && (d.ar===sc.ar || d.tl===sc.tl)) { hit=PRESET_THEME[key]||'adhkar'; break; }
+    }
+    if(!hit) hit = ARABIC_RE.test(sc.ar||'') ? 'adhkar' : null;
+    if(hit) counts[hit]=(counts[hit]||0)+1;
+  });
+  let best=null,bestN=0;
+  for(const k in counts){ if(counts[k]>bestN){ best=k; bestN=counts[k]; } }
+  return best;
+}
 $('suggestBtn').onclick=()=>{
   const scenes=collectScenes();
-  const source=scenes.map(scene=>[scene.en,scene.tl].filter(Boolean).join(' ')).filter(Boolean).join('. ');
+  if(!scenes.length){ toast('Add at least one phrase first'); return; }
+  const theme=detectSceneTheme(scenes);
+  if(theme && THEME_SUGGESTIONS[theme]){
+    const s=THEME_SUGGESTIONS[theme];
+    const first=scenes[0];
+    const firstName=(first.tl||first.en||'').trim();
+    const intro=[...s.intro];
+    const outro=[...s.outro];
+    if(firstName) intro.unshift(`It starts with "${firstName}" — let that sink in`);
+    renderPills('hookPillsList', intro.slice(0,5), 'introText');
+    renderPills('outroPillsList', outro.slice(0,5), 'outroText');
+    $('hookPills').classList.remove('hidden');
+    $('outroPills').classList.remove('hidden');
+    toast('✓ Suggestions matched to your phrases — tap one or keep typing');
+    return;
+  }
+  const source=scenes.map(scene=>[scene.ar,scene.tl,scene.en].filter(Boolean).join(' ')).filter(Boolean).join('. ');
   const title=scenes.map(scene=>scene.tl||scene.en).find(Boolean)||'';
   const choices=window.ForgeScriptSuggestions.build(source,title,'general');
   renderPills('hookPillsList', choices.intro, 'introText');
