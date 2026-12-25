@@ -258,26 +258,34 @@ addMic('script','scriptMicBtn');
 
 /* ===== avatars ===== */
 let leftAvatarImg=null, rightAvatarImg=null;
-function avatarDataURL(f,cb){
-  const img=new Image();
-  img.onload=()=>{
-    const s=Math.min(1,320/Math.max(img.width,img.height));
-    const c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(img.width*s)); c.height=Math.max(1,Math.round(img.height*s));
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    URL.revokeObjectURL(img.src);
-    cb(c.toDataURL('image/jpeg',0.85));
-  };
-  img.src=URL.createObjectURL(f);
-}
 function bindAvatar(inputId, which){
   $(inputId).addEventListener('change', e=>{
     const f=e.target.files && e.target.files[0]; if(!f) return;
-    avatarDataURL(f,(dataURL)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const dataURL=reader.result;
       const img=new Image();
-      img.onload=()=>{ if(which==='left'){ leftAvatarImg=img; localStorage.setItem('sf_chat:avatarL',dataURL); } else { rightAvatarImg=img; localStorage.setItem('sf_chat:avatarR',dataURL); } toast('✓ '+(which==='left'?'Left':'Right')+' avatar set'); };
+      img.onload=()=>{
+        let store=dataURL;
+        if(dataURL.length>900*1024 && img.width>0 && img.height>0){
+          try{
+            const s=Math.min(1,512/Math.max(img.width,img.height));
+            const c=document.createElement('canvas');
+            c.width=Math.max(1,Math.round(img.width*s)); c.height=Math.max(1,Math.round(img.height*s));
+            c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+            store=c.toDataURL('image/jpeg',0.85);
+          }catch(err){ store=dataURL; }
+        }
+        try{ localStorage.setItem(which==='left'?'sf_chat:avatarL':'sf_chat:avatarR', store); }
+        catch(err){ toast('That image is too large to remember — try a smaller file'); }
+        if(which==='left') leftAvatarImg=img; else rightAvatarImg=img;
+        toast('✓ '+(which==='left'?'Left':'Right')+' avatar set — it will still be here next time');
+      };
+      img.onerror=()=>toast('Could not read that image.');
       img.src=dataURL;
-    });
+    };
+    reader.onerror=()=>toast('Could not read that file.');
+    reader.readAsDataURL(f);
   });
 }
 bindAvatar('leftAvatarFile','left');
@@ -295,9 +303,10 @@ restoreAvatar('right','sf_chat:avatarR');
 function drawAvatar(ctx, cx, cy, r, img, name, color){
   ctx.save();
   ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.closePath(); ctx.clip();
-  if(img && img.complete && img.naturalWidth){
-    const s=Math.min(img.naturalWidth, img.naturalHeight);
-    const sx=(img.naturalWidth-s)/2, sy=(img.naturalHeight-s)/2;
+  if(img && img.complete && (img.naturalWidth||img.width)){
+    const nw=img.naturalWidth||img.width, nh=img.naturalHeight||img.height;
+    const s=Math.min(nw,nh);
+    const sx=(nw-s)/2, sy=(nh-s)/2;
     ctx.drawImage(img, sx, sy, s, s, cx-r, cy-r, r*2, r*2);
   } else {
     ctx.fillStyle=color; ctx.fillRect(cx-r, cy-r, r*2, r*2);
