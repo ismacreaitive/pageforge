@@ -475,8 +475,7 @@ let actx=null, soundTap=null;
 function ensureAudio(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); return actx; }
 function audioOut(ctx,node){
   node.connect(ctx.destination);
-  if(!soundTap) soundTap=ctx.createMediaStreamDestination();
-  node.connect(soundTap);
+  if(soundTap) node.connect(soundTap);
 }
 function tone(ctx,f,t0,dur,type,vol,slideTo){
   const o=ctx.createOscillator(), g=ctx.createGain();
@@ -690,9 +689,10 @@ $('pngBtn').onclick=()=>{
 $('recBtn').onclick=()=>{
   if(mr && mr.state==='recording'){ mr.stop(); $('recBtn').classList.remove('on'); $('recBtn').textContent='REC'; return; }
   ensureAudio();
+  if(actx.state==='suspended') actx.resume();
+  soundTap=actx.createMediaStreamDestination();
   const stream=cv.captureStream(30);
   try{
-    if(!soundTap) soundTap=actx.createMediaStreamDestination();
     const at=soundTap.stream.getAudioTracks()[0];
     if(at) stream.addTrack(at);
   }catch(e){ console.warn('audio tap failed — recording will be silent',e); }
@@ -701,7 +701,7 @@ $('recBtn').onclick=()=>{
   mr=new MediaRecorder(stream,recorderType?{mimeType:recorderType}:{});
   chunks=[];
   mr.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
-  mr.onstop=()=>{ blob=new Blob(chunks,{type:mr.mimeType}); pngBlob=null; showAfter('video'); };
+  mr.onstop=()=>{ blob=new Blob(chunks,{type:mr.mimeType}); pngBlob=null; soundTap=null; showAfter('video'); };
   mr.start(300);
   $('recBtn').classList.add('on'); $('recBtn').textContent='■';
 };
